@@ -6,7 +6,7 @@ import { colors } from '../../lib/theme';
 export default function ProviderLayout() {
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.surfaceSubtle } }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
       tabBar={(props) => <ProviderTabBar {...props} />}
     >
       <Tabs.Screen name="index" options={{ title: 'Dashboard' }} />

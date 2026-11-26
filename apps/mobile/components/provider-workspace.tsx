@@ -755,7 +755,7 @@ function SettingsSection({
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: colors.surfaceSubtle },
+  screen: { backgroundColor: colors.bg },
   content: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 16 },
   flex: { flex: 1 },
   pressed: { opacity: 0.85 },
