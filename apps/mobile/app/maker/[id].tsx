@@ -316,7 +316,7 @@ export default function PublicMakerProfileScreen() {
           onPress={() => router.push(`/printer/${provider.id}` as never)}
         />
         <Text style={styles.actionNote}>
-          Opens the printer details screen so you can choose a model and place an order.
+          Choose or upload a model, then continue through the usual print order steps.
         </Text>
 
         <View style={{ height: 92 }} />
