@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { icons } from '../components/icons';
 import {
   AppHeader,

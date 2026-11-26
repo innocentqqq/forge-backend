@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { AppHeader, Badge, EmptyView, ErrorView, LoadingView, Screen, SectionHero, StatusPill, tabularFigures } from '../../components/ui';
 import { useMarketplaceOrders } from '../../lib/marketplace-hooks';
 import { formatDate, formatMoney, STATUS_LABELS } from '../../lib/format';

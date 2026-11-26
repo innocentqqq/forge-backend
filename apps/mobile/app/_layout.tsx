@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { fontAssets } from '../lib/fonts';
 import { colors } from '../lib/theme';
+import { ThemeProvider, useTheme } from '../lib/theme-context';
 
 function RootNavigator() {
   const { session, loading, holdRedirect, consumeNextRoute } = useAuth();
@@ -48,6 +49,7 @@ function RootNavigator() {
       <Stack.Screen name="splash" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="nearby" options={{ headerShown: false }} />
+      <Stack.Screen name="appearance" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
       <Stack.Screen name="auth/success" options={{ headerShown: false }} />
@@ -83,6 +85,11 @@ function RootNavigator() {
   );
 }
 
+function ThemedStatusBar() {
+  const { isDark } = useTheme();
+  return <StatusBar style={isDark ? "light" : "dark"} />;
+}
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
 
@@ -95,11 +102,13 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="light" />
-        <RootNavigator />
-      </AuthProvider>
-    </SafeAreaProvider>
+    <ThemeProvider>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <ThemedStatusBar />
+          <RootNavigator />
+        </AuthProvider>
+      </SafeAreaProvider>
+    </ThemeProvider>
   );
 }

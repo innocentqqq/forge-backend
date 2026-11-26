@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { Text, View, type GestureResponderEvent } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { ModelViewer } from '../../components/ModelViewer';
 import { SAMPLE_MODELS } from '../../components/ModelViewer/sample-data';
 import type { BoundingBox } from '../../components/ModelViewer/types';

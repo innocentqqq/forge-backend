@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { AppHeader, Banner, Screen, Toggle } from '../components/ui';
 import { Icon, icons, type IconName } from '../components/icons';
 import { api } from '../lib/api';

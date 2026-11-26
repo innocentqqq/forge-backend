@@ -1,63 +1,105 @@
 /**
  * Forge design tokens.
  *
- * Dark industrial marketplace palette from the Figma handoff. The app keeps
- * section palettes so existing screens retain their identity, but every
- * palette now resolves to the same graphite / orange / off-white system.
+ * Blue industrial marketplace palette. All section palettes resolve to the
+ * active light/dark palette, which is mutated by the theme provider so plain
+ * StyleSheet objects can be recoloured without reloading the app.
  */
 
+import { remapThemedStyles } from './theme-registry';
+
+export type ResolvedTheme = 'light' | 'dark';
+
+export interface ForgePalette {
+  /** Page background. */
+  bg: string;
+  secondary: string;
+  tertiary: string;
+  /** Card / surface background. */
+  surface: string;
+  /** Default 1px card / input border. */
+  border: string;
+  /** Primary copy. */
+  text: string;
+  /** Secondary copy. */
+  muted: string;
+  /** Primary action colour. */
+  accent: string;
+  /** Raised panels and tab bars. */
+  accentSoft: string;
+  /** Quiet panels, chips and status pills. */
+  surfaceSubtle: string;
+  /** Links and secondary action labels. */
+  link: string;
+  /** Text on filled accent surfaces. */
+  onAccent: string;
+  track: string;
+  danger: string;
+  dangerSoft: string;
+  success: string;
+  successSurface: string;
+  queued: string;
+  printing: string;
+}
+
+const PALETTES: Record<ResolvedTheme, ForgePalette> = {
+  dark: {
+    bg: '#151719',
+    secondary: '#F1F0EB',
+    tertiary: '#222629',
+    surface: '#222629',
+    border: '#3A4043',
+    text: '#F1F0EB',
+    muted: '#8C969B',
+    accent: '#0284C7',
+    accentSoft: '#172A36',
+    surfaceSubtle: '#1C1F21',
+    link: '#38BDF8',
+    onAccent: '#FFFFFF',
+    track: '#3A4043',
+    danger: '#E15D5D',
+    dangerSoft: '#3A2626',
+    success: '#79B88A',
+    successSurface: '#2E4F38',
+    queued: '#8C969B',
+    printing: '#0284C7',
+  },
+  light: {
+    bg: '#F8FAFC',
+    secondary: '#0F172A',
+    tertiary: '#FFFFFF',
+    surface: '#FFFFFF',
+    border: '#CBD5E1',
+    text: '#0F172A',
+    muted: '#64748B',
+    accent: '#0284C7',
+    accentSoft: '#E0F2FE',
+    surfaceSubtle: '#F1F5F9',
+    link: '#0369A1',
+    onAccent: '#FFFFFF',
+    track: '#CBD5E1',
+    danger: '#DC2626',
+    dangerSoft: '#FEE2E2',
+    success: '#15803D',
+    successSurface: '#DCFCE7',
+    queued: '#64748B',
+    printing: '#0284C7',
+  },
+};
+
+export const colors: ForgePalette = { ...PALETTES.dark };
+
 export const brand = {
-  /** Primary action orange. */
-  primary: '#F47738',
+  /** Primary action blue. */
+  primary: '#0284C7',
   /** Primary copy. */
   secondary: '#F1F0EB',
   /** Card / surface graphite. */
   tertiary: '#222629',
 } as const;
 
-export const forgeTokens = {
-  bg: '#151719',
-  surface: '#222629',
-  primary: '#F47738',
-  text: '#F1F0EB',
-  muted: '#8C969B',
-  success: '#79B88A',
-  successSurface: '#2E4F38',
-  error: '#E15D5D',
-  border: '#3A4043',
-} as const;
-
-export const colors = {
-  /** Page background. */
-  bg: forgeTokens.bg,
-  secondary: forgeTokens.text,
-  tertiary: forgeTokens.surface,
-  surface: forgeTokens.surface,
-  /** Default 1px card / input border. */
-  border: forgeTokens.border,
-  /** Primary copy. */
-  text: forgeTokens.text,
-  /** Secondary copy. */
-  muted: forgeTokens.muted,
-  /** Primary action colour. */
-  accent: forgeTokens.primary,
-  /** Raised panels and tab bars. */
-  accentSoft: '#292E31',
-  /** Quiet panels, chips and status pills. */
-  surfaceSubtle: '#1C1F21',
-  /** Links and secondary action labels. */
-  link: forgeTokens.primary,
-  /** Text on filled accent surfaces. */
-  onAccent: '#151719',
-  track: '#3A4043',
-  danger: forgeTokens.error,
-  dangerSoft: '#3A2626',
-  /** Status dots. */
-  success: forgeTokens.success,
-  successSurface: forgeTokens.successSurface,
-  queued: forgeTokens.muted,
-  printing: forgeTokens.primary,
-} as const;
+/** Legacy alias for files that still speak in raw tokens. */
+export const forgeTokens = colors;
 
 export type AppSection =
   | 'home'
@@ -84,31 +126,63 @@ export type SectionPalette = {
   border: string;
 };
 
-/**
- * Every section uses the shared industrial palette. The `soft` shade varies
- * slightly to keep long lists from feeling flat, without introducing colours
- * outside the handoff.
- */
-const darkPalette = (soft: string, accent: string = forgeTokens.primary): SectionPalette => ({
-  accent,
-  soft,
-  ink: forgeTokens.text,
-  surface: forgeTokens.surface,
-  border: forgeTokens.border,
-});
+function buildSectionPalettes(palette: ForgePalette): Record<AppSection, SectionPalette> {
+  const section = (soft: string = palette.surfaceSubtle): SectionPalette => ({
+    accent: palette.accent,
+    soft,
+    ink: palette.text,
+    surface: palette.surface,
+    border: palette.border,
+  });
 
-export const sectionPalettes: Record<AppSection, SectionPalette> = {
-  home: darkPalette('#1C1F21'),
-  orders: darkPalette('#1C1F21'),
-  profile: darkPalette('#1C1F21'),
-  dashboard: darkPalette('#1C1F21'),
-  jobs: darkPalette('#1C1F21', forgeTokens.success),
-  shop: darkPalette('#1C1F21'),
-  providers: darkPalette('#1C1F21'),
-  configure: darkPalette('#1C1F21'),
-  checkout: darkPalette('#1C1F21', forgeTokens.success),
-  messages: darkPalette('#1C1F21'),
-};
+  return {
+    home: section(),
+    orders: section(),
+    profile: section(),
+    dashboard: section(),
+    jobs: section(),
+    shop: section(),
+    providers: section(),
+    configure: section(),
+    checkout: section(),
+    messages: section(),
+  };
+}
+
+export const sectionPalettes: Record<AppSection, SectionPalette> =
+  buildSectionPalettes(PALETTES.dark);
+
+function paletteValues(
+  palette: ForgePalette,
+  sections: Record<AppSection, SectionPalette>,
+): string[] {
+  return [
+    ...Object.values(palette),
+    ...Object.values(sections).flatMap((entry) => Object.values(entry)),
+  ];
+}
+
+/** Mutates the exported palette objects and refreshes registered styles. */
+export function applyResolvedTheme(theme: ResolvedTheme): void {
+  const nextPalette = PALETTES[theme];
+  const nextSections = buildSectionPalettes(nextPalette);
+  const previous = paletteValues(colors, sectionPalettes);
+  const next = paletteValues(nextPalette, nextSections);
+  const colorMap = new Map<string, string>();
+
+  previous.forEach((from, index) => {
+    const to = next[index];
+    if (from !== to && !colorMap.has(from)) {
+      colorMap.set(from, to);
+    }
+  });
+
+  Object.assign(colors, nextPalette);
+  for (const key of Object.keys(sectionPalettes) as AppSection[]) {
+    Object.assign(sectionPalettes[key], nextSections[key]);
+  }
+  remapThemedStyles(colorMap);
+}
 
 export const spacing = {
   xs: 4,

@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { ModelViewer } from '../../components/ModelViewer';
 import { AppHeader, Badge, Button, ErrorView, LoadingView, ModeBadge, ProgressBar, Screen, SpecLabel, StatusPill, TimelineItem, tabularFigures } from '../../components/ui';
 import { Icon, icons } from '../../components/icons';

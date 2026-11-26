@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import {
   AppHeader,
   Badge,
@@ -15,15 +16,20 @@ import {
   SpecLabel,
 } from '../components/ui';
 import { icons } from '../components/icons';
+import { accountDisplayName } from '../lib/account';
 import { api, ApiError } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { formatMoney } from '../lib/format';
 import { fonts } from '../lib/fonts';
 import type { ProviderProfile } from '../lib/provider-onboarding';
 import { colors, radius } from '../lib/theme';
+import { useTheme } from '../lib/theme-context';
 import type { MarketplaceOrder } from '../lib/marketplace-types';
 
 export default function ProviderProfileScreen() {
   const router = useRouter();
+  const { user } = useAuth();
+  const { mode } = useTheme();
   const [provider, setProvider] = useState<ProviderProfile | null>(null);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,7 +90,8 @@ export default function ProviderProfileScreen() {
   const activePrinters = provider.printers.filter((printer) => printer.isActive).length;
   const completed = orders.filter((order) => order.status === 'COMPLETED').length;
   const revenue = orders.reduce((total, order) => total + Number(order.price_snapshot ?? 0), 0);
-  const initials = provider.displayName
+  const accountName = accountDisplayName(user, provider.displayName);
+  const initials = accountName
     .split(/\s+/)
     .slice(0, 2)
     .map((word) => word[0]?.toUpperCase() ?? '')
@@ -101,9 +108,10 @@ export default function ProviderProfileScreen() {
         <View style={styles.identity}>
           <ForgeAvatar initials={initials} size={64} />
           <View style={styles.identityCopy}>
-            <Text style={styles.name} numberOfLines={2}>{provider.displayName}</Text>
-            <Text style={styles.subtitle}>
-              {provider.verification.isVerified ? 'Verified' : 'Unverified'} · {provider.pickupArea} · {activePrinters} printers
+            <Text style={styles.name} numberOfLines={2}>{accountName}</Text>
+            <Text style={styles.subtitle} numberOfLines={2}>
+              {provider.displayName} · {provider.verification.isVerified ? 'Verified' : 'Unverified'} ·{' '}
+              {provider.pickupArea} · {activePrinters} printers
             </Text>
           </View>
         </View>
@@ -159,6 +167,13 @@ export default function ProviderProfileScreen() {
             detail="Revenue, payouts, and recent jobs"
             accent={colors.accent}
             onPress={() => router.push('/provider-earnings' as never)}
+          />
+          <SettingRow
+            icon={icons.settings}
+            title="Appearance"
+            detail={mode === 'system' ? 'System default' : mode === 'light' ? 'Light' : 'Dark'}
+            accent={colors.accent}
+            onPress={() => router.push('/appearance' as never)}
           />
           <SettingRow
             icon={icons.swap}

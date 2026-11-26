@@ -1,26 +1,16 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import {
   AppHeader,
-  Badge,
   Button,
   EmptyView,
   ErrorView,
   LoadingView,
   ModeBadge,
   Screen,
-  SpecLabel,
   StatusPill,
-  tabularFigures,
 } from '../../components/ui';
 import { Icon, icons } from '../../components/icons';
 import { api } from '../../lib/api';
@@ -114,27 +104,6 @@ export default function HomeScreen() {
           <Icon name={icons.chevronRight} size={18} color={colors.muted} />
         </Pressable>
 
-        <View style={styles.featured}>
-          <View style={styles.featuredTop}>
-            <SpecLabel>FEATURED MODEL</SpecLabel>
-            <StatusPill label="AVAILABLE" tone="done" />
-          </View>
-          <Text style={styles.modelName}>Lamp Shade v4.stl</Text>
-          <Text style={styles.modelSpec}>PLA · Standard · Validated</Text>
-          <View style={styles.specs}>
-            <View style={styles.spec}><Text style={styles.specValue}>150</Text><Text style={styles.specLabel}>X MM</Text></View>
-            <View style={styles.spec}><Text style={styles.specValue}>150</Text><Text style={styles.specLabel}>Y MM</Text></View>
-            <View style={styles.spec}><Text style={styles.specValue}>92</Text><Text style={styles.specLabel}>Z MM</Text></View>
-          </View>
-          <Button title="Configure print" size="sm" labelSize="md" onPress={() => router.push('/print-settings' as never)} />
-        </View>
-
-        <View style={styles.materialRow}>
-          <Badge label="PLA" tone="success" />
-          <Badge label="PETG" />
-          <Badge label="Standard" />
-        </View>
-
         {error ? (
           <ErrorView title="Could not load printers" message={error} onRetry={() => void load()} />
         ) : null}
@@ -227,16 +196,6 @@ const styles = StyleSheet.create({
   uploadTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 23, color: colors.text },
   uploadMeta: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.muted },
 
-  featured: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 14, gap: 10 },
-  featuredTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  modelName: { fontFamily: fonts.display, fontSize: 20, lineHeight: 25, color: colors.text },
-  modelSpec: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },
-  specs: { flexDirection: 'row', gap: 8 },
-  spec: { flex: 1, borderRadius: radius.sm, backgroundColor: colors.surfaceSubtle, padding: 10, gap: 2 },
-  specValue: { fontFamily: fonts.monoBold, fontSize: 16, lineHeight: 20, color: colors.text, ...tabularFigures },
-  specLabel: { fontFamily: fonts.mono, fontSize: 10, lineHeight: 14, color: colors.muted },
-
-  materialRow: { flexDirection: 'row', gap: 8 },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 23, color: colors.text },
   seeAll: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.accent },

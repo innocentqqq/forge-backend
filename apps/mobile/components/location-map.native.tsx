@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { StyleSheet } from 'react-native';
 import MapView, { Marker, type MapPressEvent } from 'react-native-maps';
 import { colors } from '../lib/theme';
 import { useReducedMotion } from '../lib/use-reduced-motion';
-import type { LocationMapProps } from './location-map.types';
+import type { LocationMapMarker, LocationMapProps } from './location-map.types';
+import { StyleSheet } from '../lib/themed-style-sheet';
 
 const REGION_DELTA = 0.012;
 
@@ -11,6 +11,9 @@ export default function LocationMap({
   coordinate,
   onCoordinateChange,
   markerTone = 'public',
+  markers,
+  interactive = true,
+  onMarkerPress,
 }: LocationMapProps) {
   const reduceMotion = useReducedMotion();
   const mapRef = useRef<MapView | null>(null);
@@ -44,11 +47,17 @@ export default function LocationMap({
   }, [coordinate, reduceMotion]);
 
   const select = (event: MapPressEvent) => {
+    if (!interactive) return;
     const { latitude, longitude } = event.nativeEvent.coordinate;
     onCoordinateChange({ latitude, longitude });
   };
 
-  const tintColor = markerTone === 'private' ? colors.danger : colors.accent;
+  const points: LocationMapMarker[] = markers?.length
+    ? markers
+    : [{ coordinate, title: 'Selected point', tone: markerTone }];
+
+  const tint = (tone: LocationMapMarker['tone']) =>
+    tone === 'private' ? colors.danger : colors.accent;
 
   return (
     <MapView
@@ -57,17 +66,25 @@ export default function LocationMap({
       initialRegion={initialRegion}
       onPress={select}
       showsUserLocation
-      showsMyLocationButton
+      showsMyLocationButton={interactive}
+      scrollEnabled
+      zoomEnabled
     >
-      <Marker
-        coordinate={coordinate}
-        draggable
-        pinColor={tintColor}
-        onDragEnd={(event) => {
-          const { latitude, longitude } = event.nativeEvent.coordinate;
-          onCoordinateChange({ latitude, longitude });
-        }}
-      />
+      {points.map((point, index) => (
+        <Marker
+          key={`${point.title}-${index}`}
+          coordinate={point.coordinate}
+          title={point.title}
+          pinColor={tint(point.tone ?? markerTone)}
+          draggable={interactive && !markers?.length && index === 0}
+          onPress={onMarkerPress ? () => onMarkerPress(index) : undefined}
+          onDragEnd={(event) => {
+            if (!interactive || markers?.length) return;
+            const { latitude, longitude } = event.nativeEvent.coordinate;
+            onCoordinateChange({ latitude, longitude });
+          }}
+        />
+      ))}
     </MapView>
   );
 }

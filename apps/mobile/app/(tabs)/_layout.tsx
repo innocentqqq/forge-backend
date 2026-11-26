@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNavigation, type BottomNavKey } from '../../components/ui';
 import { colors } from '../../lib/theme';

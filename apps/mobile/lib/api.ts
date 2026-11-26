@@ -470,12 +470,22 @@ const ORDER_TRANSITIONS: Record<Order["status"], Order["status"][]> = {
   CANCELLED: [],
 };
 
+const MOCK_PROVIDER_COORDINATES: Record<string, { lat: number; lng: number }> = {
+  'provider-lab-north': { lat: 13.8794, lng: 100.6104 },
+  'provider-makerspace': { lat: 13.858, lng: 100.594 },
+  'provider-mini': { lat: 13.874, lng: 100.599 },
+};
+
 function legacyPrinter(provider: ProviderResult): Printer {
+  const coordinate = MOCK_PROVIDER_COORDINATES[provider.id] ?? {
+    lat: 13.8708,
+    lng: 100.6053,
+  };
   return {
     id: provider.id,
     name: provider.displayName,
-    lat: 13.8708,
-    lng: 100.6053,
+    lat: coordinate.lat,
+    lng: coordinate.lng,
     printer_count: 1,
     price_factor: 1,
     est_completion_hours_per_unit: provider.etaHours ?? 24,

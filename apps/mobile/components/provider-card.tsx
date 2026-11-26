@@ -1,5 +1,6 @@
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
+import { StyleSheet } from "../lib/themed-style-sheet";
 import type { ProviderResult } from "../lib/marketplace-types";
 import { formatMoney } from "../lib/format";
 import { fonts } from "../lib/fonts";

@@ -1,14 +1,8 @@
+import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import {
   AppHeader,
   BottomNavigation,
@@ -23,12 +17,18 @@ import {
   type BottomNavKey,
 } from '../components/ui';
 import { Icon, icons } from '../components/icons';
+import LocationMap from '../components/location-map';
+import type { LocationCoordinate } from '../components/location-map.types';
 import { api } from '../lib/api';
 import { fonts } from '../lib/fonts';
-import { colors, radius, touchTarget } from '../lib/theme';
+import { colors, radius } from '../lib/theme';
 import type { Material, Printer } from '../lib/types';
 
 const LOCATION = { lat: 13.8708, lng: 100.6053 };
+const DEFAULT_CENTER: LocationCoordinate = {
+  latitude: LOCATION.lat,
+  longitude: LOCATION.lng,
+};
 
 const MATERIAL_FILTERS: ('ALL' | Material)[] = ['ALL', 'PLA', 'PETG', 'ABS', 'TPU'];
 
@@ -48,23 +48,58 @@ export default function NearbyScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [center, setCenter] = useState<LocationCoordinate>(DEFAULT_CENTER);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
 
-  const load = useCallback(async (refresh = false) => {
-    if (refresh) setRefreshing(true);
-    else setLoading(true);
-    setError(null);
+  const load = useCallback(
+    async (coordinate: LocationCoordinate = center, refresh = false) => {
+      if (refresh) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
+      try {
+        const result = await api.getPrinters({
+          lat: coordinate.latitude,
+          lng: coordinate.longitude,
+          sort: 'nearest',
+        });
+        setPrinters(result.printers);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not load nearby printers');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [center],
+  );
+
+  useFocusEffect(useCallback(() => { void load(center); }, [load, center]));
+
+  const locateMe = async () => {
+    setLocating(true);
+    setLocationError(null);
     try {
-      const result = await api.getPrinters({ ...LOCATION, sort: 'nearest' });
-      setPrinters(result.printers);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load nearby printers');
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        setLocationError('Allow location access to center the map on your position.');
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      const next = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      };
+      setCenter(next);
+      await load(next, true);
+    } catch {
+      setLocationError('Could not get your location. You can still browse the printers below.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      setLocating(false);
     }
-  }, []);
-
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  };
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -78,6 +113,15 @@ export default function NearbyScreen() {
     });
   }, [printers, search, material]);
 
+  const markers = useMemo(
+    () =>
+      visible.map((printer) => ({
+        coordinate: { latitude: printer.lat, longitude: printer.lng },
+        title: printer.name,
+      })),
+    [visible],
+  );
+
   return (
     <Screen>
       <AppHeader back section="providers" />
@@ -87,7 +131,7 @@ export default function NearbyScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => void load(true)}
+            onRefresh={() => void load(center, true)}
             tintColor={colors.accent}
           />
         }
@@ -119,27 +163,30 @@ export default function NearbyScreen() {
         </View>
 
         <View style={styles.mapPanel} accessibilityLabel={`Map with ${visible.length} available printers`}>
-          <View style={styles.mapGrid} />
-          <SpecLabel>MAP · {visible.length} AVAILABLE PRINTERS</SpecLabel>
-          {visible.slice(0, 8).map((printer, index) => (
-            <Pressable
-              key={printer.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Open ${printer.name} on the map`}
-              onPress={() => router.push(`/printer/${printer.id}` as never)}
-              style={[
-                styles.mapMarker,
-                {
-                  left: `${12 + ((index * 23) % 72)}%`,
-                  top: `${28 + ((index * 17) % 42)}%`,
-                },
-              ]}
-              hitSlop={8}
-            >
-              <Text style={styles.mapMarkerText}>{index + 1}</Text>
-            </Pressable>
-          ))}
-          <View style={styles.mapCenter} />
+          <View style={styles.mapHeader}>
+            <SpecLabel>MAP · {visible.length} AVAILABLE PRINTERS</SpecLabel>
+            <Button
+              title="My location"
+              size="sm"
+              labelSize="sm"
+              variant="secondary"
+              loading={locating}
+              onPress={() => void locateMe()}
+            />
+          </View>
+          <View style={styles.mapWrap}>
+            <LocationMap
+              coordinate={center}
+              onCoordinateChange={setCenter}
+              markers={markers}
+              interactive={false}
+              onMarkerPress={(index) => {
+                const printer = visible[index];
+                if (printer) router.push(`/printer/${printer.id}` as never);
+              }}
+            />
+          </View>
+          {locationError ? <Text style={styles.locationError}>{locationError}</Text> : null}
         </View>
 
         <ScrollView
@@ -221,13 +268,6 @@ export default function NearbyScreen() {
           ))
         )}
 
-        {visible.length > 0 ? (
-          <Button
-            title="View list"
-            variant="secondary"
-            onPress={() => router.push('/printers' as never)}
-          />
-        ) : null}
         <View style={{ height: 92 }} />
       </ScrollView>
 
@@ -263,49 +303,32 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.text, padding: 0 },
 
   mapPanel: {
-    height: 190,
+    height: 260,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    padding: 14,
+    padding: 12,
+    gap: 10,
     overflow: 'hidden',
   },
-  mapGrid: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    opacity: 0.35,
-    backgroundColor: colors.surfaceSubtle,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  mapMarker: {
-    position: 'absolute',
-    width: 28,
-    height: 28,
-    minWidth: touchTarget,
-    minHeight: touchTarget,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+  mapHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  mapMarkerText: { fontFamily: fonts.monoBold, fontSize: 11, color: colors.bg },
-  mapCenter: {
-    position: 'absolute',
-    width: 12,
-    height: 12,
-    borderRadius: radius.pill,
-    borderWidth: 3,
-    borderColor: colors.bg,
-    backgroundColor: colors.success,
-    left: '50%',
-    top: '50%',
-    marginLeft: -6,
-    marginTop: -6,
+  mapWrap: {
+    flex: 1,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceSubtle,
+  },
+  locationError: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.danger,
   },
 
   filterRow: { gap: 8 },
@@ -321,7 +344,7 @@ const styles = StyleSheet.create({
   },
   filterChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   filterChipText: { fontFamily: fonts.mono, fontSize: 11, color: colors.muted },
-  filterChipTextActive: { color: colors.bg },
+  filterChipTextActive: { color: colors.onAccent },
 
   printerCard: {
     minHeight: 84,

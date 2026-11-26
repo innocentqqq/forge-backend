@@ -1,6 +1,7 @@
 import { type BottomTabBarProps } from 'expo-router/js-tabs';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, icons, statefulIcon, type IconName } from './icons';
 import { fonts } from '../lib/fonts';

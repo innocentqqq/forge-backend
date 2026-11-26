@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { AppHeader, Button, Screen } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { fonts } from '../lib/fonts';

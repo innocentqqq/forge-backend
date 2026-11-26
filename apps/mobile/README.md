@@ -12,14 +12,16 @@ Expo (React Native + TypeScript + Expo Router) client for the `forge-backend` AP
 - Per-order contact cards with phone dialing and a customer↔provider message thread on both order screens.
 - **Provider** tab: full provider setup wizard (type, public/private location, printers, per-material rates, pickup hours, agreements), activation gate, open/closed toggle, queue settings, and incoming orders. The Shop tab also has quick editors for shop details/phone, pickup location and map pin, open days, and printers, so common changes don't require rerunning onboarding.
 - Public provider cards: verified badge, description, photo URL, individual-maker privacy note, and “model doesn’t fit” state.
-- Shared dark industrial design system from the Figma handoff: background `#151719`, surface `#222629`, orange `#F47738`, primary text `#F1F0EB`, secondary text `#8C969B`, success `#79B88A`, error `#E15D5D`, and subtle borders `#3A4043`. Space Grotesk handles headings, Inter handles UI copy, and JetBrains Mono handles measurements, prices, and spec labels.
+- Shared industrial design system from the Figma handoff: primary blue `#0284C7`, dark background `#151719` and surface `#222629`, with a full light palette. Profile → Appearance switches between Light, Dark, and System default and saves the choice on the device. Space Grotesk handles headings, Inter handles UI copy, and JetBrains Mono handles measurements, prices, and spec labels.
 - Public launch flow: Splash → three-slide Onboarding → Login/Register. The existing auth guard now treats those routes as public.
 
 ## Prototype flow map
 
-Customer: Splash → Onboarding → Login/Register → Discover (`/`) → Nearby (`/nearby`) → Printer details (`/printer/:id`) → Upload (`/upload`) → Configure (`/print-settings`) → Compare providers (`/printers`) → Review request (`/checkout`) → Order tracking (`/order/:id`) → Messages (`/messages/:orderId`) → Profile (`/profile`).
+Customer: Splash → Onboarding → Login/Register → Discover (`/`) → Nearby (`/nearby`, native map) → Printer details (`/printer/:id`) → Upload (`/upload`) → Configure (`/print-settings`) → Compare providers (`/printers`) → Review request (`/checkout`) → Order tracking (`/order/:id`) → Messages (`/messages/:orderId`) → Profile (`/profile`) → Appearance (`/appearance`).
 
 Provider: Profile → **Switch to Provider Mode** → Become a provider / register printer (`/provider-onboarding`) → Dashboard (`/provider`) → Manage requests (`/provider/orders`) → Quotation and active job controls (`/provider-order/:id`) → Printer management (`/provider/settings`) → Earnings (`/provider-earnings`) → Provider profile (`/provider-profile`).
+
+Nearby uses the same `react-native-maps` component as the provider location picker, with one tappable marker per filtered printer and a **My location** shortcut. On web, the native map is replaced by a tappable coordinate list.
 
 All prices are labelled **Estimate** until a provider confirms the final quotation. Loading, empty, error, and success states are available on each flow screen.
 

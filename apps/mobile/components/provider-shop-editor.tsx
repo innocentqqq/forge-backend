@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { LocationPicker, parseCoordinate } from './location-picker';
 import {
   AppHeader,

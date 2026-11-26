@@ -1,7 +1,8 @@
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { AppHeader, Banner, Button, Screen } from '../../components/ui';
 import { Icon, icons } from '../../components/icons';
 import { useAuth } from '../../lib/auth';

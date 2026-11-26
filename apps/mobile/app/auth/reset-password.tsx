@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { AuthFooterLink, AuthScreen } from '../../components/auth';
 import { Banner, Button, TextField } from '../../components/ui';
 import { icons } from '../../components/icons';

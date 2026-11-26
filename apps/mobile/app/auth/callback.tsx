@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { Banner, Button, Screen } from '../../components/ui';
 import {
   clearOAuthIntent,

@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { StyleSheet } from "../../lib/themed-style-sheet";
 import {
   AppHeader,
   Button,
@@ -15,6 +16,7 @@ import {
 import { icons, type IconName } from "../../components/icons";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { useTheme } from "../../lib/theme-context";
 import { fonts } from "../../lib/fonts";
 import { colors, radius, sectionPalettes, shadow } from "../../lib/theme";
 import type { Profile, ProfileStats } from "../../lib/types";
@@ -24,6 +26,7 @@ const palette = sectionPalettes.profile;
 export default function ProfileScreen() {
   const router = useRouter();
   const { signOut } = useAuth();
+  const { mode } = useTheme();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [hasProviderProfile, setHasProviderProfile] = useState(false);
@@ -138,7 +141,7 @@ export default function ProfileScreen() {
             {
               icon: icons.user,
               title: "Personal details",
-              detail: "Name, email and contact information",
+              detail: "Name and contact information",
               to: "/edit-profile",
             },
             {
@@ -158,6 +161,17 @@ export default function ProfileScreen() {
               title: "Notifications & preferences",
               detail: "Print updates, nearby makers and units",
               to: "/notifications",
+            },
+            {
+              icon: icons.settings,
+              title: "Appearance",
+              detail:
+                mode === "system"
+                  ? "System default"
+                  : mode === "light"
+                    ? "Light"
+                    : "Dark",
+              to: "/appearance",
             },
             {
               icon: icons.shield,

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { ModeBadge } from '../components/ui';
 import { fonts } from '../lib/fonts';
 import { colors, radius } from '../lib/theme';

@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Text, View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { OrderMessages } from '../../components/order-messages';
 import { AppHeader, Banner, Button, LoadingView, ModeBadge, ScreenScroll, SectionHero } from '../../components/ui';
 import { api } from '../../lib/api';

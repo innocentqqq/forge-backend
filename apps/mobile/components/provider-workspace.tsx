@@ -1,14 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import {
   Badge,
   Banner,
@@ -26,7 +19,9 @@ import {
   tabularFigures,
 } from './ui';
 import { Icon, icons } from './icons';
+import { accountDisplayName } from '../lib/account';
 import { api, ApiError } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { formatDate, formatMoney, STATUS_LABELS } from '../lib/format';
 import { fonts } from '../lib/fonts';
 import { progressForStatus } from '../lib/order-status';
@@ -52,7 +47,7 @@ const QUALITY_LABELS: Record<Quality, string> = {
 };
 
 const SECTION_TITLES: Record<ProviderSection, string> = {
-  dashboard: 'Good afternoon, Nattapon.',
+  dashboard: 'Good afternoon',
   orders: 'Print requests',
   settings: 'Your printers',
 };
@@ -120,7 +115,7 @@ export function ProviderHeader({
           pressed && styles.pressed,
         ]}
       >
-        <Icon name={icons.swap} size={16} color={colors.bg} />
+        <Icon name={icons.swap} size={16} color={colors.onAccent} />
         <Text style={styles.modeButtonText}>Customer mode</Text>
       </Pressable>
     </View>
@@ -129,6 +124,7 @@ export function ProviderHeader({
 
 export default function ProviderWorkspace({ section }: { section: ProviderSection }) {
   const router = useRouter();
+  const { user } = useAuth();
   const [provider, setProvider] = useState<ProviderProfile | null>(null);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -213,6 +209,11 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   };
 
   const palette = sectionPalettes[SECTION_PALETTES[section]];
+  const accountName = accountDisplayName(user, 'Maker');
+  const sectionTitle =
+    section === 'dashboard'
+      ? `${SECTION_TITLES.dashboard}, ${accountName}.`
+      : SECTION_TITLES[section];
   const activePrinters = provider?.printers.filter((printer) => printer.isActive).length ?? 0;
   const activeOrders = orders.filter((order) =>
     ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(order.status),
@@ -229,7 +230,7 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   if (loading) {
     return (
       <Screen style={styles.screen}>
-        <ProviderHeader title={SECTION_TITLES[section]} section={section} />
+        <ProviderHeader title={sectionTitle} section={section} />
         <LoadingView label="Loading your shop…" />
       </Screen>
     );
@@ -238,7 +239,7 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   if (error) {
     return (
       <Screen style={styles.screen}>
-        <ProviderHeader title={SECTION_TITLES[section]} section={section} />
+        <ProviderHeader title={sectionTitle} section={section} />
         <ErrorView message={error} onRetry={() => void load()} />
       </Screen>
     );
@@ -272,11 +273,11 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
           <RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.accent} />
         }
       >
-        <ProviderHeader title={SECTION_TITLES[section]} section={section} />
+        <ProviderHeader title={sectionTitle} section={section} />
 
         <SectionHero
           section={SECTION_PALETTES[section]}
-          title={SECTION_TITLES[section]}
+          title={sectionTitle}
           subtitle={heroSubtitle}
           action={
             <Badge
@@ -780,7 +781,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.4,
     color: colors.success,
   },
-  headerTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.bg },
+  headerTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.text },
   modeButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -792,7 +793,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  modeButtonText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16.8, color: colors.bg },
+  modeButtonText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16.8, color: colors.onAccent },
 
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pageTitle: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },

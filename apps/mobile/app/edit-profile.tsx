@@ -1,8 +1,10 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { AppHeader, Banner, Button, LoadingView, Screen, TextField } from '../components/ui';
-import { Icon, icons } from '../components/icons';
+import { icons } from '../components/icons';
+import { emailDisplayName } from '../lib/account';
 import { api } from '../lib/api';
 import { fonts } from '../lib/fonts';
 import { colors, radius } from '../lib/theme';
@@ -55,6 +57,7 @@ export default function EditProfileScreen() {
   }
 
   const displayName = name.trim() || profile?.fullName?.trim() || 'Forge Maker';
+  const accountLabel = emailDisplayName(profile?.email);
   const initials = displayName
     .split(/\s+/)
     .map((part) => part[0])
@@ -74,7 +77,7 @@ export default function EditProfileScreen() {
           </View>
           <View style={styles.accountCopy}>
             <Text style={styles.name}>{displayName}</Text>
-            <Text style={styles.email}>{profile?.email ?? ''}</Text>
+            <Text style={styles.email}>{accountLabel}</Text>
           </View>
         </View>
 
@@ -88,11 +91,11 @@ export default function EditProfileScreen() {
             autoComplete="name"
           />
           <TextField
-            label="Email"
+            label="Account"
             icon={icons.mail}
-            value={profile?.email ?? ''}
+            value={accountLabel}
             editable={false}
-            placeholder="you@example.com"
+            placeholder="Google account"
           />
           <TextField
             label="Phone number"
@@ -106,18 +109,6 @@ export default function EditProfileScreen() {
           />
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => Alert.alert('University', 'Your university is managed by your Forge account administrator.')}
-          style={({ pressed }) => [styles.university, pressed && styles.pressed]}
-        >
-          <View style={styles.universityLeft}>
-            <Icon name={icons.university} size={24} color={colors.text} />
-            <Text style={styles.universityName}>{profile?.email?.split('@')[1] ?? 'Myanmar Tech University'}</Text>
-          </View>
-          <Icon name={icons.chevronRight} size={16} color={colors.muted} />
-        </Pressable>
-
         {error ? <Banner message={error} /> : null}
 
         <Button title="Save changes" onPress={() => void save()} loading={saving} />
@@ -128,7 +119,6 @@ export default function EditProfileScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32, gap: 16 },
-  pressed: { opacity: 0.85 },
   title: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
 
   account: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -153,18 +143,4 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-
-  university: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  universityLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  universityName: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
 });

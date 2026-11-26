@@ -1,20 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useId, useState } from 'react';
-import {
-  ActivityIndicator,
-  type AccessibilityState,
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  type TextInputProps,
-  type TextStyle,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, type AccessibilityState, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, type TextInputProps, type TextStyle, View, type ViewStyle } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, icons, type IconName } from './icons';
 import { fonts } from '../lib/fonts';

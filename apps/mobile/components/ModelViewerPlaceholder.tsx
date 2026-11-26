@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { fonts } from '../lib/fonts';
 import { colors, radius } from '../lib/theme';
 import type { BoundingBox, ModelFormat } from '../lib/marketplace-types';

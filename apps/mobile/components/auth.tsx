@@ -1,14 +1,6 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { AppHeader, HeroTitle, ModeBadge, Panel, Screen, Subtitle } from './ui';
 import { Icon, icons, type IconName } from './icons';
 import { fonts } from '../lib/fonts';

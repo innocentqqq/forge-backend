@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { fonts } from '../lib/fonts';
 import { colors, radius, shadow, touchTarget } from '../lib/theme';
 import { useReducedMotion } from '../lib/use-reduced-motion';

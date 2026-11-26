@@ -1,12 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-  type ListRenderItem,
-} from 'react-native';
+import { FlatList, Text, View, type ListRenderItem } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { api } from '../lib/api';
 import { fonts } from '../lib/fonts';
 import type { OrderMessage, OrderMessageRole } from '../lib/types';
