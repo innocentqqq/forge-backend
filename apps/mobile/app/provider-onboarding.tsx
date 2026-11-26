@@ -11,7 +11,6 @@ import {
   Chip,
   FilledField,
   LoadingView,
-  ModeBadge,
   Radio,
   Screen,
   SectionTitle,
@@ -214,9 +213,6 @@ export default function ProviderOnboardingScreen() {
           showsVerticalScrollIndicator={false}
         >
           <AppHeader back section="shop" />
-          <View style={styles.modeRow}>
-            <ModeBadge mode="provider" />
-          </View>
           <View style={styles.titleRow}>
             <Text style={styles.pageTitle}>Register as provider</Text>
             <Badge label={`Step ${step + 1} of ${STEPS.length}`} tone="info" />
@@ -870,7 +866,6 @@ function ReviewStep({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 14 },
-  modeRow: { alignItems: 'flex-end' },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pageTitle: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
   intro: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },

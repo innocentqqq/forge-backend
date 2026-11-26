@@ -10,7 +10,6 @@ import {
   ErrorView,
   EstimateRow,
   LoadingView,
-  ModeBadge,
   Screen,
   SpecLabel,
 } from '../components/ui';
@@ -103,10 +102,6 @@ export default function ProviderEarningsScreen() {
           />
         }
       >
-        <View style={styles.modeRow}>
-          <ModeBadge mode="provider" />
-        </View>
-
         <View style={styles.intro}>
           <SpecLabel>PROVIDER FINANCES</SpecLabel>
           <Text style={styles.title}>Earnings</Text>
@@ -194,7 +189,6 @@ export default function ProviderEarningsScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
-  modeRow: { alignItems: 'flex-end' },
   intro: { gap: 6 },
   title: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: colors.muted },

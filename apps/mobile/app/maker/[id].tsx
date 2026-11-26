@@ -12,7 +12,6 @@ import {
   ErrorView,
   ForgeAvatar,
   LoadingView,
-  ModeBadge,
   MonoText,
   Screen,
   SpecLabel,
@@ -23,6 +22,7 @@ import {
 import { Icon, icons, type IconName } from '../../components/icons';
 import { api } from '../../lib/api';
 import { formatDistanceAway, formatMoney } from '../../lib/format';
+import { listProviderRatings, mergeProviderRatings } from '../../lib/provider-ratings';
 import { fonts } from '../../lib/fonts';
 import type { PublicProviderSummary } from '../../lib/marketplace-types';
 import { colors, radius, shadow } from '../../lib/theme';
@@ -95,7 +95,9 @@ export default function PublicMakerProfileScreen() {
     setLoading(true);
     setError(null);
     try {
-      setProvider(await api.getPublicProvider(id));
+      const base = await api.getPublicProvider(id);
+      const localReviews = await listProviderRatings(id);
+      setProvider(mergeProviderRatings(base, localReviews));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load this maker profile');
     } finally {
@@ -154,10 +156,6 @@ export default function PublicMakerProfileScreen() {
     <Screen>
       <AppHeader back section="providers" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
-        </View>
-
         <Card style={styles.identityCard}>
           {provider.photoUrl ? (
             <Image source={{ uri: provider.photoUrl }} style={styles.photo} resizeMode="cover" />
@@ -234,7 +232,7 @@ export default function PublicMakerProfileScreen() {
           </View>
           {ratingValue !== null ? (
             <Text style={styles.prototypeNote}>
-              Ratings and maker stats are prototype data shown in mock mode only.
+              Maker stats are sample data in mock mode. Your saved ratings are included in the rating above.
             </Text>
           ) : null}
         </Card>
@@ -295,7 +293,7 @@ export default function PublicMakerProfileScreen() {
 
         {provider.reviews.length > 0 ? (
           <Card>
-            <SpecLabel>RECENT REVIEWS · PROTOTYPE</SpecLabel>
+            <SpecLabel>RECENT REVIEWS</SpecLabel>
             {provider.reviews.slice(0, 3).map((review) => (
               <View key={review.id} style={styles.review}>
                 <View style={styles.reviewHead}>
@@ -306,7 +304,7 @@ export default function PublicMakerProfileScreen() {
               </View>
             ))}
             <Text style={styles.prototypeNote}>
-              Reviews are prototype content, not live customer feedback.
+              Sample reviews are shown in mock mode; your saved ratings are included here.
             </Text>
           </Card>
         ) : null}
@@ -344,8 +342,6 @@ export default function PublicMakerProfileScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
-  modeRow: { alignItems: 'flex-end' },
-
   identityCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, ...shadow.card },
   photo: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: colors.surfaceSubtle },
   identityCopy: { flex: 1, gap: 6 },

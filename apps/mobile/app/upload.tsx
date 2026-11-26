@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
-import { AppHeader, ModeBadge, Screen } from '../components/ui';
+import { AppHeader, Screen } from '../components/ui';
 import { ModelUploadPanel } from '../components/model-upload-panel';
 
 export default function UploadScreen() {
@@ -12,9 +12,6 @@ export default function UploadScreen() {
     <Screen>
       <AppHeader back section="configure" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
-        </View>
         <ModelUploadPanel
           onUploaded={(model) =>
             router.replace({
@@ -30,5 +27,4 @@ export default function UploadScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
-  modeRow: { alignItems: 'flex-end', marginBottom: 16 },
 });

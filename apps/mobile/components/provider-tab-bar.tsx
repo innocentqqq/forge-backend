@@ -22,10 +22,6 @@ export function ProviderTabBar({ state, emitter, navigateToTab }: BottomTabBarPr
 
   return (
     <View style={[styles.bar, { bottom: Math.max(14, insets.bottom + 8) }]}>
-      <View style={styles.modePill}>
-        <View style={styles.modeDot} />
-        <Text style={styles.modeLabel}>PROVIDER MODE</Text>
-      </View>
       <View style={styles.tabs}>
         {routes.map((route) => {
           const tab = PROVIDER_TABS[route.name];
@@ -86,25 +82,6 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 6,
     gap: 2,
-  },
-  modePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingBottom: 4,
-  },
-  modeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-  },
-  modeLabel: {
-    fontFamily: fonts.bold,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    color: colors.accent,
   },
   tabs: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },

@@ -10,7 +10,6 @@ import {
   EmptyView,
   ErrorView,
   LoadingView,
-  ModeBadge,
   Screen,
   SpecLabel,
   StatusPill,
@@ -137,10 +136,6 @@ export default function NearbyScreen() {
           />
         }
       >
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
-        </View>
-
         <View style={styles.intro}>
           <SpecLabel>NEARBY</SpecLabel>
           <Text style={styles.title}>Printers near you</Text>
@@ -283,7 +278,6 @@ export default function NearbyScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 14 },
   pressed: { opacity: 0.85 },
-  modeRow: { alignItems: 'flex-end' },
   intro: { gap: 5 },
   title: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: colors.muted },

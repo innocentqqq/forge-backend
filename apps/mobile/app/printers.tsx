@@ -15,7 +15,6 @@ import {
   EmptyView,
   ErrorView,
   LoadingView,
-  ModeBadge,
   Screen,
   SpecLabel,
 } from "../components/ui";
@@ -159,9 +158,6 @@ export default function ProvidersScreen() {
               />
             }
           >
-            <View style={styles.modeRow}>
-              <ModeBadge mode="customer" />
-            </View>
             <View style={styles.intro}>
               <SpecLabel>STEP 03 · COMPARE</SpecLabel>
               <Text style={styles.title}>Compare providers</Text>
@@ -270,7 +266,6 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     gap: 12,
   },
-  modeRow: { alignItems: 'flex-end' },
   intro: { gap: 6 },
   title: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },

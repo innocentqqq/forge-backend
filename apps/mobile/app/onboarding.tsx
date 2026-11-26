@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
-import { Button, ModeBadge, Screen } from '../components/ui';
+import { Button, Screen } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { fonts } from '../lib/fonts';
 import { colors, radius, spacing } from '../lib/theme';
@@ -42,7 +42,6 @@ export default function OnboardingScreen() {
   return (
     <Screen>
       <View style={styles.top}>
-        <ModeBadge mode="customer" />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Skip onboarding"

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useId, useState } from 'react';
-import { ActivityIndicator, type AccessibilityState, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, type TextInputProps, type TextStyle, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, type AccessibilityState, Image, type ImageStyle, Pressable, RefreshControl, ScrollView, Text, TextInput, type TextInputProps, type TextStyle, View, type ViewStyle } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, icons, type IconName } from './icons';
@@ -17,6 +17,20 @@ import {
 } from '../lib/theme';
 
 const logo = require('../assets/forge-logo.png');
+
+/** One logo size is shared by every screen so the mark never jumps around. */
+export const LOGO_SIZE = { width: 69, height: 70 } as const;
+
+export function ForgeLogo({ style }: { style?: ImageStyle }) {
+  return (
+    <Image
+      source={logo}
+      style={[styles.logo, style]}
+      resizeMode="contain"
+      accessibilityLabel="Forge logo"
+    />
+  );
+}
 
 /** Prices, counters and measurements use the mono face from the handoff. */
 export const tabularFigures: TextStyle = {
@@ -113,13 +127,8 @@ export function AppHeader({
       {back ? (
         <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       ) : (
-        <View style={compact ? styles.logoPlateCompact : styles.logoPlate}>
-          <Image
-            source={logo}
-            style={compact ? styles.logoCompact : styles.logo}
-            resizeMode="contain"
-            accessibilityLabel="Forge logo"
-          />
+        <View style={styles.logoPlate}>
+          <ForgeLogo />
         </View>
       )}
       <Text style={styles.brand}>Forge</Text>
@@ -670,17 +679,6 @@ export function SettingRow({
 
 /* ------------------------------------------------------- Figma primitives */
 
-/** Small uppercase mode marker shown on every prototype screen. */
-export function ModeBadge({ mode }: { mode: 'customer' | 'provider' }) {
-  return (
-    <View style={styles.modeBadge}>
-      <Text style={styles.modeBadgeText}>
-        {mode === 'customer' ? 'CUSTOMER MODE' : 'PROVIDER MODE'}
-      </Text>
-    </View>
-  );
-}
-
 /** Uppercase mono label used for specifications and section eyebrows. */
 export function SpecLabel({ children }: { children: React.ReactNode }) {
   return <Text style={styles.specLabel}>{children}</Text>;
@@ -892,19 +890,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  logoPlateCompact: {
-    width: 58,
-    height: 59,
-    borderRadius: radius.xs,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    backgroundColor: colors.onAccent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  logo: { width: 69, height: 70 },
-  logoCompact: { width: 58, height: 59 },
+  logo: LOGO_SIZE,
   brand: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
   back: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
 
@@ -1039,14 +1025,6 @@ const styles = StyleSheet.create({
   banner: { borderRadius: radius.md, padding: 12 },
   bannerText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2 },
 
-  modeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  modeBadgeText: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.8, color: colors.accent },
   specLabel: {
     fontFamily: fonts.mono,
     fontSize: 11,

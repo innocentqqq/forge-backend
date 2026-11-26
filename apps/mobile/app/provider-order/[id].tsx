@@ -16,7 +16,6 @@ import {
   ErrorView,
   EstimateRow,
   LoadingView,
-  ModeBadge,
   ProgressBar,
   Screen,
   SpecLabel,
@@ -181,9 +180,6 @@ export default function ProviderOrderScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.modeRow}>
-          <ModeBadge mode="provider" />
-        </View>
         <Text style={styles.pageTitle}>Active jobs</Text>
         <Text style={styles.subtitle}>
           Order #{params.orderNumber ?? "—"} · {STATUS_LABELS[status] ?? status} · {progress}%
@@ -404,7 +400,6 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: 16,
   },
-  modeRow: { alignItems: 'flex-end' },
   pageTitle: {
     fontFamily: fonts.displayBold,
     fontSize: 26,

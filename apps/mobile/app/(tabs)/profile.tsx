@@ -8,7 +8,6 @@ import {
   ErrorView,
   ForgeAvatar,
   LoadingView,
-  ModeBadge,
   Screen,
   SectionHero,
   SettingRow,
@@ -102,9 +101,6 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
-        </View>
         <SectionHero
           section="profile"
           title="Your profile"
@@ -255,7 +251,6 @@ function Section({ title, rows }: { title: string; rows: Row[] }) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, gap: 12 },
-  modeRow: { alignItems: 'flex-end' },
   pressed: { opacity: 0.85 },
 
   editPill: {

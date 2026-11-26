@@ -22,7 +22,7 @@ import { Icon, icons } from './icons';
 import { accountDisplayName } from '../lib/account';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { formatDate, formatMoney, STATUS_LABELS } from '../lib/format';
+import { formatDate, formatMoney, STATUS_LABELS, timeBasedGreeting } from '../lib/format';
 import { fonts } from '../lib/fonts';
 import { progressForStatus } from '../lib/order-status';
 import {
@@ -47,7 +47,7 @@ const QUALITY_LABELS: Record<Quality, string> = {
 };
 
 const SECTION_TITLES: Record<ProviderSection, string> = {
-  dashboard: 'Good afternoon',
+  dashboard: 'Dashboard',
   orders: 'Print requests',
   settings: 'Your printers',
 };
@@ -102,7 +102,6 @@ export function ProviderHeader({
   return (
     <View style={[styles.header, { backgroundColor: colors.surface, borderColor: palette.border }]}>
       <View style={styles.headerIdentity}>
-        <Text style={[styles.headerBrand, { color: colors.accent }]}>PROVIDER MODE</Text>
         <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
       </View>
       <Pressable
@@ -212,7 +211,7 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   const accountName = accountDisplayName(user, 'Maker');
   const sectionTitle =
     section === 'dashboard'
-      ? `${SECTION_TITLES.dashboard}, ${accountName}.`
+      ? `${timeBasedGreeting().replace(/\.$/, "")}, ${accountName}.`
       : SECTION_TITLES[section];
   const activePrinters = provider?.printers.filter((printer) => printer.isActive).length ?? 0;
   const activeOrders = orders.filter((order) =>
@@ -775,12 +774,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   headerIdentity: { gap: 2 },
-  headerBrand: {
-    fontFamily: fonts.bold,
-    fontSize: 9,
-    letterSpacing: 1.4,
-    color: colors.success,
-  },
   headerTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.text },
   modeButton: {
     flexDirection: 'row',

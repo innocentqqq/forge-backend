@@ -8,12 +8,12 @@ import {
   EmptyView,
   ErrorView,
   LoadingView,
-  ModeBadge,
   Screen,
   StatusPill,
 } from '../../components/ui';
 import { Icon, icons } from '../../components/icons';
 import { api } from '../../lib/api';
+import { timeBasedGreeting } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
 import { colors, radius, spacing } from '../../lib/theme';
 import type { Printer } from '../../lib/types';
@@ -64,12 +64,8 @@ export default function HomeScreen() {
           />
         }
       >
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
-        </View>
-
         <View style={styles.intro}>
-          <Text style={styles.greeting}>Good afternoon.</Text>
+          <Text style={styles.greeting}>{timeBasedGreeting()}</Text>
           <Text style={styles.headline}>Turn Your 3D Ideas{'\n'}Into Reality.</Text>
         </View>
 
@@ -162,7 +158,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, gap: 16 },
   pressed: { opacity: 0.85 },
-  modeRow: { alignItems: 'flex-end' },
   intro: { gap: 6 },
   greeting: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted },
   headline: { fontFamily: fonts.displayBold, fontSize: 28, lineHeight: 34, color: colors.text },

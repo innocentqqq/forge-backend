@@ -3,7 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from '../../lib/themed-style-sheet';
 import { ModelViewer } from '../../components/ModelViewer';
-import { AppHeader, Badge, Button, ErrorView, LoadingView, ModeBadge, ProgressBar, Screen, SpecLabel, StatusPill, TimelineItem, tabularFigures } from '../../components/ui';
+import { ProviderRatingCard } from '../../components/provider-rating-card';
+import { AppHeader, Badge, Button, ErrorView, LoadingView, ProgressBar, Screen, SpecLabel, StatusPill, TimelineItem, tabularFigures } from '../../components/ui';
 import { Icon, icons } from '../../components/icons';
 import { api } from '../../lib/api';
 import { resolveViewerSource } from '../../lib/model-preview';
@@ -64,6 +65,10 @@ export default function OrderTrackingScreen() {
     ? 100
     : Math.max(0, Math.min(100, order.progress));
   const preview = model ? resolveViewerSource(model) : null;
+  const providerId =
+    order.printers?.provider_id ?? order.provider?.id ?? order.printer_id;
+  const providerName =
+    order.printers?.name ?? order.provider?.displayName ?? 'your provider';
   const confirmPickup = async () => {
     setPickupBusy(true);
     setPickupError('');
@@ -100,8 +105,7 @@ export default function OrderTrackingScreen() {
         showsVerticalScrollIndicator={false}
         scrollEnabled={!viewerInteracting}
       >
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
+        <View style={styles.statusRow}>
           <Badge label={`${Math.round(progress)}% complete`} tone="success" />
         </View>
         <View style={styles.intro}>
@@ -199,6 +203,14 @@ export default function OrderTrackingScreen() {
           </View>
         ) : null}
 
+        {providerId && PRINT_COMPLETE_STATUSES.includes(order.status) ? (
+          <ProviderRatingCard
+            providerId={providerId}
+            orderId={order.id}
+            providerName={providerName}
+          />
+        ) : null}
+
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -235,7 +247,7 @@ export default function OrderTrackingScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 16 },
-  modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   intro: { gap: 6 },
   title: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },

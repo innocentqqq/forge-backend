@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
-import { AppHeader, Button, ModeBadge, Screen, SpecLabel, tabularFigures } from '../components/ui';
+import { AppHeader, Button, Screen, SpecLabel, tabularFigures } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { ModelViewer } from '../components/ModelViewer';
 import { api, USE_MOCK_API } from '../lib/api';
@@ -274,9 +274,6 @@ export default function PrintSettingsScreen() {
         showsVerticalScrollIndicator={false}
         scrollEnabled={!viewerInteracting}
       >
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
-        </View>
         <View style={styles.intro}>
           <SpecLabel>STEP 02 · CONFIGURE</SpecLabel>
           <Text style={styles.title}>Configure print</Text>
@@ -460,7 +457,6 @@ export default function PrintSettingsScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 12 },
-  modeRow: { alignItems: 'flex-end' },
   intro: { gap: 6 },
   title: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },

@@ -34,6 +34,14 @@ export function statusTone(status: OrderStatus): StatusTone {
   }
 }
 
+/** Customer-facing greeting that follows the device clock. */
+export function timeBasedGreeting(now: Date = new Date()): string {
+  const hour = now.getHours();
+  if (hour < 12) return "Good morning.";
+  if (hour < 18) return "Good afternoon.";
+  return "Good evening.";
+}
+
 export function formatMoney(value: number | string): string {
   const amount = typeof value === 'string' ? Number(value) : value;
   return `฿${amount.toFixed(2)}`;

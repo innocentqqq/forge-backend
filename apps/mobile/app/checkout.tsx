@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
-import { AppHeader, Button, EstimateRow, ModeBadge, Radio, Screen, SpecLabel, tabularFigures } from '../components/ui';
+import { AppHeader, Button, EstimateRow, Radio, Screen, SpecLabel, tabularFigures } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { api, estimatePrice } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
@@ -92,9 +92,6 @@ export default function CheckoutScreen() {
     <Screen>
       <AppHeader back section="checkout" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
-        </View>
         <View style={styles.intro}>
           <SpecLabel>STEP 04 · REVIEW</SpecLabel>
           <Text style={styles.title}>Review request</Text>
@@ -177,7 +174,6 @@ function Row({ label, value, emphasis = false }: { label: string; value: string;
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
-  modeRow: { alignItems: 'flex-end' },
   intro: { gap: 6 },
   title: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },

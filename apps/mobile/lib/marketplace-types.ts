@@ -56,10 +56,10 @@ export interface CreateMarketplaceOrderInput extends EstimateInput {
 /**
  * Mobile-local display summary for the public maker profile at `/maker/:id`.
  *
- * IMPORTANT: `rating`, `reviewCount`, `completedJobs`, `responseTimeHours` and
- * `reviews` are PROTOTYPE / DISPLAY-ONLY data. The shared API contract does not
- * expose ratings yet, so real API mode deliberately returns `null` / `[]`.
- * They live here instead of `@forge/types` until the contract adds them.
+ * The shared API contract does not expose ratings yet. Mock mode supplies
+ * sample reviews, and customer ratings submitted after a print are saved on
+ * the device then merged into this summary for display until the contract
+ * adds a real reviews endpoint.
  */
 export interface PublicProviderReview {
   id: string;
@@ -83,14 +83,14 @@ export interface PublicProviderSummary {
   buildVolume: BoundingBox | null;
   materials: Material[];
   estimate: number | null;
-  /** Prototype/display-only until the shared API contract adds ratings. */
+  /** Sample data in mock mode; merged with locally saved customer ratings. */
   rating: number | null;
-  /** Prototype/display-only until the shared API contract adds ratings. */
+  /** Sample data in mock mode; merged with locally saved customer ratings. */
   reviewCount: number | null;
-  /** Prototype/display-only until the shared API contract adds provider stats. */
+  /** Sample data in mock mode until the API contract exposes provider stats. */
   completedJobs: number | null;
-  /** Prototype/display-only until the shared API contract adds provider stats. */
+  /** Sample data in mock mode until the API contract exposes provider stats. */
   responseTimeHours: number | null;
-  /** Mock mode only; always empty in real mode. */
+  /** Sample reviews in mock mode, plus locally saved customer ratings. */
   reviews: PublicProviderReview[];
 }

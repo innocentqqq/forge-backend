@@ -10,7 +10,6 @@ import {
   ErrorView,
   ForgeAvatar,
   LoadingView,
-  ModeBadge,
   Screen,
   SettingRow,
   SpecLabel,
@@ -99,10 +98,6 @@ export default function ProviderProfileScreen() {
     <Screen>
       <AppHeader back section="shop" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.modeRow}>
-          <ModeBadge mode="provider" />
-        </View>
-
         <View style={styles.identity}>
           <ForgeAvatar initials={initials} size={64} />
           <View style={styles.identityCopy}>
@@ -191,8 +186,6 @@ export default function ProviderProfileScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
-  modeRow: { alignItems: 'flex-end' },
-
   identity: {
     flexDirection: 'row',
     alignItems: 'center',

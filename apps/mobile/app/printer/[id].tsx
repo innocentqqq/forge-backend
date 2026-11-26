@@ -7,7 +7,6 @@ import {
   Card,
   ErrorView,
   LoadingView,
-  ModeBadge,
   Screen,
   SpecLabel,
   StatusPill,
@@ -78,9 +77,6 @@ export default function PrinterDetailScreen() {
     <Screen>
       <AppHeader back />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.modeRow}>
-          <ModeBadge mode="customer" />
-        </View>
         <View style={styles.intro}>
           <SpecLabel>PRINTER DETAILS</SpecLabel>
           <View style={styles.titleRow}>
@@ -166,7 +162,6 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32, gap: 16 },
-  modeRow: { alignItems: 'flex-end' },
   intro: { gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pageTitle: { flex: 1, fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },

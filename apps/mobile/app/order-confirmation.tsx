@@ -6,7 +6,6 @@ import {
   AppHeader,
   Button,
   EstimateRow,
-  ModeBadge,
   ScreenScroll,
   SpecLabel,
   StatusPill,
@@ -31,10 +30,6 @@ export default function OrderConfirmationScreen() {
   return (
     <ScreenScroll>
       <AppHeader />
-      <View style={styles.modeRow}>
-        <ModeBadge mode="customer" />
-      </View>
-
       <View style={styles.hero}>
         <View style={styles.mark}>
           <Icon name={icons.check} size={30} color={colors.success} />
@@ -93,7 +88,6 @@ export default function OrderConfirmationScreen() {
 }
 
 const styles = StyleSheet.create({
-  modeRow: { alignItems: "flex-end" },
   hero: { alignItems: "center", gap: 10, paddingVertical: 12 },
   mark: {
     width: 76,
