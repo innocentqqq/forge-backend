@@ -27,6 +27,8 @@ export const icons = {
   help: 'help-circle-outline',
   logout: 'log-out-outline',
   printer: 'print-outline',
+  star: 'star',
+  starOutline: 'star-outline',
   settings: 'settings-outline',
   swap: 'swap-horizontal-outline',
   briefcase: 'briefcase-outline',

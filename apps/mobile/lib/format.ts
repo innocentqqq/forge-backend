@@ -39,6 +39,25 @@ export function formatMoney(value: number | string): string {
   return `฿${amount.toFixed(2)}`;
 }
 
+/**
+ * API distance fields are nullable, but older/cached rows can also omit them
+ * entirely. Keep every distance render behind these guards so `.toFixed()`
+ * cannot crash on `undefined`, `null` or a non-finite number.
+ */
+export function hasFiniteDistance(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** Short form for stat cards: `2.4 km`, or `—` when unavailable. */
+export function formatDistanceKm(value: unknown): string {
+  return hasFiniteDistance(value) ? `${value.toFixed(1)} km` : '—';
+}
+
+/** Sentence form for cards: `2.4 km away`, or a clear fallback. */
+export function formatDistanceAway(value: unknown): string {
+  return hasFiniteDistance(value) ? `${value.toFixed(1)} km away` : 'Distance unavailable';
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) {
     return '—';

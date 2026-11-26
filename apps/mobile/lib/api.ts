@@ -8,6 +8,7 @@ import type {
   Printer,
   Profile,
   ProfileStats,
+  ProviderType,
   Quality,
   Sort,
   UpdateProfileInput,
@@ -22,6 +23,8 @@ import type {
   ModelMetadata,
   ProviderResult,
   ProviderSearchInput,
+  PublicProviderReview,
+  PublicProviderSummary,
 } from "./marketplace-types";
 import { inspectMockModel } from "./mock-model";
 import { progressForStatus } from "./order-status";
@@ -470,6 +473,125 @@ const ORDER_TRANSITIONS: Record<Order["status"], Order["status"][]> = {
   CANCELLED: [],
 };
 
+/**
+ * Prototype-only display details for the three mock providers. Ratings, stats
+ * and reviews are NOT part of the shared API contract; they exist so the public
+ * maker profile can be demonstrated before the backend exposes reviews.
+ */
+interface MockProviderDisplayDetails {
+  type: ProviderType;
+  isVerified: boolean;
+  description: string;
+  pickupArea: string;
+  materials: Material[];
+  rating: number;
+  reviewCount: number;
+  completedJobs: number;
+  responseTimeHours: number;
+  reviews: PublicProviderReview[];
+}
+
+const MOCK_PROVIDER_DISPLAY: Record<string, MockProviderDisplayDetails> = {
+  'provider-lab-north': {
+    type: 'LAB',
+    isVerified: true,
+    description:
+      'Student-run print lab on the north campus. We print prototypes, course projects and event models with PLA and PETG.',
+    pickupArea: 'North campus · Engineering building lobby',
+    materials: ['PLA', 'PETG', 'ABS'],
+    rating: 4.8,
+    reviewCount: 126,
+    completedJobs: 842,
+    responseTimeHours: 2,
+    reviews: [
+      {
+        id: 'review-lab-1',
+        author: 'Napat',
+        rating: 5,
+        body: 'Clean print and ready before the estimated time.',
+        createdAt: '2026-01-18T09:00:00.000Z',
+      },
+      {
+        id: 'review-lab-2',
+        author: 'June',
+        rating: 4,
+        body: 'Helpful with material choice for my class model.',
+        createdAt: '2026-01-09T09:00:00.000Z',
+      },
+    ],
+  },
+  'provider-makerspace': {
+    type: 'LAB',
+    isVerified: true,
+    description:
+      'Community makerspace with large-format machines and a wide material range. Pickup from the front desk during opening hours.',
+    pickupArea: 'Siam · Makerspace front desk',
+    materials: ['PLA', 'PETG', 'ABS', 'TPU'],
+    rating: 4.6,
+    reviewCount: 89,
+    completedJobs: 517,
+    responseTimeHours: 4,
+    reviews: [
+      {
+        id: 'review-space-1',
+        author: 'Arun',
+        rating: 5,
+        body: 'Big bed handled my 300 mm prototype in one piece.',
+        createdAt: '2026-01-14T09:00:00.000Z',
+      },
+    ],
+  },
+  'provider-mini': {
+    type: 'INDIVIDUAL',
+    isVerified: false,
+    description:
+      'Compact hobby printer for small parts and miniatures. I message before printing to confirm colour and infill.',
+    pickupArea: 'Near On Nut BTS · exact spot after acceptance',
+    materials: ['PLA', 'TPU'],
+    rating: 4.9,
+    reviewCount: 34,
+    completedJobs: 210,
+    responseTimeHours: 1,
+    reviews: [
+      {
+        id: 'review-mini-1',
+        author: 'Mint',
+        rating: 5,
+        body: 'Quick replies and careful packaging for a tiny part.',
+        createdAt: '2026-01-20T09:00:00.000Z',
+      },
+    ],
+  },
+};
+
+function mockPublicProvider(id: string): PublicProviderSummary {
+  const provider = mockProviders.find((item) => item.id === id);
+  if (!provider) {
+    throw new ApiError("PROVIDER_NOT_FOUND", "Provider not found.", 404);
+  }
+  const display = MOCK_PROVIDER_DISPLAY[id];
+  return {
+    id: provider.id,
+    displayName: provider.displayName,
+    type: display?.type ?? null,
+    isVerified: display?.isVerified ?? false,
+    description: display?.description ?? null,
+    photoUrl: null,
+    pickupArea: display?.pickupArea ?? provider.availability,
+    distanceKm: provider.distanceKm,
+    availability: provider.availability,
+    etaHours: provider.etaHours,
+    buildVolume: provider.buildVolume,
+    materials: display?.materials ?? [],
+    estimate: provider.estimate,
+    rating: display?.rating ?? null,
+    reviewCount: display?.reviewCount ?? null,
+    completedJobs: display?.completedJobs ?? null,
+    responseTimeHours: display?.responseTimeHours ?? null,
+    reviews: display?.reviews ?? [],
+  };
+}
+
 const MOCK_PROVIDER_COORDINATES: Record<string, { lat: number; lng: number }> = {
   'provider-lab-north': { lat: 13.8794, lng: 100.6104 },
   'provider-makerspace': { lat: 13.858, lng: 100.594 },
@@ -532,6 +654,42 @@ export const api = {
       return Promise.resolve({ printer: legacyPrinter(provider) });
     }
     return request<{ printer: Printer }>(`/printers/${id}`, { auth: false });
+  },
+
+  /**
+   * Customer-facing public maker profile. Uses the existing printer endpoint;
+   * ratings are prototype-only, so real mode never claims to have them.
+   */
+  async getPublicProvider(id: string): Promise<PublicProviderSummary> {
+    if (USE_MOCK_API) return mockPublicProvider(id);
+
+    const { printer } = await request<{ printer: Printer }>(
+      `/printers/${encodeURIComponent(id)}`,
+      { auth: false },
+    );
+    const eta = Number(printer.est_completion_hours_per_unit);
+    return {
+      id: printer.id,
+      displayName: printer.name,
+      // The printer endpoint does not expose these fields. Leave them unknown
+      // instead of inventing a provider type or verification state.
+      type: null,
+      isVerified: null,
+      description: null,
+      photoUrl: null,
+      pickupArea: printer.location_details ?? null,
+      distanceKm: printer.distance_km ?? null,
+      availability: printer.location_details ?? null,
+      etaHours: Number.isFinite(eta) ? eta : null,
+      buildVolume: printer.build_volume ?? null,
+      materials: printer.materials ?? [],
+      estimate: null,
+      rating: null,
+      reviewCount: null,
+      completedJobs: null,
+      responseTimeHours: null,
+      reviews: [],
+    };
   },
 
   getOrders() {

@@ -20,6 +20,7 @@ import { Icon, icons } from '../components/icons';
 import LocationMap from '../components/location-map';
 import type { LocationCoordinate } from '../components/location-map.types';
 import { api } from '../lib/api';
+import { formatDistanceAway } from '../lib/format';
 import { fonts } from '../lib/fonts';
 import { colors, radius } from '../lib/theme';
 import type { Material, Printer } from '../lib/types';
@@ -182,7 +183,7 @@ export default function NearbyScreen() {
               interactive={false}
               onMarkerPress={(index) => {
                 const printer = visible[index];
-                if (printer) router.push(`/printer/${printer.id}` as never);
+                if (printer) router.push(`/maker/${printer.id}` as never);
               }}
             />
           </View>
@@ -245,7 +246,7 @@ export default function NearbyScreen() {
               key={printer.id}
               accessibilityRole="button"
               accessibilityLabel={`View ${printer.name}`}
-              onPress={() => router.push(`/printer/${printer.id}` as never)}
+              onPress={() => router.push(`/maker/${printer.id}` as never)}
               style={({ pressed }) => [styles.printerCard, pressed && styles.pressed]}
             >
               <View style={styles.printerIcon}>
@@ -258,9 +259,7 @@ export default function NearbyScreen() {
                   {printer.printer_count === 1 ? '' : 's'}
                 </Text>
                 <Text style={styles.printerDistance}>
-                  {printer.distance_km === null
-                    ? 'Distance unavailable'
-                    : `${printer.distance_km.toFixed(1)} km away`}
+                  {formatDistanceAway(printer.distance_km)}
                 </Text>
               </View>
               <StatusPill label="AVAILABLE" tone="done" />

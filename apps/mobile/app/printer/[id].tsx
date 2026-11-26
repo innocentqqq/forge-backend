@@ -20,7 +20,7 @@ import {
   tabularFigures,
 } from '../../components/ui';
 import { api, estimatePrice } from '../../lib/api';
-import { formatMoney } from '../../lib/format';
+import { formatDistanceAway, formatDistanceKm, formatMoney } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
 import { colors, radius, shadow } from '../../lib/theme';
 import { MATERIALS, QUALITIES, type Material, type Printer, type Quality } from '../../lib/types';
@@ -130,15 +130,13 @@ export default function PrinterDetailScreen() {
           </View>
           <Text style={styles.subtitle}>
             {printer.model_name ?? 'FDM printer'} · FDM ·{' '}
-            {printer.distance_km === null
-              ? 'Distance unavailable'
-              : `${printer.distance_km.toFixed(1)} km away`}
+            {formatDistanceAway(printer.distance_km)}
           </Text>
           <Text style={styles.location}>{printer.location_details ?? 'Pickup details unavailable'}</Text>
         </View>
 
         <View style={styles.summary}>
-          <Stat label="Distance" value={printer.distance_km !== null ? `${printer.distance_km.toFixed(1)} km` : '—'} />
+          <Stat label="Distance" value={formatDistanceKm(printer.distance_km)} />
           <Stat label="ETA" value={`${Number(printer.est_completion_hours_per_unit).toFixed(1)} h`} />
           <Stat label="Printers" value={String(printer.printer_count)} />
         </View>

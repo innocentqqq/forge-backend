@@ -59,6 +59,7 @@ function RootNavigator() {
       <Stack.Screen name="provider-profile" options={{ headerShown: false }} />
       <Stack.Screen name="provider-shop/[section]" options={{ headerShown: false }} />
       <Stack.Screen name="printer/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="maker/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="provider-onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="security" options={{ headerShown: false }} />
       <Stack.Screen name="messages/[orderId]" options={{ headerShown: false }} />

@@ -11,17 +11,17 @@ Expo (React Native + TypeScript + Expo Router) client for the `forge-backend` AP
 - **Profile** tab: editable name/phone, print preferences, stats, Security screen (password, recovery email, verification, sign-out), and sign out.
 - Per-order contact cards with phone dialing and a customer↔provider message thread on both order screens.
 - **Provider** tab: full provider setup wizard (type, public/private location, printers, per-material rates, pickup hours, agreements), activation gate, open/closed toggle, queue settings, and incoming orders. The Shop tab also has quick editors for shop details/phone, pickup location and map pin, open days, and printers, so common changes don't require rerunning onboarding.
-- Public provider cards: verified badge, description, photo URL, individual-maker privacy note, and “model doesn’t fit” state.
+- Public provider cards and public maker profiles (`/maker/:id`): verified badge, description, photo URL, prototype rating/reviews, build volume, materials, and individual-maker privacy note. Ratings are display-only prototype data until the shared API contract adds them.
 - Shared industrial design system from the Figma handoff: primary blue `#0284C7`, dark background `#151719` and surface `#222629`, with a full light palette. Profile → Appearance switches between Light, Dark, and System default and saves the choice on the device. Space Grotesk handles headings, Inter handles UI copy, and JetBrains Mono handles measurements, prices, and spec labels.
 - Public launch flow: Splash → three-slide Onboarding → Login/Register. The existing auth guard now treats those routes as public.
 
 ## Prototype flow map
 
-Customer: Splash → Onboarding → Login/Register → Discover (`/`) → Nearby (`/nearby`, native map) → Printer details (`/printer/:id`) → Upload (`/upload`) → Configure (`/print-settings`) → Compare providers (`/printers`) → Review request (`/checkout`) → Order tracking (`/order/:id`) → Messages (`/messages/:orderId`) → Profile (`/profile`) → Appearance (`/appearance`).
+Customer: Splash → Onboarding → Login/Register → Discover (`/`) → Nearby (`/nearby`, native map) → Public maker profile (`/maker/:id`) → Printer details (`/printer/:id`) → Upload (`/upload`) → Configure (`/print-settings`) → Compare providers (`/printers`) → Review request (`/checkout`) → Order tracking (`/order/:id`) → Messages (`/messages/:orderId`) → Profile (`/profile`) → Appearance (`/appearance`).
 
 Provider: Profile → **Switch to Provider Mode** → Become a provider / register printer (`/provider-onboarding`) → Dashboard (`/provider`) → Manage requests (`/provider/orders`) → Quotation and active job controls (`/provider-order/:id`) → Printer management (`/provider/settings`) → Earnings (`/provider-earnings`) → Provider profile (`/provider-profile`).
 
-Nearby uses the same `react-native-maps` component as the provider location picker, with one tappable marker per filtered printer and a **My location** shortcut. On web, the native map is replaced by a tappable coordinate list.
+Nearby uses the same `react-native-maps` component as the provider location picker, with one tappable marker per filtered printer and a **My location** shortcut. Tapping a map marker or a printer card opens the public maker profile at `/maker/:id`, where the customer can see ratings, availability, build volume and materials; **View printers / request a print** continues to the existing `/printer/:id` order flow. On web, the native map is replaced by a tappable coordinate list.
 
 All prices are labelled **Estimate** until a provider confirms the final quotation. Loading, empty, error, and success states are available on each flow screen.
 
@@ -186,7 +186,7 @@ provider's slider/status buttons. The final handoff is role-protected: only the 
 `PICKED_UP`, and only the provider can set `COMPLETED`.
 
 For the Figma walkthrough, start at **Splash → Onboarding** on the customer device, then follow
-**Discover → Nearby → Printer details → Upload → Configure → Compare → Review request → Tracking**.
+**Discover → Nearby → Public maker profile → Printer details → Upload → Configure → Compare → Review request → Tracking**.
 Open **Messages** from the tracker to send or receive the final quotation. On the provider device,
 use **Shop → Provider profile** for the verified shop view and **Shop → Earnings** for the payout
 screen. Both profiles keep the existing mode switch in the same account.
