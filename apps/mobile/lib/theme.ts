@@ -1,20 +1,17 @@
 /**
  * Forge design tokens.
  *
- * The exported palette objects are immutable views over the internally active
- * palette. Switching theme swaps that palette and notifies the theme registry;
- * nothing is ever mutated, which matters because React Native freezes style
- * objects in development.
+ * One fixed palette: primary is white, secondary is blue, tertiary is black.
+ * There is no light/dark setting, so colours are plain immutable values and
+ * StyleSheet objects never need to be rewritten at runtime.
  */
 
-import { notify } from './theme-registry';
-
-export type ResolvedTheme = 'light' | 'dark';
-
 export interface ForgePalette {
-  /** Page background. */
+  /** Primary page background. White. */
   bg: string;
+  /** Secondary accent. Blue. */
   secondary: string;
+  /** Tertiary copy. Black. */
   tertiary: string;
   /** Card / surface background. */
   surface: string;
@@ -43,73 +40,37 @@ export interface ForgePalette {
   printing: string;
 }
 
-const PALETTES: Record<ResolvedTheme, ForgePalette> = {
-  dark: {
-    bg: '#000000',
-    secondary: '#E8EAED',
-    tertiary: '#111111',
-    surface: '#101010',
-    border: '#2A2A2A',
-    text: '#FFFFFF',
-    muted: '#9CA3AF',
-    accent: '#0284C7',
-    accentSoft: '#0B2A3A',
-    surfaceSubtle: '#141414',
-    link: '#38BDF8',
-    onAccent: '#F8FAFC',
-    track: '#2A2A2A',
-    danger: '#E15D5D',
-    dangerSoft: '#3A2626',
-    success: '#79B88A',
-    successSurface: '#2E4F38',
-    queued: '#9CA3AF',
-    printing: '#0284C7',
-  },
-  light: {
-    bg: '#FFFFFF',
-    secondary: '#111827',
-    tertiary: '#FFFFFF',
-    surface: '#FFFFFF',
-    border: '#D4D4D8',
-    text: '#000000',
-    muted: '#52525B',
-    accent: '#0284C7',
-    accentSoft: '#E0F2FE',
-    surfaceSubtle: '#F4F4F5',
-    link: '#0369A1',
-    onAccent: '#F8FAFC',
-    track: '#D4D4D8',
-    danger: '#DC2626',
-    dangerSoft: '#FEE2E2',
-    success: '#15803D',
-    successSurface: '#DCFCE7',
-    queued: '#52525B',
-    printing: '#0284C7',
-  },
-};
+const PALETTE: ForgePalette = Object.freeze({
+  bg: '#FFFFFF',
+  secondary: '#0284C7',
+  tertiary: '#000000',
+  surface: '#FFFFFF',
+  border: '#D4D4D8',
+  text: '#000000',
+  muted: '#52525B',
+  accent: '#0284C7',
+  accentSoft: '#E0F2FE',
+  surfaceSubtle: '#F4F4F5',
+  link: '#0284C7',
+  onAccent: '#FFFFFF',
+  track: '#D4D4D8',
+  danger: '#DC2626',
+  dangerSoft: '#FEE2E2',
+  success: '#15803D',
+  successSurface: '#DCFCE7',
+  queued: '#64748B',
+  printing: '#0284C7',
+});
 
-let activePalette: ForgePalette = PALETTES.dark;
-
-/**
- * Immutable live view. Reads performed during render (including inline styles)
- * always see the current palette, even when the exporter was imported earlier.
- */
-export const colors: ForgePalette = {} as ForgePalette;
-for (const key of Object.keys(PALETTES.dark) as (keyof ForgePalette)[]) {
-  Object.defineProperty(colors, key, {
-    enumerable: true,
-    get: () => activePalette[key],
-  });
-}
-Object.freeze(colors);
+export const colors: ForgePalette = PALETTE;
 
 export const brand = {
-  /** Primary action blue. */
-  primary: '#0284C7',
-  /** Primary copy. */
-  secondary: '#FFFFFF',
-  /** Card / surface graphite. */
-  tertiary: '#101010',
+  /** Primary surface. */
+  primary: '#FFFFFF',
+  /** Secondary accent. */
+  secondary: '#0284C7',
+  /** Tertiary ink. */
+  tertiary: '#000000',
 } as const;
 
 /** Legacy alias for files that still speak in raw tokens. */
@@ -132,7 +93,7 @@ export type SectionPalette = {
   accent: string;
   /** Raised panel background. */
   soft: string;
-  /** Heading colour on dark surfaces. */
+  /** Heading colour on surfaces. */
   ink: string;
   /** Card background. */
   surface: string;
@@ -153,74 +114,23 @@ const SECTION_KEYS: AppSection[] = [
   'messages',
 ];
 
-const SECTION_FIELD_KEYS: (keyof SectionPalette)[] = [
-  'accent',
-  'soft',
-  'ink',
-  'surface',
-  'border',
-];
-
-function sectionColor(key: keyof SectionPalette, palette: ForgePalette): string {
-  switch (key) {
-    case 'accent':
-      return palette.accent;
-    case 'soft':
-      return palette.surfaceSubtle;
-    case 'ink':
-      return palette.text;
-    case 'surface':
-      return palette.surface;
-    case 'border':
-      return palette.border;
-  }
-}
-
 function createSectionPalette(): SectionPalette {
-  const view = {} as SectionPalette;
-  for (const key of SECTION_FIELD_KEYS) {
-    Object.defineProperty(view, key, {
-      enumerable: true,
-      get: () => sectionColor(key, activePalette),
-    });
-  }
-  return Object.freeze(view) as SectionPalette;
-}
-
-export const sectionPalettes: Record<AppSection, SectionPalette> =
-  {} as Record<AppSection, SectionPalette>;
-for (const section of SECTION_KEYS) {
-  Object.defineProperty(sectionPalettes, section, {
-    enumerable: true,
-    value: createSectionPalette(),
+  return Object.freeze({
+    accent: colors.accent,
+    soft: colors.surfaceSubtle,
+    ink: colors.text,
+    surface: colors.surface,
+    border: colors.border,
   });
 }
-Object.freeze(sectionPalettes);
 
-/**
- * Map a dark-palette literal to the palette key it came from. Section palettes
- * alias the same literals, so no separate map is needed for them.
- */
-const DARK_COLOR_KEYS = new Map<string, keyof ForgePalette>();
-for (const key of Object.keys(PALETTES.dark) as (keyof ForgePalette)[]) {
-  const value = PALETTES.dark[key];
-  if (!DARK_COLOR_KEYS.has(value)) DARK_COLOR_KEYS.set(value, key);
-}
-
-/**
- * Resolve a dark-palette colour literal against the active palette. Returns
- * undefined for literals that are not design tokens.
- */
-export function resolveThemedColor(color: string): string | undefined {
-  const key = DARK_COLOR_KEYS.get(color);
-  return key ? activePalette[key] : undefined;
-}
-
-/** Swap the active palette and notify subscribers without mutating anything. */
-export function applyResolvedTheme(theme: ResolvedTheme): void {
-  activePalette = PALETTES[theme];
-  notify();
-}
+export const sectionPalettes: Record<AppSection, SectionPalette> = (() => {
+  const view = {} as Record<AppSection, SectionPalette>;
+  for (const section of SECTION_KEYS) {
+    view[section] = createSectionPalette();
+  }
+  return Object.freeze(view);
+})();
 
 export const spacing = {
   xs: 4,

@@ -12,12 +12,12 @@ Expo (React Native + TypeScript + Expo Router) client for the `forge-backend` AP
 - Per-order contact cards with phone dialing and a customer↔provider message thread on both order screens.
 - **Provider** tab: full provider setup wizard (type, public/private location, printers, per-material rates, pickup hours, agreements), activation gate, open/closed toggle, queue settings, and incoming orders. The Shop tab also has quick editors for shop details/phone, pickup location and map pin, open days, and printers, so common changes don't require rerunning onboarding.
 - Public provider cards and public maker profiles (`/maker/:id`): verified badge, description, photo URL, prototype rating/reviews, build volume, materials, and individual-maker privacy note. Ratings are display-only prototype data until the shared API contract adds them.
-- Shared industrial design system from the Figma handoff: primary blue `#0284C7`, dark background `#151719` and surface `#222629`, with a full light palette. Profile → Appearance switches between Light, Dark, and System default and saves the choice on the device. Space Grotesk handles headings, Inter handles UI copy, and JetBrains Mono handles measurements, prices, and spec labels.
+- Shared industrial design system from the Figma handoff: a single fixed palette with primary white `#FFFFFF`, secondary blue `#0284C7`, and tertiary black `#000000`. There is no light/dark setting. Space Grotesk handles headings, Inter handles UI copy, and JetBrains Mono handles measurements, prices, and spec labels.
 - Public launch flow: Splash → three-slide Onboarding → Login/Register. The existing auth guard now treats those routes as public.
 
 ## Prototype flow map
 
-Customer: Splash → Onboarding → Login/Register → Discover (`/`) → Nearby (`/nearby`, native map) → Public maker profile (`/maker/:id`) → Printer details (`/printer/:id`) → Upload (`/upload`) → Configure (`/print-settings`) → Compare providers (`/printers`) → Review request (`/checkout`) → Order tracking (`/order/:id`) → Messages (`/messages/:orderId`) → Profile (`/profile`) → Appearance (`/appearance`).
+Customer: Splash → Onboarding → Login/Register → Discover (`/`) → Nearby (`/nearby`, native map) → Public maker profile (`/maker/:id`) → Printer details (`/printer/:id`) → Upload (`/upload`) → Configure (`/print-settings`) → Compare providers (`/printers`) → Review request (`/checkout`) → Order tracking (`/order/:id`) → Messages (`/messages/:orderId`) → Profile (`/profile`).
 
 Provider: Profile → **Switch to Provider Mode** → Become a provider / register printer (`/provider-onboarding`) → Dashboard (`/provider`) → Manage requests (`/provider/orders`) → Quotation and active job controls (`/provider-order/:id`) → Printer management (`/provider/settings`) → Earnings (`/provider-earnings`) → Provider profile (`/provider-profile`).
 
