@@ -126,6 +126,7 @@ export default function ProvidersScreen() {
             printer: selected.displayName,
             eta: order.eta ?? "",
             status: order.status ?? "",
+            price: String(selected.estimate),
           },
         });
       }

@@ -106,7 +106,12 @@ export default function PrinterDetailScreen() {
             onUploaded={(model) =>
               router.replace({
                 pathname: '/print-settings',
-                params: { modelId: model.id, fileName: model.fileName },
+                params: {
+                  modelId: model.id,
+                  fileName: model.fileName,
+                  providerId: id,
+                  providerName: printer.name,
+                },
               })
             }
           />

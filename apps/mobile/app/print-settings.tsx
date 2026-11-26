@@ -5,7 +5,7 @@ import { StyleSheet } from '../lib/themed-style-sheet';
 import { AppHeader, Button, ModeBadge, Screen, SpecLabel, tabularFigures } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { ModelViewer } from '../components/ModelViewer';
-import { api } from '../lib/api';
+import { api, USE_MOCK_API } from '../lib/api';
 import { resolveViewerSource } from '../lib/model-preview';
 import { formatMoney } from '../lib/format';
 import { fonts } from '../lib/fonts';
@@ -40,7 +40,12 @@ const MATERIAL_RATES: Record<Material, string> = {
 
 export default function PrintSettingsScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ modelId?: string; fileName?: string }>();
+  const params = useLocalSearchParams<{
+    modelId?: string;
+    fileName?: string;
+    providerId?: string;
+    providerName?: string;
+  }>();
   const [material, setMaterial] = useState<Material>('PLA');
   const [quality, setQuality] = useState<Quality>('STANDARD');
   const [color, setColor] = useState('White');
@@ -51,6 +56,13 @@ export default function PrintSettingsScreen() {
   const [loadingEstimate, setLoadingEstimate] = useState(true);
   const [estimateError, setEstimateError] = useState('');
   const [viewerInteracting, setViewerInteracting] = useState(false);
+  const [providerPrice, setProviderPrice] = useState<number | null>(null);
+  const [providerReady, setProviderReady] = useState(false);
+  const [providerError, setProviderError] = useState('');
+  const [placing, setPlacing] = useState(false);
+  const [placeError, setPlaceError] = useState('');
+
+  const directOrder = Boolean(params.providerId);
   const loadingModel = Boolean(params.modelId) && !model && !modelError;
   const preview = model ? resolveViewerSource(model) : null;
 
@@ -66,7 +78,7 @@ export default function PrintSettingsScreen() {
   }, [params.modelId]);
 
   useEffect(() => {
-    if (!model) return;
+    if (!model || directOrder) return;
     let active = true;
     const timer = setTimeout(() => {
       setLoadingEstimate(true);
@@ -88,7 +100,104 @@ export default function PrintSettingsScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [model, material, quality, quantity]);
+  }, [model, material, quality, quantity, directOrder]);
+
+  // A provider reached from its public profile already knows who will print
+  // the model. Resolve the provider-specific price instead of sending the
+  // customer back to the provider comparison list.
+  useEffect(() => {
+    if (!directOrder || !model || !params.providerId) return;
+    let active = true;
+
+    const loadProviderPrice = async () => {
+      setProviderPrice(null);
+      setProviderReady(false);
+      setProviderError('');
+      try {
+        const providers = await api.getProviders({
+          modelId: model.id,
+          material,
+          sort: 'nearest',
+        });
+        if (!active) return;
+        const match = providers.find((provider) => provider.id === params.providerId);
+        if (!match) {
+          setProviderError('This provider cannot print that material or the model does not fit.');
+          return;
+        }
+        if (!match.fits) {
+          setProviderError('This model is larger than the provider’s build volume.');
+          return;
+        }
+        setProviderPrice(match.estimate);
+        setProviderReady(true);
+      } catch (err) {
+        if (active) {
+          setProviderError(err instanceof Error ? err.message : 'Could not confirm the provider price.');
+        }
+      }
+    };
+
+    void loadProviderPrice();
+    return () => { active = false; };
+  }, [directOrder, model, material, params.providerId]);
+
+  const placeWithProvider = async () => {
+    if (!params.modelId || !params.providerId || !providerReady) return;
+    setPlacing(true);
+    setPlaceError('');
+    try {
+      const order = await api.createMarketplaceOrder({
+        modelId: params.modelId,
+        providerId: params.providerId,
+        material,
+        quality,
+        quantity,
+        color,
+      });
+      if (USE_MOCK_API) {
+        router.replace(`/order/${order.id}`);
+      } else {
+        router.replace({
+          pathname: '/order-confirmation',
+          params: {
+            orderId: order.id,
+            orderNumber: order.order_number,
+            printer: params.providerName ?? 'Your provider',
+            eta: order.eta ?? '',
+            status: order.status ?? '',
+            price: providerPrice === null ? '' : String(providerPrice),
+          },
+        });
+      }
+    } catch (err) {
+      setPlaceError(err instanceof Error ? err.message : 'Could not place the order.');
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  const findProviders = () =>
+    router.push({
+      pathname: '/printers' as never,
+      params: {
+        modelId: params.modelId ?? '',
+        fileName: params.fileName ?? '',
+        material,
+        quality,
+        color,
+        quantity: String(quantity),
+        infill: '20',
+      },
+    });
+
+  const buttonTitle = directOrder
+    ? placing
+      ? 'Placing order…'
+      : providerPrice !== null
+        ? `Place order · ${formatMoney(providerPrice)}`
+        : 'Place order'
+    : 'Find Nearby Printers';
 
   return (
     <Screen>
@@ -104,7 +213,9 @@ export default function PrintSettingsScreen() {
         <View style={styles.intro}>
           <SpecLabel>STEP 02 · CONFIGURE</SpecLabel>
           <Text style={styles.title}>Configure print</Text>
-          <Text style={styles.subtitle}>PLA · Matte Orange · Standard · ×{quantity}</Text>
+          <Text style={styles.subtitle}>
+            {material} · {color} · {QUALITY_COPY[quality].title} · ×{quantity}
+          </Text>
         </View>
 
         {preview ? (
@@ -206,12 +317,28 @@ export default function PrintSettingsScreen() {
         </View>
 
         <View style={styles.priceCard}>
-          <SpecLabel>ESTIMATE</SpecLabel>
+          <SpecLabel>{directOrder ? 'FINAL PRICE' : 'ESTIMATE'}</SpecLabel>
           <Text style={styles.priceValue}>
-            {loadingEstimate ? 'Calculating…' : estimate === null ? '—' : formatMoney(estimate)}
+            {directOrder
+              ? providerPrice === null
+                ? providerError
+                  ? '—'
+                  : 'Checking…'
+                : formatMoney(providerPrice)
+              : loadingEstimate
+                ? 'Calculating…'
+                : estimate === null
+                  ? '—'
+                  : formatMoney(estimate)}
           </Text>
-          <Text style={styles.estimateNote}>Final price is confirmed by the provider.</Text>
-          {estimateError ? <Text accessibilityRole="alert" style={styles.error}>{estimateError}</Text> : null}
+          <Text style={styles.estimateNote}>
+            {directOrder
+              ? `Confirmed with ${params.providerName ?? 'this provider'} before they accept.`
+              : 'Final price is confirmed by the provider.'}
+          </Text>
+          {directOrder ? null : estimateError ? <Text accessibilityRole="alert" style={styles.error}>{estimateError}</Text> : null}
+          {providerError ? <Text accessibilityRole="alert" style={styles.error}>{providerError}</Text> : null}
+          {placeError ? <Text accessibilityRole="alert" style={styles.error}>{placeError}</Text> : null}
         </View>
 
         <View style={{ height: 110 }} />
@@ -219,24 +346,16 @@ export default function PrintSettingsScreen() {
 
       <View style={styles.bottomBar}>
         <Button
-          title="Find Nearby Printers"
+          title={buttonTitle}
           size="sm"
           labelSize="md"
-          disabled={!model || loadingModel}
-          onPress={() =>
-            router.push({
-              pathname: '/printers' as never,
-              params: {
-                modelId: params.modelId ?? '',
-                fileName: params.fileName ?? '',
-                material,
-                quality,
-                color,
-                quantity: String(quantity),
-                infill: '20',
-              },
-            })
+          loading={placing}
+          disabled={
+            directOrder
+              ? !providerReady || placing || !model
+              : !model || loadingModel
           }
+          onPress={directOrder ? () => void placeWithProvider() : findProviders}
         />
       </View>
     </Screen>
@@ -281,7 +400,7 @@ const styles = StyleSheet.create({
 
   quantityRow: { minHeight: 45, borderRadius: radius.sm, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9 },
   stepButton: { width: 44, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.raised },
-  stepButtonActive: { backgroundColor: palette.accent },
+  stepButtonActive: { backgroundColor: colors.accent },
   quantityValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink, ...tabularFigures },
 
   priceCard: { backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm, padding: 12, gap: 6, minHeight: 116 },

@@ -12,17 +12,18 @@ import {
   StatusPill,
 } from "../components/ui";
 import { Icon, icons } from "../components/icons";
-import { formatDate } from "../lib/format";
+import { formatDate, formatMoney } from "../lib/format";
 import { fonts } from "../lib/fonts";
 import { colors, radius } from "../lib/theme";
 
 export default function OrderConfirmationScreen() {
-  const { orderId, orderNumber, printer, eta, status } = useLocalSearchParams<{
+  const { orderId, orderNumber, printer, eta, status, price } = useLocalSearchParams<{
     orderId?: string;
     orderNumber?: string;
     printer?: string;
     eta?: string;
     status?: string;
+    price?: string;
   }>();
   const router = useRouter();
   const awaitingAcceptance = status === "PENDING_ACCEPTANCE";
@@ -65,6 +66,9 @@ export default function OrderConfirmationScreen() {
           label="Estimated ready"
           value={eta ? formatDate(eta) : "Provider to confirm"}
         />
+        {price && Number.isFinite(Number(price)) ? (
+          <EstimateRow label="Final price" value={formatMoney(Number(price))} emphasis />
+        ) : null}
       </View>
 
       <Button

@@ -312,11 +312,11 @@ export default function PublicMakerProfileScreen() {
         ) : null}
 
         <Button
-          title="View printers / request a print"
+          title="Upload model & place order"
           onPress={() => router.push(`/printer/${provider.id}` as never)}
         />
         <Text style={styles.actionNote}>
-          Choose or upload a model, then continue through the usual print order steps.
+          Upload a model, review this provider’s final price, then place the order directly.
         </Text>
 
         <View style={{ height: 92 }} />
