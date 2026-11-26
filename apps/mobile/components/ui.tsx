@@ -114,12 +114,14 @@ export function AppHeader({
       {back ? (
         <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       ) : (
-        <Image
-          source={logo}
-          style={compact ? styles.logoCompact : styles.logo}
-          resizeMode="contain"
-          accessibilityLabel="Forge logo"
-        />
+        <View style={compact ? styles.logoPlateCompact : styles.logoPlate}>
+          <Image
+            source={logo}
+            style={compact ? styles.logoCompact : styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="Forge logo"
+          />
+        </View>
       )}
       <Text style={styles.brand}>Forge</Text>
     </View>
@@ -881,6 +883,28 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   headerCompact: { height: 88, paddingTop: 18 },
+  logoPlate: {
+    width: 69,
+    height: 70,
+    borderRadius: radius.xs,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    backgroundColor: colors.onAccent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  logoPlateCompact: {
+    width: 58,
+    height: 59,
+    borderRadius: radius.xs,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    backgroundColor: colors.onAccent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   logo: { width: 69, height: 70 },
   logoCompact: { width: 58, height: 59 },
   brand: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
