@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import { AppHeader, Button, ModeBadge, Screen, SpecLabel, tabularFigures } from '../components/ui';
@@ -7,7 +7,7 @@ import { Icon, icons } from '../components/icons';
 import { ModelViewer } from '../components/ModelViewer';
 import { api, USE_MOCK_API } from '../lib/api';
 import { resolveViewerSource } from '../lib/model-preview';
-import { formatMoney } from '../lib/format';
+import { formatDistanceAway, formatMoney } from '../lib/format';
 import { fonts } from '../lib/fonts';
 import { colors, radius, sectionPalettes, shadow } from '../lib/theme';
 import type { ModelDetails } from '../lib/marketplace-types';
@@ -31,12 +31,39 @@ const QUALITY_COPY: Record<Quality, { title: string; layers: string }> = {
   HIGH: { title: 'High', layers: '0.1mm Layers' },
 };
 
+// The documented formula: rate × volume × quantity × quality factor.
+const QUALITY_FACTORS: Record<Quality, number> = {
+  DRAFT: 0.8,
+  STANDARD: 1,
+  HIGH: 1.3,
+};
+
+const RATE_PER_CM3: Record<Material, number> = {
+  PLA: 0.05,
+  ABS: 0.07,
+  PETG: 0.08,
+  TPU: 0.12,
+};
+
 const MATERIAL_RATES: Record<Material, string> = {
   PLA: '฿0.05/cm³',
   ABS: '฿0.07/cm³',
   PETG: '฿0.08/cm³',
   TPU: '฿0.12/cm³',
 };
+
+/** Route params arrive as strings (or arrays on web); keep parsing in one place. */
+function numericParam(value: unknown, fallback: number): number {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (typeof raw !== 'string' || raw.trim() === '') return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function stringParam(value: unknown): string {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return typeof raw === 'string' ? raw : '';
+}
 
 export default function PrintSettingsScreen() {
   const router = useRouter();
@@ -45,6 +72,15 @@ export default function PrintSettingsScreen() {
     fileName?: string;
     providerId?: string;
     providerName?: string;
+    providerEstimate?: string;
+    distanceKm?: string;
+    priceFactor?: string;
+    pricePerCm3?: string;
+    minimumOrder?: string;
+    buildX?: string;
+    buildY?: string;
+    buildZ?: string;
+    materials?: string;
   }>();
   const [material, setMaterial] = useState<Material>('PLA');
   const [quality, setQuality] = useState<Quality>('STANDARD');
@@ -56,13 +92,10 @@ export default function PrintSettingsScreen() {
   const [loadingEstimate, setLoadingEstimate] = useState(true);
   const [estimateError, setEstimateError] = useState('');
   const [viewerInteracting, setViewerInteracting] = useState(false);
-  const [providerPrice, setProviderPrice] = useState<number | null>(null);
-  const [providerReady, setProviderReady] = useState(false);
-  const [providerError, setProviderError] = useState('');
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState('');
 
-  const directOrder = Boolean(params.providerId);
+  const directOrder = Boolean(stringParam(params.providerId));
   const loadingModel = Boolean(params.modelId) && !model && !modelError;
   const preview = model ? resolveViewerSource(model) : null;
 
@@ -102,48 +135,82 @@ export default function PrintSettingsScreen() {
     };
   }, [model, material, quality, quantity, directOrder]);
 
-  // A provider reached from its public profile already knows who will print
-  // the model. Resolve the provider-specific price instead of sending the
-  // customer back to the provider comparison list.
-  useEffect(() => {
-    if (!directOrder || !model || !params.providerId) return;
-    let active = true;
+  const distanceKm = numericParam(params.distanceKm, Number.NaN);
+  const priceFactor = Math.max(0.01, numericParam(params.priceFactor, 1));
+  const printerRate = Math.max(0, numericParam(params.pricePerCm3, 0));
+  const minimumOrder = Math.max(0, numericParam(params.minimumOrder, 0));
+  const providerEstimate = Math.max(0, numericParam(params.providerEstimate, 0));
+  const buildVolume = {
+    x: numericParam(params.buildX, 0),
+    y: numericParam(params.buildY, 0),
+    z: numericParam(params.buildZ, 0),
+  };
+  const hasBuildVolume = buildVolume.x > 0 && buildVolume.y > 0 && buildVolume.z > 0;
+  const supportedMaterialsKey = stringParam(params.materials).trim();
 
-    const loadProviderPrice = async () => {
-      setProviderPrice(null);
-      setProviderReady(false);
-      setProviderError('');
-      try {
-        const providers = await api.getProviders({
-          modelId: model.id,
-          material,
-          sort: 'nearest',
-        });
-        if (!active) return;
-        const match = providers.find((provider) => provider.id === params.providerId);
-        if (!match) {
-          setProviderError('This provider cannot print that material or the model does not fit.');
-          return;
-        }
-        if (!match.fits) {
-          setProviderError('This model is larger than the provider’s build volume.');
-          return;
-        }
-        setProviderPrice(match.estimate);
-        setProviderReady(true);
-      } catch (err) {
-        if (active) {
-          setProviderError(err instanceof Error ? err.message : 'Could not confirm the provider price.');
-        }
-      }
-    };
+  const materialRate = printerRate > 0 ? printerRate : RATE_PER_CM3[material];
+  const printCost = useMemo(() => {
+    if (!model) return null;
+    const base =
+      materialRate *
+      model.volumeCm3 *
+      quantity *
+      QUALITY_FACTORS[quality] *
+      priceFactor;
+    return Number(base.toFixed(2));
+  }, [model, materialRate, quantity, quality, priceFactor]);
 
-    void loadProviderPrice();
-    return () => { active = false; };
-  }, [directOrder, model, material, params.providerId]);
+  const finalPrice = useMemo(() => {
+    if (!model) return null;
+    // The provider profile already carries a price calculated from its rates
+    // and the pickup distance. Keep it as the base and scale it by the current
+    // quantity/quality instead of losing it to a second provider lookup.
+    if (providerEstimate > 0) {
+      const scaled =
+        providerEstimate *
+        quantity *
+        (QUALITY_FACTORS[quality] / QUALITY_FACTORS.STANDARD);
+      return Number(scaled.toFixed(2));
+    }
+    if (printCost === null) return null;
+    return Number(Math.max(printCost, minimumOrder).toFixed(2));
+  }, [model, providerEstimate, quantity, quality, printCost, minimumOrder]);
+
+  const providerIssue = useMemo(() => {
+    if (!directOrder || !model) return '';
+    const allowedMaterials = supportedMaterialsKey
+      .split(',')
+      .map((item) => item.trim().toUpperCase())
+      .filter(Boolean);
+    if (
+      allowedMaterials.length > 0 &&
+      !allowedMaterials.includes(material)
+    ) {
+      return `${stringParam(params.providerName) || 'This provider'} does not list ${material} for this printer.`;
+    }
+    if (
+      hasBuildVolume &&
+      (model.boundingBox.x > buildVolume.x ||
+        model.boundingBox.y > buildVolume.y ||
+        model.boundingBox.z > buildVolume.z)
+    ) {
+      return 'This model is larger than the provider’s build volume.';
+    }
+    return '';
+  }, [
+    directOrder,
+    model,
+    supportedMaterialsKey,
+    material,
+    hasBuildVolume,
+    buildVolume.x,
+    buildVolume.y,
+    buildVolume.z,
+    params.providerName,
+  ]);
 
   const placeWithProvider = async () => {
-    if (!params.modelId || !params.providerId || !providerReady) return;
+    if (!params.modelId || !params.providerId || finalPrice === null || providerIssue) return;
     setPlacing(true);
     setPlaceError('');
     try {
@@ -163,10 +230,10 @@ export default function PrintSettingsScreen() {
           params: {
             orderId: order.id,
             orderNumber: order.order_number,
-            printer: params.providerName ?? 'Your provider',
+            printer: stringParam(params.providerName) || 'Your provider',
             eta: order.eta ?? '',
             status: order.status ?? '',
-            price: providerPrice === null ? '' : String(providerPrice),
+            price: String(finalPrice),
           },
         });
       }
@@ -194,9 +261,9 @@ export default function PrintSettingsScreen() {
   const buttonTitle = directOrder
     ? placing
       ? 'Placing order…'
-      : providerPrice !== null
-        ? `Place order · ${formatMoney(providerPrice)}`
-        : 'Place order'
+      : finalPrice === null
+        ? 'Calculating price…'
+        : `Place order · ${formatMoney(finalPrice)}`
     : 'Find Nearby Printers';
 
   return (
@@ -320,24 +387,53 @@ export default function PrintSettingsScreen() {
           <SpecLabel>{directOrder ? 'FINAL PRICE' : 'ESTIMATE'}</SpecLabel>
           <Text style={styles.priceValue}>
             {directOrder
-              ? providerPrice === null
-                ? providerError
-                  ? '—'
-                  : 'Checking…'
-                : formatMoney(providerPrice)
+              ? finalPrice === null
+                ? 'Calculating…'
+                : formatMoney(finalPrice)
               : loadingEstimate
                 ? 'Calculating…'
                 : estimate === null
                   ? '—'
                   : formatMoney(estimate)}
           </Text>
-          <Text style={styles.estimateNote}>
-            {directOrder
-              ? `Confirmed with ${params.providerName ?? 'this provider'} before they accept.`
-              : 'Final price is confirmed by the provider.'}
-          </Text>
+          {directOrder ? (
+            <>
+              <Text style={styles.estimateNote}>
+                {stringParam(params.providerName) || 'Selected provider'} ·{' '}
+                {formatDistanceAway(distanceKm)}
+              </Text>
+              <View style={styles.quoteRow}>
+                <Text style={styles.quoteLabel}>
+                  {providerEstimate > 0 ? 'Provider base cost' : 'Print cost'}
+                </Text>
+                <Text style={styles.quoteValue}>
+                  {formatMoney(providerEstimate > 0 ? providerEstimate : printCost ?? 0)}
+                </Text>
+              </View>
+              <View style={styles.quoteRow}>
+                <Text style={styles.quoteLabel}>Quantity · quality</Text>
+                <Text style={styles.quoteValue}>
+                  ×{quantity} · {QUALITY_COPY[quality].title}
+                </Text>
+              </View>
+              <View style={styles.quoteRow}>
+                <Text style={styles.quoteLabel}>Model volume</Text>
+                <Text style={styles.quoteValue}>
+                  {model ? model.volumeCm3.toFixed(2) : '—'} cm³
+                </Text>
+              </View>
+              {providerEstimate === 0 && minimumOrder > (printCost ?? 0) ? (
+                <View style={styles.quoteRow}>
+                  <Text style={styles.quoteLabel}>Minimum order applied</Text>
+                  <Text style={styles.quoteValue}>{formatMoney(minimumOrder)}</Text>
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <Text style={styles.estimateNote}>Final price is confirmed by the provider.</Text>
+          )}
           {directOrder ? null : estimateError ? <Text accessibilityRole="alert" style={styles.error}>{estimateError}</Text> : null}
-          {providerError ? <Text accessibilityRole="alert" style={styles.error}>{providerError}</Text> : null}
+          {providerIssue ? <Text accessibilityRole="alert" style={styles.error}>{providerIssue}</Text> : null}
           {placeError ? <Text accessibilityRole="alert" style={styles.error}>{placeError}</Text> : null}
         </View>
 
@@ -352,7 +448,7 @@ export default function PrintSettingsScreen() {
           loading={placing}
           disabled={
             directOrder
-              ? !providerReady || placing || !model
+              ? !model || Boolean(providerIssue) || finalPrice === null || placing
               : !model || loadingModel
           }
           onPress={directOrder ? () => void placeWithProvider() : findProviders}
@@ -406,6 +502,9 @@ const styles = StyleSheet.create({
   priceCard: { backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm, padding: 12, gap: 6, minHeight: 116 },
   priceLabel: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink },
   priceValue: { fontFamily: fonts.monoBold, fontSize: 28, lineHeight: 34, color: palette.accent, ...tabularFigures },
+  quoteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  quoteLabel: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
+  quoteValue: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16.8, color: colors.text, ...tabularFigures },
 
   bottomBar: {
     position: 'absolute',

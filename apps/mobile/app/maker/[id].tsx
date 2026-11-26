@@ -313,7 +313,17 @@ export default function PublicMakerProfileScreen() {
 
         <Button
           title="Upload model & place order"
-          onPress={() => router.push(`/printer/${provider.id}` as never)}
+          onPress={() =>
+            router.push({
+              pathname: '/printer/[id]',
+              params: {
+                id: provider.id,
+                providerName: provider.displayName,
+                providerEstimate: provider.estimate === null ? '' : String(provider.estimate),
+                distanceKm: provider.distanceKm === null ? '' : String(provider.distanceKm),
+              },
+            } as never)
+          }
         />
         <Text style={styles.actionNote}>
           Upload a model, review this provider’s final price, then place the order directly.

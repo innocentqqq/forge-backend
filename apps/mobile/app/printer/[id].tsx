@@ -20,8 +20,18 @@ import { fonts } from '../../lib/fonts';
 import { colors, radius, shadow } from '../../lib/theme';
 import type { Printer } from '../../lib/types';
 
+function firstParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? value[0] ?? '' : value ?? '';
+}
+
 export default function PrinterDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, providerEstimate, providerName, distanceKm: routeDistanceKm } =
+    useLocalSearchParams<{
+      id: string;
+      providerEstimate?: string;
+      providerName?: string;
+      distanceKm?: string;
+    }>();
   const router = useRouter();
   const [printer, setPrinter] = useState<Printer | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,8 +119,30 @@ export default function PrinterDetailScreen() {
                 params: {
                   modelId: model.id,
                   fileName: model.fileName,
-                  providerId: id,
-                  providerName: printer.name,
+                  // /providers returns provider IDs, while this screen is a
+                  // printer ID. Use the linked provider ID when the API gives
+                  // us one so order creation targets the public provider.
+                  providerId: printer.provider_id ?? id,
+                  providerName: firstParam(providerName) || printer.name,
+                  providerEstimate: firstParam(providerEstimate),
+                  distanceKm:
+                    firstParam(routeDistanceKm) ||
+                    (printer.distance_km === null || printer.distance_km === undefined
+                      ? ''
+                      : String(printer.distance_km)),
+                  priceFactor: String(printer.price_factor ?? 1),
+                  pricePerCm3:
+                    printer.price_per_cm3 === null || printer.price_per_cm3 === undefined
+                      ? ''
+                      : String(printer.price_per_cm3),
+                  minimumOrder:
+                    printer.minimum_order === null || printer.minimum_order === undefined
+                      ? ''
+                      : String(printer.minimum_order),
+                  buildX: printer.build_volume ? String(printer.build_volume.x) : '',
+                  buildY: printer.build_volume ? String(printer.build_volume.y) : '',
+                  buildZ: printer.build_volume ? String(printer.build_volume.z) : '',
+                  materials: printer.materials?.join(',') ?? '',
                 },
               })
             }
