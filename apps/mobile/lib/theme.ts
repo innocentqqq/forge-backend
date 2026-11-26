@@ -1,17 +1,23 @@
 /**
  * Forge design tokens.
  *
- * One fixed palette: primary is white, secondary is blue, tertiary is black.
- * There is no light/dark setting, so colours are plain immutable values and
- * StyleSheet objects never need to be rewritten at runtime.
+ * Two fixed palettes: light is white / blue / black, dark is black / blue /
+ * white. Switching only swaps the active palette; palette views and styles use
+ * live getters, so nothing is ever mutated and React Native's frozen styles
+ * stay safe.
  */
 
+import { notify } from './theme-registry';
+
+export type ThemeMode = 'light' | 'dark';
+export type ColorContext = 'text' | 'background' | 'border' | 'any';
+
 export interface ForgePalette {
-  /** Primary page background. White. */
+  /** Primary surface. White in light mode, black in dark mode. */
   bg: string;
-  /** Secondary accent. Blue. */
+  /** Secondary accent. Blue in both modes. */
   secondary: string;
-  /** Tertiary copy. Black. */
+  /** Tertiary ink. Black in light mode, white in dark mode. */
   tertiary: string;
   /** Card / surface background. */
   surface: string;
@@ -40,38 +46,77 @@ export interface ForgePalette {
   printing: string;
 }
 
-const PALETTE: ForgePalette = Object.freeze({
-  bg: '#FFFFFF',
-  secondary: '#0284C7',
-  tertiary: '#000000',
-  surface: '#FFFFFF',
-  border: '#D4D4D8',
-  text: '#000000',
-  muted: '#52525B',
-  accent: '#0284C7',
-  accentSoft: '#E0F2FE',
-  surfaceSubtle: '#F4F4F5',
-  link: '#0284C7',
-  onAccent: '#FFFFFF',
-  track: '#D4D4D8',
-  danger: '#DC2626',
-  dangerSoft: '#FEE2E2',
-  success: '#15803D',
-  successSurface: '#DCFCE7',
-  queued: '#64748B',
-  printing: '#0284C7',
+const PALETTES: Record<ThemeMode, ForgePalette> = {
+  light: {
+    bg: '#FFFFFF',
+    secondary: '#0284C7',
+    tertiary: '#000000',
+    surface: '#FFFFFF',
+    border: '#D4D4D8',
+    text: '#000000',
+    muted: '#52525B',
+    accent: '#0284C7',
+    accentSoft: '#E0F2FE',
+    surfaceSubtle: '#F4F4F5',
+    link: '#0284C7',
+    onAccent: '#F8FAFC',
+    track: '#D4D4D8',
+    danger: '#DC2626',
+    dangerSoft: '#FEE2E2',
+    success: '#15803D',
+    successSurface: '#DCFCE7',
+    queued: '#52525B',
+    printing: '#0284C7',
+  },
+  dark: {
+    bg: '#000000',
+    secondary: '#0284C7',
+    tertiary: '#FFFFFF',
+    surface: '#000000',
+    border: '#2A2A2A',
+    text: '#FFFFFF',
+    muted: '#A1A1AA',
+    accent: '#0284C7',
+    accentSoft: '#0B2A3A',
+    surfaceSubtle: '#141414',
+    link: '#0284C7',
+    onAccent: '#F8FAFC',
+    track: '#2A2A2A',
+    danger: '#F87171',
+    dangerSoft: '#3A2626',
+    success: '#4ADE80',
+    successSurface: '#1E3A2B',
+    queued: '#A1A1AA',
+    printing: '#0284C7',
+  },
+};
+
+const PALETTE_KEYS = Object.keys(PALETTES.light) as (keyof ForgePalette)[];
+
+let activeMode: ThemeMode = 'light';
+let activePalette: ForgePalette = PALETTES[activeMode];
+
+/** Immutable live view over the active palette. */
+export const colors: ForgePalette = {} as ForgePalette;
+for (const key of PALETTE_KEYS) {
+  Object.defineProperty(colors, key, {
+    enumerable: true,
+    get: () => activePalette[key],
+  });
+}
+Object.freeze(colors);
+
+export const brand = {} as {
+  primary: string;
+  secondary: string;
+  tertiary: string;
+};
+Object.defineProperties(brand, {
+  primary: { enumerable: true, get: () => colors.bg },
+  secondary: { enumerable: true, get: () => colors.secondary },
+  tertiary: { enumerable: true, get: () => colors.tertiary },
 });
-
-export const colors: ForgePalette = PALETTE;
-
-export const brand = {
-  /** Primary surface. */
-  primary: '#FFFFFF',
-  /** Secondary accent. */
-  secondary: '#0284C7',
-  /** Tertiary ink. */
-  tertiary: '#000000',
-} as const;
+Object.freeze(brand);
 
 /** Legacy alias for files that still speak in raw tokens. */
 export const forgeTokens = colors;
@@ -89,15 +134,10 @@ export type AppSection =
   | 'messages';
 
 export type SectionPalette = {
-  /** Strong accent for icons, indicators and active states. */
   accent: string;
-  /** Raised panel background. */
   soft: string;
-  /** Heading colour on surfaces. */
   ink: string;
-  /** Card background. */
   surface: string;
-  /** Card border. */
   border: string;
 };
 
@@ -114,23 +154,112 @@ const SECTION_KEYS: AppSection[] = [
   'messages',
 ];
 
-function createSectionPalette(): SectionPalette {
-  return Object.freeze({
-    accent: colors.accent,
-    soft: colors.surfaceSubtle,
-    ink: colors.text,
-    surface: colors.surface,
-    border: colors.border,
-  });
+function sectionColor(key: keyof SectionPalette, palette: ForgePalette): string {
+  switch (key) {
+    case 'accent':
+      return palette.accent;
+    case 'soft':
+      return palette.surfaceSubtle;
+    case 'ink':
+      return palette.text;
+    case 'surface':
+      return palette.surface;
+    case 'border':
+      return palette.border;
+  }
 }
 
-export const sectionPalettes: Record<AppSection, SectionPalette> = (() => {
-  const view = {} as Record<AppSection, SectionPalette>;
-  for (const section of SECTION_KEYS) {
-    view[section] = createSectionPalette();
+function createSectionPalette(): SectionPalette {
+  const view = {} as SectionPalette;
+  for (const key of ['accent', 'soft', 'ink', 'surface', 'border'] as const) {
+    Object.defineProperty(view, key, {
+      enumerable: true,
+      get: () => sectionColor(key, activePalette),
+    });
   }
-  return Object.freeze(view);
-})();
+  return Object.freeze(view) as SectionPalette;
+}
+
+export const sectionPalettes: Record<AppSection, SectionPalette> =
+  {} as Record<AppSection, SectionPalette>;
+for (const section of SECTION_KEYS) {
+  Object.defineProperty(sectionPalettes, section, {
+    enumerable: true,
+    value: createSectionPalette(),
+  });
+}
+Object.freeze(sectionPalettes);
+
+/**
+ * Some literals exist in both palettes with different meanings (white is a
+ * background in light mode and text in dark mode). Style property context
+ * resolves that ambiguity: `color` prefers ink tokens, `backgroundColor`
+ * prefers surface tokens, and border properties prefer border tokens.
+ */
+const CONTEXT_PRIORITY: Record<ColorContext, (keyof ForgePalette)[]> = {
+  text: [
+    'text',
+    'tertiary',
+    'muted',
+    'link',
+    'onAccent',
+    'danger',
+    'success',
+    'queued',
+    'accent',
+    'secondary',
+    'printing',
+    ...PALETTE_KEYS,
+  ],
+  background: [
+    'bg',
+    'surface',
+    'surfaceSubtle',
+    'accentSoft',
+    'accent',
+    'secondary',
+    'dangerSoft',
+    'successSurface',
+    'danger',
+    'success',
+    'track',
+    'border',
+    ...PALETTE_KEYS,
+  ],
+  border: ['border', 'track', 'accent', 'secondary', ...PALETTE_KEYS],
+  any: PALETTE_KEYS,
+};
+
+const COLOR_KEY_MAPS = {} as Record<
+  ColorContext,
+  Map<string, keyof ForgePalette>
+>;
+for (const context of ['text', 'background', 'border', 'any'] as const) {
+  const map = new Map<string, keyof ForgePalette>();
+  for (const key of CONTEXT_PRIORITY[context]) {
+    for (const value of [PALETTES.dark[key], PALETTES.light[key]]) {
+      if (!map.has(value)) map.set(value, key);
+    }
+  }
+  COLOR_KEY_MAPS[context] = map;
+}
+
+/** Resolve a palette literal against the active theme and style property. */
+export function resolveThemedColor(
+  color: string,
+  context: ColorContext = 'any',
+): string | undefined {
+  const key = COLOR_KEY_MAPS[context].get(color);
+  return key ? activePalette[key] : undefined;
+}
+
+/** Swap the active palette and notify subscribers without mutating anything. */
+export function applyTheme(mode: ThemeMode): void {
+  if (mode === activeMode) return;
+  activeMode = mode;
+  activePalette = PALETTES[mode];
+  notify();
+}
 
 export const spacing = {
   xs: 4,

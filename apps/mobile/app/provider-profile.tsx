@@ -23,11 +23,13 @@ import { formatMoney } from '../lib/format';
 import { fonts } from '../lib/fonts';
 import type { ProviderProfile } from '../lib/provider-onboarding';
 import { colors, radius } from '../lib/theme';
+import { useTheme } from '../lib/theme-context';
 import type { MarketplaceOrder } from '../lib/marketplace-types';
 
 export default function ProviderProfileScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { mode } = useTheme();
   const [provider, setProvider] = useState<ProviderProfile | null>(null);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -165,6 +167,13 @@ export default function ProviderProfileScreen() {
             detail="Revenue, payouts, and recent jobs"
             accent={colors.accent}
             onPress={() => router.push('/provider-earnings' as never)}
+          />
+          <SettingRow
+            icon={icons.settings}
+            title="Appearance"
+            detail={mode === 'dark' ? 'Dark mode' : 'Light mode'}
+            accent={colors.accent}
+            onPress={() => router.push('/appearance' as never)}
           />
           <SettingRow
             icon={icons.swap}
