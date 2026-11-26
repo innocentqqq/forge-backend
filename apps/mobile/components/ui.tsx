@@ -17,7 +17,6 @@ import {
 } from '../lib/theme';
 
 const logo = require('../assets/forge-logo.png');
-const avatar = require('../assets/figma-avatar.png');
 
 /** Prices, counters and measurements use the mono face from the handoff. */
 export const tabularFigures: TextStyle = {
@@ -794,11 +793,10 @@ export function BottomNavigation({
   );
 }
 
-/** Avatar built on the Figma orange circle asset, with initials overlaid. */
+/** Neutral grey avatar with initials, used by customer and provider profiles. */
 export function ForgeAvatar({ initials, size = 58 }: { initials: string; size?: number }) {
   return (
-    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Image source={avatar} style={[styles.avatarImage, { width: size, height: size, borderRadius: size / 2 }]} resizeMode="cover" />
+    <View style={[styles.avatar, styles.avatarGrey, { width: size, height: size, borderRadius: size / 2 }]}>
       <Text style={[styles.avatarInitials, { fontSize: Math.max(14, size * 0.34) }]}>{initials}</Text>
     </View>
   );
@@ -1087,7 +1085,7 @@ const styles = StyleSheet.create({
   bottomNavLabelActive: { fontFamily: fonts.semibold, color: colors.accent },
 
   avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  avatarImage: { position: 'absolute', top: 0, left: 0 },
+  avatarGrey: { backgroundColor: colors.muted },
   avatarInitials: { fontFamily: fonts.displayBold, color: colors.bg },
 
   sectionHero: {

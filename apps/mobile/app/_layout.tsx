@@ -1,3 +1,5 @@
+// Install the palette StyleSheet transform before any screen module runs.
+import '../lib/themed-style-sheet';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -7,7 +9,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { fontAssets } from '../lib/fonts';
 import { colors } from '../lib/theme';
-import { ThemeProvider, useTheme } from '../lib/theme-context';
 
 function RootNavigator() {
   const { session, loading, holdRedirect, consumeNextRoute } = useAuth();
@@ -49,7 +50,6 @@ function RootNavigator() {
       <Stack.Screen name="splash" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="nearby" options={{ headerShown: false }} />
-      <Stack.Screen name="appearance" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
       <Stack.Screen name="auth/success" options={{ headerShown: false }} />
@@ -86,11 +86,6 @@ function RootNavigator() {
   );
 }
 
-function ThemedStatusBar() {
-  const { isDark } = useTheme();
-  return <StatusBar style={isDark ? 'light' : 'dark'} />;
-}
-
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(fontAssets);
 
@@ -103,13 +98,11 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider>
-      <SafeAreaProvider>
-        <AuthProvider>
-          <ThemedStatusBar />
-          <RootNavigator />
-        </AuthProvider>
-      </SafeAreaProvider>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }

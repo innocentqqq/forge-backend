@@ -109,7 +109,7 @@ export const StyleSheet = {
 };
 
 /* A few screens still import StyleSheet directly from react-native. Route them
- * through the same transform so both themes recolour the whole app. */
+ * through the same transform so every screen uses the fixed Forge palette. */
 if (NativeStyleSheet.create !== createThemedStyles) {
   (NativeStyleSheet as { create: typeof NativeStyleSheet.create }).create =
     createThemedStyles as typeof NativeStyleSheet.create;

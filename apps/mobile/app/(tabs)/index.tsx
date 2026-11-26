@@ -128,11 +128,11 @@ export default function HomeScreen() {
               key={printer.id}
               accessibilityRole="button"
               accessibilityLabel={`Choose ${printer.name}`}
-              onPress={() => router.push(`/printer/${printer.id}` as never)}
+              onPress={() => router.push(`/maker/${printer.id}` as never)}
               style={({ pressed }) => [styles.printerCard, pressed && styles.pressed]}
             >
               <View style={styles.printerIcon}>
-                <Icon name={icons.university} size={20} color={colors.accent} />
+                <Icon name={icons.printer} size={20} color={colors.accent} />
               </View>
               <View style={styles.printerDetails}>
                 <Text style={styles.printerName}>{printer.name}</Text>
