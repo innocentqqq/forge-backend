@@ -1,42 +1,28 @@
 /**
- * Registry for style objects that were created with the themed StyleSheet
- * wrapper. Theme changes rewrite stored colour literals in place, so screens
- * pick up the new palette on the next React render without a reload.
+ * Minimal version/listener registry for theme changes.
+ *
+ * Styles are no longer registered here: themed style values are getters that
+ * read the active palette directly. The registry only tells React when that
+ * palette has been swapped.
  */
 
-export type ThemeColorMap = Map<string, string>;
+let version = 0;
+const listeners = new Set<() => void>();
 
-const registeredStyles = new Set<object>();
-let remapListener: (() => void) | null = null;
-
-export function registerThemedStyle(style: object): void {
-  registeredStyles.add(style);
+export function getVersion(): number {
+  return version;
 }
 
-export function setThemeRemapListener(listener: (() => void) | null): void {
-  remapListener = listener;
+export function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-function remap(value: unknown, colors: ThemeColorMap): unknown {
-  if (typeof value === 'string') {
-    return colors.get(value) ?? value;
+export function notify(): void {
+  version += 1;
+  for (const listener of [...listeners]) {
+    listener();
   }
-  if (Array.isArray(value)) {
-    return value.map((item) => remap(item, colors));
-  }
-  if (value && typeof value === 'object') {
-    for (const [key, child] of Object.entries(value)) {
-      (value as Record<string, unknown>)[key] = remap(child, colors);
-    }
-  }
-  return value;
-}
-
-export function remapThemedStyles(colors: ThemeColorMap): void {
-  if (colors.size > 0) {
-    for (const style of registeredStyles) {
-      remap(style, colors);
-    }
-  }
-  remapListener?.();
 }

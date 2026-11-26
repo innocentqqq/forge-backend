@@ -7,12 +7,18 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { Appearance, type ColorSchemeName } from 'react-native';
+// Installs the getter-based StyleSheet transform before any screen module runs.
+import './themed-style-sheet';
 import {
   applyResolvedTheme,
   colors,
   sectionPalettes,
   type ResolvedTheme,
 } from './theme';
+import {
+  getVersion,
+  subscribe as subscribeToThemeRegistry,
+} from './theme-registry';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -21,6 +27,7 @@ const THEME_KEY = 'forge.theme-mode';
 interface ThemeSnapshot {
   mode: ThemeMode;
   resolved: ResolvedTheme;
+  version: number;
 }
 
 type Scheme = ColorSchemeName | null;
@@ -34,46 +41,58 @@ function systemScheme(): Scheme {
   return Appearance.getColorScheme?.() ?? null;
 }
 
-// The palette is applied outside React so keyed providers remount only after
-// the shared StyleSheet entries have already been recoloured.
-let snapshot: ThemeSnapshot = {
-  mode: 'system',
-  resolved: resolvedFor('system', systemScheme()),
-};
-applyResolvedTheme(snapshot.resolved);
+let modeState: ThemeMode = 'system';
+let resolvedState: ResolvedTheme = resolvedFor(modeState, systemScheme());
 
-const listeners = new Set<() => void>();
+// Palette changes happen outside React. The registry version is the single
+// signal for useSyncExternalStore; the keyed provider below remounts children
+// once the palette has already been swapped.
+applyResolvedTheme(resolvedState);
+
+let cachedSnapshot: ThemeSnapshot = {
+  mode: modeState,
+  resolved: resolvedState,
+  version: getVersion(),
+};
+
+let subscriberCount = 0;
 let appearanceSubscription: { remove: () => void } | null = null;
 
-function notify(next: ThemeSnapshot) {
-  if (next.mode === snapshot.mode && next.resolved === snapshot.resolved) return;
-  snapshot = next;
-  applyResolvedTheme(snapshot.resolved);
-  for (const listener of listeners) listener();
+function updateTheme(nextMode: ThemeMode, scheme: Scheme = systemScheme()): void {
+  const nextResolved = resolvedFor(nextMode, scheme);
+  if (nextMode === modeState && nextResolved === resolvedState) return;
+
+  modeState = nextMode;
+  resolvedState = nextResolved;
+  applyResolvedTheme(resolvedState);
 }
 
 export function setThemeMode(mode: ThemeMode): void {
-  notify({ mode, resolved: resolvedFor(mode, systemScheme()) });
+  updateTheme(mode);
   void AsyncStorage.setItem(THEME_KEY, mode).catch(() => {
     // The in-memory selection still applies for this session.
   });
 }
 
 function hydrateThemeMode(mode: ThemeMode): void {
-  notify({ mode, resolved: resolvedFor(mode, systemScheme()) });
+  updateTheme(mode);
 }
 
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+  const unsubscribeRegistry = subscribeToThemeRegistry(listener);
+  subscriberCount += 1;
+
   if (!appearanceSubscription) {
     appearanceSubscription = Appearance.addChangeListener(({ colorScheme }) => {
-      if (snapshot.mode !== 'system') return;
-      notify({ mode: 'system', resolved: resolvedFor('system', colorScheme) });
+      if (modeState !== 'system') return;
+      updateTheme('system', colorScheme);
     });
   }
+
   return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) {
+    unsubscribeRegistry();
+    subscriberCount -= 1;
+    if (subscriberCount === 0) {
       appearanceSubscription?.remove();
       appearanceSubscription = null;
     }
@@ -81,7 +100,15 @@ function subscribe(listener: () => void): () => void {
 }
 
 function getSnapshot(): ThemeSnapshot {
-  return snapshot;
+  const version = getVersion();
+  if (cachedSnapshot.version !== version) {
+    cachedSnapshot = {
+      mode: modeState,
+      resolved: resolvedState,
+      version,
+    };
+  }
+  return cachedSnapshot;
 }
 
 function isThemeMode(value: string | null): value is ThemeMode {

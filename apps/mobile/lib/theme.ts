@@ -1,12 +1,13 @@
 /**
  * Forge design tokens.
  *
- * Blue industrial marketplace palette. All section palettes resolve to the
- * active light/dark palette, which is mutated by the theme provider so plain
- * StyleSheet objects can be recoloured without reloading the app.
+ * The exported palette objects are immutable views over the internally active
+ * palette. Switching theme swaps that palette and notifies the theme registry;
+ * nothing is ever mutated, which matters because React Native freezes style
+ * objects in development.
  */
 
-import { remapThemedStyles } from './theme-registry';
+import { notify } from './theme-registry';
 
 export type ResolvedTheme = 'light' | 'dark';
 
@@ -87,7 +88,20 @@ const PALETTES: Record<ResolvedTheme, ForgePalette> = {
   },
 };
 
-export const colors: ForgePalette = { ...PALETTES.dark };
+let activePalette: ForgePalette = PALETTES.dark;
+
+/**
+ * Immutable live view. Reads performed during render (including inline styles)
+ * always see the current palette, even when the exporter was imported earlier.
+ */
+export const colors: ForgePalette = {} as ForgePalette;
+for (const key of Object.keys(PALETTES.dark) as (keyof ForgePalette)[]) {
+  Object.defineProperty(colors, key, {
+    enumerable: true,
+    get: () => activePalette[key],
+  });
+}
+Object.freeze(colors);
 
 export const brand = {
   /** Primary action blue. */
@@ -126,62 +140,86 @@ export type SectionPalette = {
   border: string;
 };
 
-function buildSectionPalettes(palette: ForgePalette): Record<AppSection, SectionPalette> {
-  const section = (soft: string = palette.surfaceSubtle): SectionPalette => ({
-    accent: palette.accent,
-    soft,
-    ink: palette.text,
-    surface: palette.surface,
-    border: palette.border,
-  });
+const SECTION_KEYS: AppSection[] = [
+  'home',
+  'orders',
+  'profile',
+  'dashboard',
+  'jobs',
+  'shop',
+  'providers',
+  'configure',
+  'checkout',
+  'messages',
+];
 
-  return {
-    home: section(),
-    orders: section(),
-    profile: section(),
-    dashboard: section(),
-    jobs: section(),
-    shop: section(),
-    providers: section(),
-    configure: section(),
-    checkout: section(),
-    messages: section(),
-  };
+const SECTION_FIELD_KEYS: (keyof SectionPalette)[] = [
+  'accent',
+  'soft',
+  'ink',
+  'surface',
+  'border',
+];
+
+function sectionColor(key: keyof SectionPalette, palette: ForgePalette): string {
+  switch (key) {
+    case 'accent':
+      return palette.accent;
+    case 'soft':
+      return palette.surfaceSubtle;
+    case 'ink':
+      return palette.text;
+    case 'surface':
+      return palette.surface;
+    case 'border':
+      return palette.border;
+  }
+}
+
+function createSectionPalette(): SectionPalette {
+  const view = {} as SectionPalette;
+  for (const key of SECTION_FIELD_KEYS) {
+    Object.defineProperty(view, key, {
+      enumerable: true,
+      get: () => sectionColor(key, activePalette),
+    });
+  }
+  return Object.freeze(view) as SectionPalette;
 }
 
 export const sectionPalettes: Record<AppSection, SectionPalette> =
-  buildSectionPalettes(PALETTES.dark);
+  {} as Record<AppSection, SectionPalette>;
+for (const section of SECTION_KEYS) {
+  Object.defineProperty(sectionPalettes, section, {
+    enumerable: true,
+    value: createSectionPalette(),
+  });
+}
+Object.freeze(sectionPalettes);
 
-function paletteValues(
-  palette: ForgePalette,
-  sections: Record<AppSection, SectionPalette>,
-): string[] {
-  return [
-    ...Object.values(palette),
-    ...Object.values(sections).flatMap((entry) => Object.values(entry)),
-  ];
+/**
+ * Map a dark-palette literal to the palette key it came from. Section palettes
+ * alias the same literals, so no separate map is needed for them.
+ */
+const DARK_COLOR_KEYS = new Map<string, keyof ForgePalette>();
+for (const key of Object.keys(PALETTES.dark) as (keyof ForgePalette)[]) {
+  const value = PALETTES.dark[key];
+  if (!DARK_COLOR_KEYS.has(value)) DARK_COLOR_KEYS.set(value, key);
 }
 
-/** Mutates the exported palette objects and refreshes registered styles. */
+/**
+ * Resolve a dark-palette colour literal against the active palette. Returns
+ * undefined for literals that are not design tokens.
+ */
+export function resolveThemedColor(color: string): string | undefined {
+  const key = DARK_COLOR_KEYS.get(color);
+  return key ? activePalette[key] : undefined;
+}
+
+/** Swap the active palette and notify subscribers without mutating anything. */
 export function applyResolvedTheme(theme: ResolvedTheme): void {
-  const nextPalette = PALETTES[theme];
-  const nextSections = buildSectionPalettes(nextPalette);
-  const previous = paletteValues(colors, sectionPalettes);
-  const next = paletteValues(nextPalette, nextSections);
-  const colorMap = new Map<string, string>();
-
-  previous.forEach((from, index) => {
-    const to = next[index];
-    if (from !== to && !colorMap.has(from)) {
-      colorMap.set(from, to);
-    }
-  });
-
-  Object.assign(colors, nextPalette);
-  for (const key of Object.keys(sectionPalettes) as AppSection[]) {
-    Object.assign(sectionPalettes[key], nextSections[key]);
-  }
-  remapThemedStyles(colorMap);
+  activePalette = PALETTES[theme];
+  notify();
 }
 
 export const spacing = {
