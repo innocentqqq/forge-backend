@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkboxOn: { backgroundColor: colors.accent, borderColor: colors.border },
   rememberText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
   link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.link },
 });

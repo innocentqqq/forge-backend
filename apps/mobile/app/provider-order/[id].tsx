@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
   dotActive: {
     backgroundColor: colors.surface,
     borderWidth: 2,
-    borderColor: colors.accent,
+    borderColor: colors.border,
   },
   dotPending: {
     backgroundColor: colors.surfaceSubtle,

@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  filterChipActive: { backgroundColor: colors.accent },
   filterChipText: { fontFamily: fonts.mono, fontSize: 11, color: colors.muted },
   filterChipTextActive: { color: colors.onAccent },
 

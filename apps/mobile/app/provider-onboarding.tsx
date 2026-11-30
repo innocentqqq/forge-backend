@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: 14,
   },
-  optionCardSelected: { borderColor: colors.accent, backgroundColor: colors.surfaceSubtle },
+  optionCardSelected: { backgroundColor: colors.surfaceSubtle },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   removeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.danger },
   locationRow: { flexDirection: 'row', gap: 10 },

@@ -55,12 +55,6 @@ export function ProviderTabBar({ state, emitter, navigateToTab }: BottomTabBarPr
               <Text style={[styles.label, focused && { color: palette.accent, fontFamily: fonts.bold }]}>
                 {tab.label}
               </Text>
-              <View
-                style={[
-                  styles.indicator,
-                  focused && { backgroundColor: palette.accent },
-                ]}
-              />
             </Pressable>
           );
         })}
@@ -87,6 +81,4 @@ const styles = StyleSheet.create({
   item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
   label: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
   labelActive: { fontFamily: fonts.bold, color: colors.text },
-  indicator: { width: 20, height: 2, borderRadius: radius.pill, backgroundColor: 'transparent' },
-  indicatorActive: { backgroundColor: colors.success },
 });

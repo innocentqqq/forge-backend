@@ -97,8 +97,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.border,
-    borderLeftWidth: 3,
-    borderLeftColor: palette.accent,
   },
   pressed: { opacity: 0.8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

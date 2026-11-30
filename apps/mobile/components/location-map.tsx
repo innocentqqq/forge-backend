@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     justifyContent: 'center',
   },
-  markerPressable: { borderColor: colors.accent },
+  markerPressable: { backgroundColor: colors.surfaceSubtle },
   markerText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.text },
   markerCoordinate: { fontFamily: fonts.mono, fontSize: 10, color: colors.muted },
 });

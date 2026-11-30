@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  chipActive: { backgroundColor: palette.accent, borderColor: palette.accent },
+  chipActive: { backgroundColor: palette.accent },
   chipText: { fontFamily: fonts.regular, fontSize: 13, color: palette.ink },
   chipTextActive: { fontFamily: fonts.semibold, color: colors.onAccent },
   filterCard: {
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  materialSelected: { backgroundColor: palette.surface, borderColor: palette.accent },
+  materialSelected: { backgroundColor: palette.surface },
   materialText: {
     color: colors.muted,
     fontFamily: fonts.regular,
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cardSelected: { borderWidth: 2, borderColor: colors.accent },
+  cardSelected: { backgroundColor: colors.surfaceSubtle },
   cardDisabled: { opacity: 0.8 },
   cardHeader: {
     flexDirection: "row",

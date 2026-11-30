@@ -230,7 +230,6 @@ export function Card({
   style,
   onPress,
   variant = 'outline',
-  accent,
   accessibilityLabel,
   accessibilityState,
 }: {
@@ -238,19 +237,13 @@ export function Card({
   style?: ViewStyle;
   onPress?: () => void;
   variant?: CardVariant;
-  /** Optional section tint on the left edge. */
-  accent?: string;
   accessibilityLabel?: string;
   accessibilityState?: AccessibilityState;
 }) {
-  const accentStyle: ViewStyle | null = accent
-    ? { borderLeftWidth: 3, borderLeftColor: accent }
-    : null;
   const cardStyle = [
     styles.card,
     variant === 'soft' && styles.cardSoft,
     variant === 'plain' && styles.cardPlain,
-    accentStyle,
     style,
   ];
 
@@ -278,7 +271,7 @@ export function SectionHero({
   action,
 }: {
   section: AppSection;
-  title: string;
+  title?: string;
   subtitle?: string;
   action?: React.ReactNode;
 }) {
@@ -290,9 +283,10 @@ export function SectionHero({
         { backgroundColor: palette.soft, borderColor: palette.border },
       ]}
     >
-      <View style={[styles.sectionHeroStripe, { backgroundColor: palette.accent }]} />
       <View style={styles.sectionHeroCopy}>
-        <Text style={[styles.sectionHeroTitle, { color: palette.ink }]}>{title}</Text>
+        {title ? (
+          <Text style={[styles.sectionHeroTitle, { color: palette.ink }]}>{title}</Text>
+        ) : null}
         {subtitle ? (
           <Text style={[styles.sectionHeroSubtitle, { color: colors.muted }]}>
             {subtitle}
@@ -594,11 +588,7 @@ export function Badge({
 }) {
   return (
     <View
-      style={[
-        styles.badge,
-        badgeStyles[tone],
-        accent ? { borderWidth: 1, borderColor: accent } : null,
-      ]}
+      style={[styles.badge, badgeStyles[tone]]}
     >
       <Text style={[styles.badgeText, { color: accent ?? badgeTextColors[tone] }]}>
         {label}
@@ -1061,11 +1051,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: 14,
     paddingHorizontal: 16,
-  },
-  sectionHeroStripe: {
-    width: 4,
-    alignSelf: 'stretch',
-    borderRadius: radius.pill,
   },
   sectionHeroCopy: { flex: 1, gap: 3 },
   sectionHeroTitle: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24 },

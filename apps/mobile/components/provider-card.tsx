@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cardSelected: { borderWidth: 2, borderColor: colors.accent },
+  cardSelected: { backgroundColor: colors.surfaceSubtle },
   cardDisabled: { opacity: 0.75 },
   pressed: { opacity: 0.85 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },

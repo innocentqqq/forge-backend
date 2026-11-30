@@ -338,7 +338,7 @@ export default function PrintSettingsScreen() {
               onPress={() => setColor(option.name)}
               style={[
                 styles.swatch,
-                { backgroundColor: option.hex, borderColor: color === option.name ? colors.accent : option.border },
+                { backgroundColor: option.hex, borderColor: option.border },
                 color === option.name && styles.swatchSelected,
               ]}
             />
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
 
   colorRow: { gap: 8, paddingVertical: 2 },
   swatch: { width: 46, height: 46, borderRadius: radius.pill, borderWidth: 3 },
-  swatchSelected: { borderWidth: 3 },
+  swatchSelected: { borderWidth: 4, borderColor: colors.text },
 
   qualityRow: { flexDirection: 'row', gap: 13 },
   qualityTile: { flex: 1, height: 71, borderRadius: radius.md, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, alignItems: 'center', justifyContent: 'center', gap: 6 },

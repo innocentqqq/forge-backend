@@ -20,10 +20,8 @@ import {
   tabularFigures,
 } from './ui';
 import { Icon, icons } from './icons';
-import { accountDisplayName } from '../lib/account';
 import { api, ApiError } from '../lib/api';
-import { useAuth } from '../lib/auth';
-import { formatDate, formatMoney, STATUS_LABELS, timeBasedGreeting } from '../lib/format';
+import { formatDate, formatMoney, STATUS_LABELS } from '../lib/format';
 import { fonts } from '../lib/fonts';
 import { progressForStatus } from '../lib/order-status';
 import {
@@ -46,12 +44,6 @@ const QUALITY_LABELS: Record<Quality, string> = {
   DRAFT: '0.2 mm',
   STANDARD: '0.15 mm',
   HIGH: '0.1 mm',
-};
-
-const SECTION_TITLES: Record<ProviderSection, string> = {
-  dashboard: 'Dashboard',
-  orders: 'Print requests',
-  settings: 'Your printers',
 };
 
 const SECTION_PALETTES: Record<ProviderSection, AppSection> = {
@@ -92,19 +84,14 @@ function hoursSummary(hours: ProviderProfile['hours']): string {
   return open.map((day) => DAY_LABELS[day].slice(0, 3)).join(', ');
 }
 
-export function ProviderHeader({
-  title,
-}: {
-  title: string;
+export function ProviderHeader(_props: {
   /** Kept for existing call sites; all provider headers share one layout. */
   section?: ProviderSection;
 }) {
   const router = useRouter();
   return (
     <View style={styles.header}>
-      <View style={styles.headerIdentity}>
-        <Text numberOfLines={1} style={styles.headerTitle}>{title}</Text>
-      </View>
+      <View style={styles.headerSpacer} />
       <View style={styles.headerLogo} pointerEvents="none">
         <ForgeLogo />
       </View>
@@ -122,7 +109,6 @@ export function ProviderHeader({
 
 export default function ProviderWorkspace({ section }: { section: ProviderSection }) {
   const router = useRouter();
-  const { user } = useAuth();
   const [provider, setProvider] = useState<ProviderProfile | null>(null);
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -207,11 +193,6 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   };
 
   const palette = sectionPalettes[SECTION_PALETTES[section]];
-  const accountName = accountDisplayName(user, 'Maker');
-  const sectionTitle =
-    section === 'dashboard'
-      ? `${timeBasedGreeting().replace(/\.$/, "")}, ${accountName}.`
-      : SECTION_TITLES[section];
   const activePrinters = provider?.printers.filter((printer) => printer.isActive).length ?? 0;
   const activeOrders = orders.filter((order) =>
     ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(order.status),
@@ -228,7 +209,7 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   if (loading) {
     return (
       <Screen style={styles.screen}>
-        <ProviderHeader title={sectionTitle} section={section} />
+        <ProviderHeader section={section} />
         <LoadingView label="Loading your shop…" />
       </Screen>
     );
@@ -237,7 +218,7 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   if (error) {
     return (
       <Screen style={styles.screen}>
-        <ProviderHeader title={sectionTitle} section={section} />
+        <ProviderHeader section={section} />
         <ErrorView message={error} onRetry={() => void load()} />
       </Screen>
     );
@@ -246,7 +227,7 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   if (!provider) {
     return (
       <Screen style={styles.screen}>
-        <ProviderHeader title="Provider setup" section={section} />
+        <ProviderHeader section={section} />
         <View style={styles.emptyState}>
           <Badge label="Not set up" tone="warning" />
           <Text style={styles.pageTitle}>Become a provider</Text>
@@ -271,11 +252,10 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
           <RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.accent} />
         }
       >
-        <ProviderHeader title={sectionTitle} section={section} />
+        <ProviderHeader section={section} />
 
         <SectionHero
           section={SECTION_PALETTES[section]}
-          title={sectionTitle}
           subtitle={heroSubtitle}
           action={
             <Badge
@@ -385,19 +365,19 @@ function DashboardSection({
       </View>
 
       <View style={styles.statsRow}>
-        <Card accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+        <Card style={{ backgroundColor: palette.surface }}>
           <Text style={styles.statLabel}>This month</Text>
           <Text style={styles.statValue}>{formatMoney(stats.revenue)}</Text>
           <Text style={styles.statDetail}>{stats.completed} completed jobs</Text>
         </Card>
-        <Card accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+        <Card style={{ backgroundColor: palette.surface }}>
           <Text style={styles.statLabel}>Turnaround</Text>
           <Text style={styles.statValue}>{provider.turnaroundDays}d</Text>
           <Text style={styles.statDetail}>{provider.maxActiveOrders} max active orders</Text>
         </Card>
       </View>
 
-      <Card accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+      <Card style={{ backgroundColor: palette.surface }}>
         <Text style={styles.cardTitle}>Your shop</Text>
         <Text style={styles.cardDetail}>
           {activePrinters} active printer{activePrinters === 1 ? '' : 's'} ·{' '}
@@ -499,7 +479,7 @@ function OrdersSection({
       </View>
 
       {filtered.length === 0 ? (
-        <Card accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+        <Card style={{ backgroundColor: palette.surface }}>
           <Text style={styles.cardTitle}>Nothing here yet</Text>
           <Text style={styles.cardDetail}>
             {filter === 'all'
@@ -644,7 +624,7 @@ function SettingsSection({
 
   return (
     <View style={styles.sectionGap}>
-      <Card accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+      <Card style={{ backgroundColor: palette.surface }}>
         <Text style={styles.cardTitle}>Quick edits</Text>
         <Text style={styles.cardDetail}>
           Change the things you use most without running the full setup again.
@@ -686,7 +666,7 @@ function SettingsSection({
         />
       </Card>
 
-      <Card accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+      <Card style={{ backgroundColor: palette.surface }}>
         <View style={styles.toggleRow}>
           <View style={styles.flex}>
             <Text style={styles.cardTitle}>Accepting new orders</Text>
@@ -700,7 +680,7 @@ function SettingsSection({
         </View>
       </Card>
 
-      <Card accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+      <Card style={{ backgroundColor: palette.surface }}>
         <Text style={styles.cardTitle}>Capacity</Text>
         <Text style={styles.cardDetail}>Turnaround: {provider.turnaroundDays} days</Text>
         <Text style={styles.cardDetail}>Max active orders: {provider.maxActiveOrders}</Text>
@@ -718,7 +698,7 @@ function SettingsSection({
           <Text style={styles.empty}>No printers have been added yet.</Text>
         ) : (
           provider.printers.map((printer) => (
-            <Card key={printer.id} accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+            <Card key={printer.id} style={{ backgroundColor: palette.surface }}>
               <View style={styles.orderTop}>
                 <Text style={styles.cardTitle}>{printer.name}</Text>
                 <Badge
@@ -741,7 +721,7 @@ function SettingsSection({
         />
       </View>
 
-      <Card accent={palette.accent} style={{ backgroundColor: palette.surface }}>
+      <Card style={{ backgroundColor: palette.surface }}>
         <Text style={styles.cardTitle}>Full provider setup</Text>
         <Text style={styles.cardDetail}>
           Use the wizard for material rates, agreements, and a complete review of your shop.
@@ -770,8 +750,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  headerIdentity: { flexShrink: 1, maxWidth: '38%' },
-  headerTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.text },
+  headerSpacer: { width: touchTarget },
   headerLogo: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   modeButton: {
     width: touchTarget,
