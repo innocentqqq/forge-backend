@@ -15,6 +15,7 @@ import { Icon, icons } from '../../components/icons';
 import { api } from '../../lib/api';
 import { timeBasedGreeting } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
+import { makerRouteParams } from '../../lib/maker-route';
 import { colors, radius, spacing } from '../../lib/theme';
 import type { Printer } from '../../lib/types';
 
@@ -124,7 +125,12 @@ export default function HomeScreen() {
               key={printer.id}
               accessibilityRole="button"
               accessibilityLabel={`Choose ${printer.name}`}
-              onPress={() => router.push(`/maker/${printer.id}` as never)}
+              onPress={() =>
+                router.push({
+                  pathname: '/maker/[id]',
+                  params: makerRouteParams(printer, LOCATION),
+                } as never)
+              }
               style={({ pressed }) => [styles.printerCard, pressed && styles.pressed]}
             >
               <View style={styles.printerIcon}>

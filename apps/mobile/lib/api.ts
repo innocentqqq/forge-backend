@@ -26,6 +26,7 @@ import type {
   PublicProviderReview,
   PublicProviderSummary,
 } from "./marketplace-types";
+import { hasFiniteDistance } from "./format";
 import { inspectMockModel } from "./mock-model";
 import { progressForStatus } from "./order-status";
 import {
@@ -158,6 +159,7 @@ const mockMessages = new Map<string, OrderMessage[]>();
 const demoTimers = new Map<string, ReturnType<typeof setInterval>>();
 let mockProvider: ProviderProfile | null = null;
 
+const DEFAULT_PROVIDER_ORIGIN = { lat: 13.8708, lng: 100.6053 };
 const MOCK_TIMESTAMP = "2026-01-01T00:00:00.000Z";
 const mockProfile: Profile = {
   id: "mock-user",
@@ -487,7 +489,6 @@ interface MockProviderDisplayDetails {
   rating: number;
   reviewCount: number;
   completedJobs: number;
-  responseTimeHours: number;
   reviews: PublicProviderReview[];
 }
 
@@ -502,7 +503,6 @@ const MOCK_PROVIDER_DISPLAY: Record<string, MockProviderDisplayDetails> = {
     rating: 4.8,
     reviewCount: 126,
     completedJobs: 842,
-    responseTimeHours: 2,
     reviews: [
       {
         id: 'review-lab-1',
@@ -530,7 +530,6 @@ const MOCK_PROVIDER_DISPLAY: Record<string, MockProviderDisplayDetails> = {
     rating: 4.6,
     reviewCount: 89,
     completedJobs: 517,
-    responseTimeHours: 4,
     reviews: [
       {
         id: 'review-space-1',
@@ -551,7 +550,6 @@ const MOCK_PROVIDER_DISPLAY: Record<string, MockProviderDisplayDetails> = {
     rating: 4.9,
     reviewCount: 34,
     completedJobs: 210,
-    responseTimeHours: 1,
     reviews: [
       {
         id: 'review-mini-1',
@@ -587,7 +585,6 @@ function mockPublicProvider(id: string): PublicProviderSummary {
     rating: display?.rating ?? null,
     reviewCount: display?.reviewCount ?? null,
     completedJobs: display?.completedJobs ?? null,
-    responseTimeHours: display?.responseTimeHours ?? null,
     reviews: display?.reviews ?? [],
   };
 }
@@ -612,7 +609,7 @@ function legacyPrinter(provider: ProviderResult): Printer {
     price_factor: 1,
     est_completion_hours_per_unit: provider.etaHours ?? 24,
     contact_info: null,
-    location_details: provider.availability,
+    location_details: MOCK_PROVIDER_DISPLAY[provider.id]?.pickupArea ?? provider.availability,
     created_at: new Date().toISOString(),
     provider_id: provider.id,
     distance_km: provider.distanceKm,
@@ -657,16 +654,49 @@ export const api = {
   },
 
   /**
-   * Customer-facing public maker profile. Uses the existing printer endpoint;
-   * ratings are prototype-only, so real mode never claims to have them.
+   * Customer-facing public maker profile. Uses the printer endpoints so the
+   * profile can show the same distance and pickup details as the nearby list.
+   * Ratings are prototype-only until the shared API exposes a reviews endpoint.
    */
-  async getPublicProvider(id: string): Promise<PublicProviderSummary> {
+  async getPublicProvider(
+    id: string,
+    origin: { lat: number; lng: number } = DEFAULT_PROVIDER_ORIGIN,
+    fallbackDistanceKm?: number | null,
+  ): Promise<PublicProviderSummary> {
     if (USE_MOCK_API) return mockPublicProvider(id);
 
     const { printer } = await request<{ printer: Printer }>(
       `/printers/${encodeURIComponent(id)}`,
       { auth: false },
     );
+
+    let distanceKm = hasFiniteDistance(fallbackDistanceKm)
+      ? fallbackDistanceKm
+      : hasFiniteDistance(printer.distance_km)
+        ? printer.distance_km
+        : null;
+    let pickupArea = printer.location_details?.trim() || null;
+
+    // `/printers/:id` has no distance, so reuse the nearby list response where
+    // the API computes distance from the customer's (or default) location.
+    if (!hasFiniteDistance(distanceKm) || !pickupArea) {
+      try {
+        const query = new URLSearchParams({ lat: String(origin.lat), lng: String(origin.lng) });
+        const nearby = await request<{ printers: Printer[] }>(`/printers?${query.toString()}`, {
+          auth: false,
+        });
+        const match = nearby.printers.find((item) => item.id === printer.id);
+        if (match) {
+          if (!hasFiniteDistance(distanceKm) && hasFiniteDistance(match.distance_km)) {
+            distanceKm = match.distance_km;
+          }
+          pickupArea = pickupArea ?? (match.location_details?.trim() || null);
+        }
+      } catch {
+        // The detail screen still works without a distance; keep the detail value.
+      }
+    }
+
     const eta = Number(printer.est_completion_hours_per_unit);
     return {
       id: printer.id,
@@ -677,9 +707,10 @@ export const api = {
       isVerified: null,
       description: null,
       photoUrl: null,
-      pickupArea: printer.location_details ?? null,
-      distanceKm: printer.distance_km ?? null,
-      availability: printer.location_details ?? null,
+      pickupArea,
+      distanceKm,
+      // Nearby cards already treat a listed printer as available.
+      availability: 'AVAILABLE',
       etaHours: Number.isFinite(eta) ? eta : null,
       buildVolume: printer.build_volume ?? null,
       materials: printer.materials ?? [],
@@ -687,7 +718,6 @@ export const api = {
       rating: null,
       reviewCount: null,
       completedJobs: null,
-      responseTimeHours: null,
       reviews: [],
     };
   },

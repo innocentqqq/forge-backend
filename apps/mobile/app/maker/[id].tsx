@@ -21,10 +21,11 @@ import {
 } from '../../components/ui';
 import { Icon, icons, type IconName } from '../../components/icons';
 import { api } from '../../lib/api';
-import { formatDistanceAway, formatMoney } from '../../lib/format';
+import { formatAvailability, formatDistanceAway, formatMoney } from '../../lib/format';
 import { listProviderRatings, mergeProviderRatings } from '../../lib/provider-ratings';
 import { fonts } from '../../lib/fonts';
 import type { PublicProviderSummary } from '../../lib/marketplace-types';
+import { PRINT_COMPLETE_STATUSES } from '../../lib/order-status';
 import { colors, radius } from '../../lib/theme';
 
 const CUSTOMER_ROUTES: Record<BottomNavKey, string> = {
@@ -40,6 +41,13 @@ const AXES = [
   { key: 'y', label: 'Depth · Y' },
   { key: 'z', label: 'Height · Z' },
 ] as const;
+
+function numericParam(value: string | string[] | undefined): number | null {
+  const text = Array.isArray(value) ? value[0] : value;
+  if (!text) return null;
+  const parsed = Number(text);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 function Stars({ rating }: { rating: number }) {
   const filled = Math.round(rating);
@@ -80,11 +88,20 @@ function InfoRow({ icon, children }: { icon: IconName; children: React.ReactNode
 }
 
 export default function PublicMakerProfileScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, lat, lng, distanceKm } = useLocalSearchParams<{
+    id: string;
+    lat?: string;
+    lng?: string;
+    distanceKm?: string;
+  }>();
   const router = useRouter();
   const [provider, setProvider] = useState<PublicProviderSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const latValue = numericParam(lat);
+  const lngValue = numericParam(lng);
+  const routeDistance = numericParam(distanceKm);
 
   const load = useCallback(async () => {
     if (!id) {
@@ -95,15 +112,40 @@ export default function PublicMakerProfileScreen() {
     setLoading(true);
     setError(null);
     try {
-      const base = await api.getPublicProvider(id);
-      const localReviews = await listProviderRatings(id);
-      setProvider(mergeProviderRatings(base, localReviews));
+      const origin =
+        latValue !== null && lngValue !== null
+          ? { lat: latValue, lng: lngValue }
+          : undefined;
+      const [base, localReviews, orders] = await Promise.all([
+        api.getPublicProvider(id, origin, routeDistance),
+        listProviderRatings(id),
+        api.getOrders().then((result) => result.orders).catch(() => null),
+      ]);
+      let summary = mergeProviderRatings(base, localReviews);
+
+      // The API contract has no public stats endpoint, so fall back to this
+      // device's completed orders before showing an empty completed-jobs stat.
+      if (summary.completedJobs === null) {
+        if (orders) {
+          summary = {
+            ...summary,
+            completedJobs: orders.filter(
+              (order) =>
+                order.printer_id === id && PRINT_COMPLETE_STATUSES.includes(order.status),
+            ).length,
+          };
+        } else if (localReviews.length > 0) {
+          summary = { ...summary, completedJobs: localReviews.length };
+        }
+      }
+
+      setProvider(summary);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load this maker profile');
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, latValue, lngValue, routeDistance]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
@@ -146,7 +188,8 @@ export default function PublicMakerProfileScreen() {
       ? 'Individual maker'
       : provider.type === 'LAB'
         ? 'Lab / makerspace'
-        : 'Provider type unavailable';
+        : null;
+  const availabilityLabel = formatAvailability(provider.availability);
   const etaLabel =
     typeof provider.etaHours === 'number' && Number.isFinite(provider.etaHours)
       ? `${provider.etaHours.toFixed(1)} h`
@@ -167,21 +210,22 @@ export default function PublicMakerProfileScreen() {
             <View style={styles.identityMeta}>
               {provider.isVerified === true ? <Badge label="Verified" tone="success" /> : null}
               {provider.isVerified === false ? <Badge label="Not verified" /> : null}
-              <Text style={styles.type} numberOfLines={2}>{typeLabel}</Text>
+              {typeLabel ? (
+                <Text style={styles.type} numberOfLines={2}>{typeLabel}</Text>
+              ) : null}
             </View>
-            {ratingValue !== null ? (
-              <View style={styles.ratingRow}>
+            <View style={styles.ratingRow}>
+              {ratingValue !== null ? (
                 <Stars rating={ratingValue} />
-                <Text style={styles.ratingText} numberOfLines={1}>
-                  {ratingValue.toFixed(1)} · {provider.reviewCount ?? 0} reviews
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.ratingRow}>
+              ) : (
                 <Icon name={icons.starOutline} size={15} color={colors.muted} />
-                <Text style={styles.ratingMissing}>Rating unavailable</Text>
-              </View>
-            )}
+              )}
+              <Text style={styles.ratingText} numberOfLines={1}>
+                {ratingValue !== null
+                  ? `${ratingValue.toFixed(1)} · ${provider.reviewCount ?? 0} reviews`
+                  : 'No ratings yet'}
+              </Text>
+            </View>
           </View>
         </Card>
 
@@ -192,10 +236,11 @@ export default function PublicMakerProfileScreen() {
           </InfoRow>
           <InfoRow icon={icons.check}>
             <Text style={styles.infoLabel}>AVAILABILITY</Text>
-            <StatusPill
-              label={provider.availability ?? 'Availability unavailable'}
-              tone={provider.availability ? 'done' : 'active'}
-            />
+            {availabilityLabel ? (
+              <StatusPill label={availabilityLabel} tone="done" />
+            ) : (
+              <Text style={styles.infoValue}>Availability unavailable</Text>
+            )}
           </InfoRow>
           <InfoRow icon={icons.clock}>
             <Text style={styles.infoLabel}>ESTIMATED TURNAROUND</Text>
@@ -214,27 +259,27 @@ export default function PublicMakerProfileScreen() {
           <View style={styles.statGrid}>
             <Stat label="Rating" value={ratingValue !== null ? ratingValue.toFixed(1) : '—'} />
             <Stat
-              label="Completed jobs"
-              value={provider.completedJobs !== null ? String(provider.completedJobs) : '—'}
+              label="Reviews"
+              value={
+                provider.reviewCount !== null
+                  ? String(provider.reviewCount)
+                  : provider.reviews.length > 0
+                    ? String(provider.reviews.length)
+                    : '—'
+              }
             />
             <Stat
-              label="Response time"
-              value={
-                typeof provider.responseTimeHours === 'number' && Number.isFinite(provider.responseTimeHours)
-                  ? `${provider.responseTimeHours.toFixed(0)} h`
-                  : '—'
-              }
+              label="Completed jobs"
+              value={provider.completedJobs !== null ? String(provider.completedJobs) : '—'}
             />
             <Stat
               label="Build volume"
               value={volume ? `${volume.x}×${volume.y}×${volume.z}` : '—'}
             />
           </View>
-          {ratingValue !== null ? (
-            <Text style={styles.prototypeNote}>
-              Maker stats are sample data in mock mode. Your saved ratings are included in the rating above.
-            </Text>
-          ) : null}
+          <Text style={styles.prototypeNote}>
+            Ratings and completed jobs use sample or on-device data until the API exposes provider stats.
+          </Text>
         </Card>
 
         <Card>
@@ -279,7 +324,7 @@ export default function PublicMakerProfileScreen() {
         <Card>
           <View style={styles.sectionHead}>
             <Icon name={icons.shield} size={17} color={colors.accent} />
-            <SpecLabel>PICKUP & PRIVACY</SpecLabel>
+            <SpecLabel>PICKUP DETAILS</SpecLabel>
           </View>
           <Text style={styles.body}>
             {provider.pickupArea ?? 'Pickup details are not available yet.'}
@@ -351,7 +396,6 @@ const styles = StyleSheet.create({
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 20 },
   stars: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   ratingText: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 16, color: colors.text, ...tabularFigures },
-  ratingMissing: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.muted },
 
   factsCard: { gap: 12 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

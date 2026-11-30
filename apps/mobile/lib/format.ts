@@ -66,6 +66,23 @@ export function formatDistanceAway(value: unknown): string {
   return hasFiniteDistance(value) ? `${value.toFixed(1)} km away` : 'Distance unavailable';
 }
 
+/**
+ * Maker profiles receive several availability strings from the legacy printer
+ * data. Normalise the positive ones so the public profile reads consistently.
+ */
+export function formatAvailability(value: string | null | undefined): string | null {
+  if (!value?.trim()) return null;
+  const normalized = value.trim().toUpperCase();
+  if (
+    normalized.includes('AVAILABLE') ||
+    normalized.includes('ACCEPT') ||
+    normalized.includes('OPEN')
+  ) {
+    return 'AVAILABLE';
+  }
+  return value.trim();
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) {
     return '—';

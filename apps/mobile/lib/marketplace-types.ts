@@ -87,10 +87,8 @@ export interface PublicProviderSummary {
   rating: number | null;
   /** Sample data in mock mode; merged with locally saved customer ratings. */
   reviewCount: number | null;
-  /** Sample data in mock mode until the API contract exposes provider stats. */
+  /** Sample data in mock mode; real mode counts completed orders on this device. */
   completedJobs: number | null;
-  /** Sample data in mock mode until the API contract exposes provider stats. */
-  responseTimeHours: number | null;
   /** Sample reviews in mock mode, plus locally saved customer ratings. */
   reviews: PublicProviderReview[];
 }
