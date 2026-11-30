@@ -10,7 +10,6 @@ import {
   layout,
   radius,
   sectionPalettes,
-  shadow,
   spacing,
   touchTarget,
   type AppSection,
@@ -111,27 +110,25 @@ export function Divider({ tone = 'subtle' }: { tone?: 'subtle' | 'border' }) {
 
 export function AppHeader({
   back = false,
-  compact = false,
-  section,
 }: {
   back?: boolean;
+  /** Kept for existing call sites; every header now uses one shared layout. */
   compact?: boolean;
+  /** Kept for existing call sites; section identity lives in the page content. */
   section?: AppSection;
 }) {
   const router = useRouter();
-  const sectionStyle: ViewStyle | null = section
-    ? { borderBottomWidth: 2, borderBottomColor: sectionPalettes[section].accent }
-    : null;
   return (
-    <View style={[styles.header, compact && styles.headerCompact, sectionStyle]}>
-      {back ? (
-        <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      ) : (
-        <View style={styles.logoPlate}>
-          <ForgeLogo />
-        </View>
-      )}
-      <Text style={styles.brand}>Forge</Text>
+    <View style={styles.header}>
+      <View style={styles.headerSide}>
+        {back ? (
+          <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        ) : null}
+      </View>
+      <View style={styles.logoPlate}>
+        <ForgeLogo />
+      </View>
+      <View style={styles.headerSide} />
     </View>
   );
 }
@@ -359,7 +356,6 @@ export function Button({
         styles.button,
         small ? styles.buttonSm : styles.buttonMd,
         buttonStyles[variant],
-        variant === 'primary' && shadow.button,
         style,
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
@@ -870,28 +866,20 @@ const styles = StyleSheet.create({
 
   header: {
     height: layout.headerHeight,
-    paddingTop: 24,
-    paddingBottom: 10,
-    paddingLeft: 20,
-    paddingRight: 24,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  headerCompact: { height: 88, paddingTop: 18 },
+  headerSide: { width: touchTarget, alignItems: 'flex-start' },
   logoPlate: {
-    width: 69,
-    height: 70,
-    borderRadius: radius.xs,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    backgroundColor: colors.onAccent,
+    ...LOGO_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   logo: LOGO_SIZE,
-  brand: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
   back: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
 
   heroTitle: { fontFamily: fonts.displayBold, fontSize: 32, lineHeight: 38, color: colors.text },
@@ -918,7 +906,6 @@ const styles = StyleSheet.create({
   cardSoft: {
     backgroundColor: colors.accentSoft,
     borderWidth: 0,
-    ...shadow.card,
   },
   cardPlain: { borderWidth: 0, padding: 0 },
 

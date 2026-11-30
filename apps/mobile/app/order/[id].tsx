@@ -13,7 +13,7 @@ import type { ModelDetails } from '../../lib/marketplace-types';
 import { formatMoney, STATUS_LABELS } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
 import { ORDER_STAGES, PRINT_COMPLETE_STATUSES } from '../../lib/order-status';
-import { colors, radius, sectionPalettes, shadow } from '../../lib/theme';
+import { colors, radius, sectionPalettes } from '../../lib/theme';
 
 const palette = sectionPalettes.orders;
 
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   progressLabel: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, letterSpacing: 0.5, color: colors.muted },
   progressValue: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.text, ...tabularFigures },
   etaCard: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  etaThumb: { minWidth: 88, minHeight: 62, paddingHorizontal: 8, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.raised },
+  etaThumb: { minWidth: 88, minHeight: 62, paddingHorizontal: 8, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   etaValue: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.text, textAlign: 'center', ...tabularFigures },
   etaLabel: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
   pickupCard: { backgroundColor: colors.surface, borderRadius: radius.md, padding: 14, gap: 8 },

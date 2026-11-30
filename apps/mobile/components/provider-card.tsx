@@ -4,7 +4,7 @@ import { StyleSheet } from "../lib/themed-style-sheet";
 import type { ProviderResult } from "../lib/marketplace-types";
 import { formatMoney } from "../lib/format";
 import { fonts } from "../lib/fonts";
-import { colors, radius, shadow } from "../lib/theme";
+import { colors, radius } from "../lib/theme";
 import { Badge, tabularFigures } from "./ui";
 
 export function ProviderCard({
@@ -109,7 +109,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    ...shadow.card,
   },
   cardSelected: { borderWidth: 2, borderColor: colors.accent },
   cardDisabled: { opacity: 0.75 },

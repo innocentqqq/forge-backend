@@ -10,6 +10,7 @@ import {
   Chip,
   EmptyView,
   ErrorView,
+  ForgeLogo,
   LoadingView,
   Screen,
   SectionHero,
@@ -27,6 +28,7 @@ import { fonts } from '../lib/fonts';
 import { progressForStatus } from '../lib/order-status';
 import {
   colors,
+  layout,
   radius,
   sectionPalettes,
   touchTarget,
@@ -92,30 +94,27 @@ function hoursSummary(hours: ProviderProfile['hours']): string {
 
 export function ProviderHeader({
   title,
-  section = 'dashboard',
 }: {
   title: string;
+  /** Kept for existing call sites; all provider headers share one layout. */
   section?: ProviderSection;
 }) {
   const router = useRouter();
-  const palette = sectionPalettes[SECTION_PALETTES[section]];
   return (
-    <View style={[styles.header, { backgroundColor: colors.surface, borderColor: palette.border }]}>
+    <View style={styles.header}>
       <View style={styles.headerIdentity}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
+        <Text numberOfLines={1} style={styles.headerTitle}>{title}</Text>
+      </View>
+      <View style={styles.headerLogo} pointerEvents="none">
+        <ForgeLogo />
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Switch to customer mode"
+        accessibilityLabel="Switch to customer view"
         onPress={() => router.replace('/(tabs)' as never)}
-        style={({ pressed }) => [
-          styles.modeButton,
-          { backgroundColor: palette.accent },
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.modeButton, pressed && styles.pressed]}
       >
-        <Icon name={icons.swap} size={16} color={colors.onAccent} />
-        <Text style={styles.modeButtonText}>Customer mode</Text>
+        <Icon name={icons.swap} size={20} color={colors.accent} />
       </Pressable>
     </View>
   );
@@ -681,7 +680,7 @@ function SettingsSection({
         <SettingRow
           icon={icons.profile}
           title="Provider profile"
-          detail="Public shop identity and mode switch"
+          detail="Public shop identity and details"
           accent={palette.accent}
           onPress={() => router.push('/provider-profile' as never)}
         />
@@ -762,31 +761,24 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 
   header: {
+    height: layout.headerHeight,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  headerIdentity: { gap: 2 },
+  headerIdentity: { flexShrink: 1, maxWidth: '38%' },
   headerTitle: { fontFamily: fonts.semibold, fontSize: 18, color: colors.text },
+  headerLogo: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   modeButton: {
-    flexDirection: 'row',
+    width: touchTarget,
+    height: touchTarget,
     alignItems: 'center',
-    gap: 6,
-    minHeight: touchTarget,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.accentSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    justifyContent: 'center',
   },
-  modeButtonText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16.8, color: colors.onAccent },
 
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pageTitle: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },

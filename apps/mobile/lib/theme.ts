@@ -215,28 +215,3 @@ export const layout = {
   headerHeight: 88,
   tabBarHeight: 72,
 } as const;
-
-/** Borders replace heavy shadows in the industrial system. */
-export const shadow = {
-  button: {
-    shadowColor: '#000000',
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
-  },
-  card: {
-    shadowColor: '#000000',
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
-  },
-  raised: {
-    shadowColor: '#000000',
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
-  },
-} as const;

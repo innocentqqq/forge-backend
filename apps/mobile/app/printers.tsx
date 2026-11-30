@@ -21,7 +21,7 @@ import {
 import { ProviderCard } from "../components/provider-card";
 import { api, USE_MOCK_API } from "../lib/api";
 import { fonts } from "../lib/fonts";
-import { colors, radius, sectionPalettes, shadow } from "../lib/theme";
+import { colors, radius, sectionPalettes } from "../lib/theme";
 import {
   MATERIALS,
   QUALITIES,
@@ -315,7 +315,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    ...shadow.card,
   },
   cardSelected: { borderWidth: 2, borderColor: colors.accent },
   cardDisabled: { opacity: 0.8 },

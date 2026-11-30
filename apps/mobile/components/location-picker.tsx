@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Modal, Platform, Pressable, Text, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import { fonts } from '../lib/fonts';
-import { colors, radius, shadow, touchTarget } from '../lib/theme';
+import { colors, radius, touchTarget } from '../lib/theme';
 import { useReducedMotion } from '../lib/use-reduced-motion';
 import { Button } from './ui';
 import { Icon, icons } from './icons';
@@ -162,7 +162,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    ...shadow.card,
   },
   iconWell: {
     width: 36,

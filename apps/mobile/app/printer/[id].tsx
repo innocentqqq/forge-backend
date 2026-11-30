@@ -16,7 +16,7 @@ import { ModelUploadPanel } from '../../components/model-upload-panel';
 import { api } from '../../lib/api';
 import { formatDistanceAway, formatDistanceKm } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
-import { colors, radius, shadow } from '../../lib/theme';
+import { colors, radius } from '../../lib/theme';
 import type { Printer } from '../../lib/types';
 
 function firstParam(value: string | string[] | undefined): string {
@@ -174,7 +174,6 @@ const styles = StyleSheet.create({
     padding: 14,
     flexDirection: 'row',
     gap: 12,
-    ...shadow.card,
   },
   stat: { flex: 1, gap: 2 },
   statValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: colors.text, ...tabularFigures },

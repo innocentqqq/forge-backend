@@ -9,7 +9,7 @@ import { api, USE_MOCK_API } from '../lib/api';
 import { resolveViewerSource } from '../lib/model-preview';
 import { formatDistanceAway, formatMoney } from '../lib/format';
 import { fonts } from '../lib/fonts';
-import { colors, radius, sectionPalettes, shadow } from '../lib/theme';
+import { colors, radius, sectionPalettes } from '../lib/theme';
 import type { ModelDetails } from '../lib/marketplace-types';
 import { MATERIALS, QUALITIES, type Material, type Quality } from '../lib/types';
 
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   sectionLabel: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink, marginTop: 4 },
 
   objectCard: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm, padding: 13 },
-  objectThumb: { width: 95, height: 88, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.raised },
+  objectThumb: { width: 95, height: 88, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   objectCopy: { flex: 1, gap: 8 },
   objectName: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink },
   objectMeta: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted, ...tabularFigures },
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   tileTextActive: { color: colors.onAccent },
 
   quantityRow: { minHeight: 45, borderRadius: radius.sm, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9 },
-  stepButton: { width: 44, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.raised },
+  stepButton: { width: 44, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   stepButtonActive: { backgroundColor: colors.accent },
   quantityValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink, ...tabularFigures },
 

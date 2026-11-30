@@ -25,7 +25,7 @@ import { formatDistanceAway, formatMoney } from '../../lib/format';
 import { listProviderRatings, mergeProviderRatings } from '../../lib/provider-ratings';
 import { fonts } from '../../lib/fonts';
 import type { PublicProviderSummary } from '../../lib/marketplace-types';
-import { colors, radius, shadow } from '../../lib/theme';
+import { colors, radius } from '../../lib/theme';
 
 const CUSTOMER_ROUTES: Record<BottomNavKey, string> = {
   discover: '/',
@@ -342,7 +342,7 @@ export default function PublicMakerProfileScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
-  identityCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, ...shadow.card },
+  identityCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
   photo: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: colors.surfaceSubtle },
   identityCopy: { flex: 1, gap: 6 },
   name: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 27, color: colors.text },

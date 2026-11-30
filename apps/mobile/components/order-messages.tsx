@@ -5,7 +5,7 @@ import { StyleSheet } from '../lib/themed-style-sheet';
 import { api } from '../lib/api';
 import { fonts } from '../lib/fonts';
 import type { OrderMessage, OrderMessageRole } from '../lib/types';
-import { colors, radius, shadow } from '../lib/theme';
+import { colors, radius } from '../lib/theme';
 import { Banner, Button, EmptyView, LoadingView, TextField } from './ui';
 
 const POLL_INTERVAL_MS = 5000;
@@ -135,7 +135,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: 12,
     gap: 10,
-    ...shadow.card,
   },
   list: { gap: 8, paddingBottom: 6 },
   bubbleRow: { flexDirection: 'row', justifyContent: 'flex-start' },

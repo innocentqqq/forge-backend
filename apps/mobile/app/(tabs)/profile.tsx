@@ -16,7 +16,7 @@ import { icons, type IconName } from "../../components/icons";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { fonts } from "../../lib/fonts";
-import { colors, radius, sectionPalettes, shadow } from "../../lib/theme";
+import { colors, radius, sectionPalettes } from "../../lib/theme";
 import type { Profile, ProfileStats } from "../../lib/types";
 
 const palette = sectionPalettes.profile;
@@ -104,7 +104,7 @@ export default function ProfileScreen() {
         <SectionHero
           section="profile"
           title="Your profile"
-          subtitle="Details, preferences, and maker mode."
+          subtitle="Details, preferences, and maker tools."
           action={
             <Pressable
               onPress={() => router.push("/edit-profile")}
@@ -185,7 +185,7 @@ export default function ProfileScreen() {
         />
 
         <View style={styles.maker}>
-          <Text style={styles.makerTitle}>Provider mode</Text>
+          <Text style={styles.makerTitle}>Print provider</Text>
           <Text style={styles.makerCopy}>
             {hasProviderProfile
               ? "Manage your shop, printers, and incoming print jobs."
@@ -195,7 +195,7 @@ export default function ProfileScreen() {
             title={
               hasProviderProfile
                 ? "Open provider dashboard"
-                : "Switch to Provider Mode"
+                : "Become a provider"
             }
             size="sm"
             labelSize="md"
@@ -277,7 +277,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    ...shadow.card,
   },
   avatar: {
     width: 58,
