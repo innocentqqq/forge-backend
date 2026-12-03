@@ -1,13 +1,30 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { AuthFooterLink, AuthScreen } from '../../components/auth';
-import { Banner, Button, TextField } from '../../components/ui';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
+import {
+  AppHeader,
+  Banner,
+  Button,
+  Caption,
+  HeroTitle,
+  LinkText,
+  Panel,
+  Screen,
+  Subtitle,
+  TextField,
+} from '../../components/ui';
 import { icons } from '../../components/icons';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { fonts } from '../../lib/fonts';
-import { colors } from '../../lib/theme';
+import { colors, touchTarget } from '../../lib/theme';
 
 export default function ResetPasswordScreen() {
   const { code } = useLocalSearchParams<{ code?: string }>();
@@ -36,34 +53,57 @@ export default function ResetPasswordScreen() {
   };
 
   return (
-    <AuthScreen
-      title="Reset password"
-      description="Create a new password for your account."
-      footer={<AuthFooterLink prompt="Remembered it?" action="Log in" onPress={() => router.push('/sign-in')} />}
-    >
-      {error ? <Banner message={error} /> : null}
-      <TextField
-        label="New password"
-        icon={icons.lock}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        placeholder="Create a new password"
-      />
-      <TextField
-        label="Confirm password"
-        icon={icons.lock}
-        value={confirm}
-        onChangeText={setConfirm}
-        secureTextEntry
-        placeholder="Re-enter your password"
-      />
-      <Text style={styles.hint}>Use 8+ characters with a number and a symbol.</Text>
-      <Button title="Reset password" onPress={submit} loading={loading} />
-    </AuthScreen>
+    <Screen>
+      <AppHeader />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.intro}>
+            <HeroTitle>Reset password</HeroTitle>
+            <Subtitle>Create a new password for your account.</Subtitle>
+          </View>
+
+          <Panel>
+            {error ? <Banner message={error} /> : null}
+            <TextField
+              label="New password"
+              icon={icons.lock}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              placeholder="Create a new password"
+            />
+            <TextField
+              label="Confirm password"
+              icon={icons.lock}
+              value={confirm}
+              onChangeText={setConfirm}
+              secureTextEntry
+              placeholder="Re-enter your password"
+            />
+            <Caption>Use 8+ characters with a number and a symbol.</Caption>
+            <Button title="Reset password" onPress={submit} loading={loading} />
+          </Panel>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerPrompt}>Remembered it?</Text>
+            <LinkText accessibilityLabel="Log in" onPress={() => router.push('/sign-in')}>
+              Log in
+            </LinkText>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
+  flex: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 14, flexGrow: 1 },
+  intro: { gap: 4 },
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: touchTarget },
+  footerPrompt: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
 });

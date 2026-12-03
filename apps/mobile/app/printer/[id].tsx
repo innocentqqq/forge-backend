@@ -1,40 +1,43 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import {
   AppHeader,
-  Banner,
-  Button,
   Card,
-  Chip,
-  Divider,
+  CardTitle,
+  Caption,
   ErrorView,
-  Label,
   LoadingView,
-  PageTitle,
+  MonoText,
   Screen,
-  TextField,
+  SpecLabel,
+  StatusPill,
+  tabularFigures,
 } from '../../components/ui';
-import { api, estimatePrice } from '../../lib/api';
-import { formatMoney } from '../../lib/format';
+import { ModelUploadPanel } from '../../components/model-upload-panel';
+import { api } from '../../lib/api';
+import { formatDistanceAway, formatDistanceKm } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
-import { colors, radius, shadow } from '../../lib/theme';
-import { MATERIALS, QUALITIES, type Material, type Printer, type Quality } from '../../lib/types';
+import { colors, layout } from '../../lib/theme';
+import type { Printer } from '../../lib/types';
+
+function firstParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? value[0] ?? '' : value ?? '';
+}
 
 export default function PrinterDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, providerEstimate, providerName, distanceKm: routeDistanceKm } =
+    useLocalSearchParams<{
+      id: string;
+      providerEstimate?: string;
+      providerName?: string;
+      distanceKm?: string;
+    }>();
   const router = useRouter();
   const [printer, setPrinter] = useState<Printer | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const [modelId, setModelId] = useState('');
-  const [material, setMaterial] = useState<Material>('PLA');
-  const [quality, setQuality] = useState<Quality>('STANDARD');
-  const [infill, setInfill] = useState('20');
-  const [quantity, setQuantity] = useState('1');
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -54,44 +57,6 @@ export default function PrinterDetailScreen() {
       void load();
     }, [load]),
   );
-
-  const quantityNumber = Math.max(1, Number.parseInt(quantity, 10) || 1);
-  const estimated = useMemo(() => {
-    if (!printer) return 0;
-    return estimatePrice({
-      material,
-      quality,
-      quantity: quantityNumber,
-      priceFactor: Number(printer.price_factor),
-    });
-  }, [printer, material, quality, quantityNumber]);
-
-  const submit = async () => {
-    if (!printer) return;
-    setSubmitError(null);
-
-    if (!modelId.trim()) {
-      setSubmitError('Enter the model file ID you want to print.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const { order } = await api.createOrder({
-        model_id: modelId.trim(),
-        printer_id: printer.id,
-        material,
-        quality,
-        infill: Number.parseInt(infill, 10) || 20,
-        quantity: quantityNumber,
-      });
-      router.push(`/order/${order.id}`);
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Could not create order');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -115,78 +80,76 @@ export default function PrinterDetailScreen() {
     <Screen>
       <AppHeader back />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <PageTitle>{printer.name}</PageTitle>
-        <Text style={styles.location}>{printer.location_details ?? 'Pickup details unavailable'}</Text>
+        <View style={styles.intro}>
+          <SpecLabel>PRINTER DETAILS</SpecLabel>
+          <View style={styles.titleRow}>
+            <Text style={styles.pageTitle} numberOfLines={2}>{printer.name}</Text>
+            <StatusPill label="AVAILABLE" tone="done" />
+          </View>
+          <MonoText style={styles.subtitle}>
+            {printer.model_name ?? 'FDM printer'} · FDM ·{' '}
+            {formatDistanceAway(printer.distance_km)}
+          </MonoText>
+          <Caption>{printer.location_details ?? 'Pickup details unavailable'}</Caption>
+        </View>
 
-        <View style={styles.summary}>
-          <Stat label="Distance" value={printer.distance_km !== null ? `${printer.distance_km.toFixed(1)} km` : '—'} />
+        <Card variant="soft" style={styles.summary}>
+          <Stat label="Distance" value={formatDistanceKm(printer.distance_km)} />
           <Stat label="ETA" value={`${Number(printer.est_completion_hours_per_unit).toFixed(1)} h`} />
           <Stat label="Printers" value={String(printer.printer_count)} />
-        </View>
+        </Card>
 
         {printer.contact_info?.phone || printer.contact_info?.email ? (
           <Card>
-            <Text style={styles.cardTitle}>Contact</Text>
-            {printer.contact_info?.phone ? <Text style={styles.contactLine}>{printer.contact_info.phone}</Text> : null}
-            {printer.contact_info?.email ? <Text style={styles.contactLine}>{printer.contact_info.email}</Text> : null}
+            <CardTitle>Contact</CardTitle>
+            {printer.contact_info?.phone ? (
+              <MonoText>{printer.contact_info.phone}</MonoText>
+            ) : null}
+            {printer.contact_info?.email ? (
+              <MonoText>{printer.contact_info.email}</MonoText>
+            ) : null}
           </Card>
         ) : null}
 
-        <Card>
-          <Text style={styles.cardTitle}>New order</Text>
-
-          <TextField
-            label="Model file ID"
-            value={modelId}
-            onChangeText={setModelId}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="00000000-0000-0000-0000-000000000000"
-            hint="UUID of an uploaded model file."
+        <Card style={styles.uploadCard}>
+          <SpecLabel>REQUEST A PRINT</SpecLabel>
+          <Caption>Choose a model to continue with this provider.</Caption>
+          <ModelUploadPanel
+            stepLabel="CHOOSE MODEL"
+            onUploaded={(model) =>
+              router.replace({
+                pathname: '/print-settings',
+                params: {
+                  modelId: model.id,
+                  fileName: model.fileName,
+                  // /providers returns provider IDs, while this screen is a
+                  // printer ID. Use the linked provider ID when the API gives
+                  // us one so order creation targets the public provider.
+                  providerId: printer.provider_id ?? id,
+                  providerName: firstParam(providerName) || printer.name,
+                  providerEstimate: firstParam(providerEstimate),
+                  distanceKm:
+                    firstParam(routeDistanceKm) ||
+                    (printer.distance_km === null || printer.distance_km === undefined
+                      ? ''
+                      : String(printer.distance_km)),
+                  priceFactor: String(printer.price_factor ?? 1),
+                  pricePerCm3:
+                    printer.price_per_cm3 === null || printer.price_per_cm3 === undefined
+                      ? ''
+                      : String(printer.price_per_cm3),
+                  minimumOrder:
+                    printer.minimum_order === null || printer.minimum_order === undefined
+                      ? ''
+                      : String(printer.minimum_order),
+                  buildX: printer.build_volume ? String(printer.build_volume.x) : '',
+                  buildY: printer.build_volume ? String(printer.build_volume.y) : '',
+                  buildZ: printer.build_volume ? String(printer.build_volume.z) : '',
+                  materials: printer.materials?.join(',') ?? '',
+                },
+              })
+            }
           />
-
-          <View style={styles.field}>
-            <Label>Material</Label>
-            <View style={styles.chips}>
-              {MATERIALS.map((option) => (
-                <Chip key={option} label={option} active={material === option} onPress={() => setMaterial(option)} />
-              ))}
-            </View>
-          </View>
-
-          <View style={styles.field}>
-            <Label>Quality</Label>
-            <View style={styles.chips}>
-              {QUALITIES.map((option) => (
-                <Chip
-                  key={option}
-                  label={option[0] + option.slice(1).toLowerCase()}
-                  active={quality === option}
-                  onPress={() => setQuality(option)}
-                />
-              ))}
-            </View>
-          </View>
-
-          <View style={styles.split}>
-            <View style={styles.flex}>
-              <TextField label="Infill %" value={infill} onChangeText={setInfill} keyboardType="number-pad" />
-            </View>
-            <View style={styles.flex}>
-              <TextField label="Quantity" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" />
-            </View>
-          </View>
-
-          <Divider />
-
-          <View style={styles.estimateRow}>
-            <Text style={styles.estimateLabel}>Estimated total</Text>
-            <Text style={styles.estimateValue}>{formatMoney(estimated)}</Text>
-          </View>
-
-          {submitError ? <Banner message={submitError} /> : null}
-
-          <Button title="Place order" onPress={() => void submit()} loading={submitting} />
         </Card>
 
         <View style={{ height: 24 }} />
@@ -199,36 +162,27 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Caption>{label}</Caption>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24, gap: 16 },
-  location: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted, marginTop: -8 },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
+  intro: { gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  pageTitle: { flex: 1, fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
+  subtitle: { fontSize: 11, lineHeight: 16 },
 
-  summary: {
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.md,
-    padding: 14,
-    flexDirection: 'row',
-    gap: 12,
-    ...shadow.card,
-  },
+  summary: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, gap: 2 },
-  statValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  statLabel: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 13.3, color: colors.muted },
+  statValue: {
+    fontFamily: fonts.monoBold,
+    fontSize: 18,
+    lineHeight: 23,
+    color: colors.text,
+    ...tabularFigures,
+  },
 
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  contactLine: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted },
-
-  field: { gap: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  split: { flexDirection: 'row', gap: 12 },
-  flex: { flex: 1 },
-
-  estimateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  estimateLabel: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15.7, color: colors.muted },
-  estimateValue: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 29, color: colors.text },
+  uploadCard: { gap: 12 },
 });

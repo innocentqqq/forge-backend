@@ -1,203 +1,243 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import {
-  AppHeader,
-  ErrorView,
-  LoadingView,
-  ProgressBar,
-  Screen,
-} from '../../components/ui';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
+import { ModelViewer } from '../../components/ModelViewer';
+import { ProviderRatingCard } from '../../components/provider-rating-card';
+import { AppHeader, Badge, Button, ErrorView, LoadingView, ProgressBar, Screen, SpecLabel, StatusPill, TimelineItem, tabularFigures } from '../../components/ui';
 import { Icon, icons } from '../../components/icons';
 import { api } from '../../lib/api';
+import { resolveViewerSource } from '../../lib/model-preview';
+import { useMarketplaceOrder } from '../../lib/marketplace-hooks';
+import type { ModelDetails } from '../../lib/marketplace-types';
 import { formatMoney, STATUS_LABELS } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
-import { colors, radius, shadow } from '../../lib/theme';
-import type { Order, OrderStatus } from '../../lib/types';
+import { ORDER_STAGES, PRINT_COMPLETE_STATUSES } from '../../lib/order-status';
+import { colors, radius, sectionPalettes } from '../../lib/theme';
 
-const STAGES: OrderStatus[] = ['CONFIRMED', 'IN_QUEUE', 'PRINTING', 'READY_FOR_PICKUP'];
+const palette = sectionPalettes.orders;
 
-function eventTime(value: string | null | undefined) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const now = new Date();
-  const sameDay = date.toDateString() === now.toDateString();
-  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  if (sameDay) return `Today, ${time}`;
-  return `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${time}`;
+function orderNumber(value: string) {
+  if (!value) return 'FG-48291';
+  return value.startsWith('FG-') ? value : `FG-${value}`;
 }
 
-function remainingLabel(eta: string | null) {
-  if (!eta) return '—';
+function etaLabel(eta: string | null) {
+  if (!eta) return 'Provider to confirm';
   const date = new Date(eta);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return 'Provider to confirm';
   const minutes = Math.max(0, Math.round((date.getTime() - Date.now()) / 60000));
-  if (minutes === 0) return 'Any moment';
-  if (minutes < 90) return `${minutes} Mins`;
-  const hours = Math.round(minutes / 60);
-  return `${hours} Hrs`;
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.round(minutes / 60)} hr`;
 }
 
 export default function OrderTrackingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const [order, setOrder] = useState<Order | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { order, loading, error, reload } = useMarketplaceOrder(id);
+  const [model, setModel] = useState<ModelDetails | null>(null);
+  const [modelError, setModelError] = useState('');
+  const [viewerInteracting, setViewerInteracting] = useState(false);
+  const [pickupBusy, setPickupBusy] = useState(false);
+  const [pickupError, setPickupError] = useState('');
 
-  const load = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    setError('');
+  useEffect(() => {
+    let active = true;
+    if (!order?.modelId) return;
+    api.getModel(order.modelId).then((result) => {
+      if (active) setModel(result);
+    }).catch((err) => {
+      if (active) setModelError(err instanceof Error ? err.message : 'Could not load the model preview.');
+    });
+    return () => { active = false; };
+  }, [order?.modelId]);
+
+  if (loading && !order) {
+    return <Screen><AppHeader back section="orders" /><LoadingView label="Loading order…" /></Screen>;
+  }
+  if (error && !order) {
+    return <Screen><AppHeader back section="orders" /><ErrorView message={error} onRetry={() => router.replace(`/order/${id}`)} /></Screen>;
+  }
+  if (!order) return <Screen><AppHeader back section="orders" /><ErrorView message="Order not found." onRetry={() => router.replace('/orders')} /></Screen>;
+
+  const currentIndex = ORDER_STAGES.indexOf(order.status);
+  const progress = PRINT_COMPLETE_STATUSES.includes(order.status)
+    ? 100
+    : Math.max(0, Math.min(100, order.progress));
+  const preview = model ? resolveViewerSource(model) : null;
+  const providerId =
+    order.printers?.provider_id ?? order.provider?.id ?? order.printer_id;
+  const providerName =
+    order.printers?.name ?? order.provider?.displayName ?? 'your provider';
+  const confirmPickup = async () => {
+    setPickupBusy(true);
+    setPickupError('');
     try {
-      setOrder((await api.getOrder(id)).order);
+      await api.updateMarketplaceStatus(
+        order.id,
+        'PICKED_UP',
+        'Customer confirmed pickup.',
+      );
+      reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load order');
+      setPickupError(err instanceof Error ? err.message : 'Could not confirm pickup.');
     } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-
-  const progress = useMemo(() => {
-    if (!order) return 0;
-    if (order.status === 'READY_FOR_PICKUP') return 100;
-    return Math.max(0, Math.min(100, Math.round(order.progress)));
-  }, [order]);
-
-  if (loading) {
-    return (
-      <Screen>
-        <AppHeader back />
-        <LoadingView label="Loading order…" />
-      </Screen>
-    );
-  }
-
-  if (error || !order) {
-    return (
-      <Screen>
-        <AppHeader back />
-        <ErrorView message={error || 'Order not found'} onRetry={() => void load()} />
-      </Screen>
-    );
-  }
-
-  const currentIndex = STAGES.indexOf(order.status);
-  const printer = order.printers;
-  const title = printer?.name || `Order #${order.order_number}`;
-  const events = order.order_status_events || [];
-
-  const openDirections = () => {
-    if (printer && printer.lat && printer.lng) {
-      void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${printer.lat},${printer.lng}`);
-    } else if (printer?.location_details) {
-      void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(printer.location_details)}`);
+      setPickupBusy(false);
     }
   };
-
-  const contactPrinter = () => {
-    const phone = printer?.contact_info?.phone;
-    const email = printer?.contact_info?.email;
-    if (phone) void Linking.openURL(`tel:${phone}`);
-    else if (email) void Linking.openURL(`mailto:${email}`);
+  const openDirections = () => {
+    const destination =
+      order.provider?.pickupAddress ??
+      order.printers?.name ??
+      '3D printing provider';
+    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`;
+    void Linking.openURL(url);
+  };
+  const openMessages = () => {
+    router.push(`/messages/${order.id}?role=customer`);
   };
 
   return (
     <Screen>
-      <AppHeader back />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Order Tracking</Text>
-
-        <View style={styles.summary}>
-          <Text style={styles.orderNumber}>Order #{order.order_number}</Text>
-          <Text style={styles.objectName} numberOfLines={1}>{title}</Text>
-          <Text style={styles.meta}>
-            {[printer?.name, order.material, order.color].filter(Boolean).join(' • ')}
+      <AppHeader back section="orders" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={!viewerInteracting}
+      >
+        <View style={styles.statusRow}>
+          <Badge label={`${Math.round(progress)}% complete`} tone="success" />
+        </View>
+        <View style={styles.intro}>
+          <SpecLabel>STEP 05 · TRACK</SpecLabel>
+          <Text style={styles.title}>Order #{orderNumber(order.order_number)}</Text>
+          <Text style={styles.subtitle}>
+            {STATUS_LABELS[order.status] ?? order.status} · {Math.round(progress)}% · Expected {etaLabel(order.eta)}
           </Text>
-          <Text style={styles.meta}>Total {formatMoney(order.price_snapshot)}</Text>
+        </View>
+        <View style={styles.summary}>
+          <Text style={styles.orderNumber}>Order #{orderNumber(order.order_number)}</Text>
+          <Text style={styles.provider}>{order.printers?.name ?? 'Your provider'}</Text>
+          <StatusPill
+            label={STATUS_LABELS[order.status] ?? order.status}
+            tone={
+              order.status === 'DECLINED' || order.status === 'CANCELLED'
+                ? 'info'
+                : PRINT_COMPLETE_STATUSES.includes(order.status)
+                  ? 'done'
+                  : 'queued'
+            }
+          />
+          <Text style={styles.meta}>{order.material} · {order.quality} · Qty {order.quantity}</Text>
+          <Text style={styles.meta}>Estimate · {formatMoney(order.price_snapshot)}</Text>
+          {error ? <Text accessibilityRole="alert" style={styles.pollError}>Could not refresh: {error}</Text> : null}
         </View>
 
+        {preview ? (
+          <View style={styles.viewer}>
+            <ModelViewer
+              url={preview.url}
+              format={preview.format}
+              progress={progress}
+              buildVolume={order.printers?.build_volume ?? undefined}
+              onInteractionChange={setViewerInteracting}
+            />
+          </View>
+        ) : null}
+        {preview ? <Text style={styles.viewerHint}>Drag to rotate · two fingers to move or zoom</Text> : null}
+        {modelError ? <Text accessibilityRole="alert" style={styles.pollError}>{modelError}</Text> : null}
+
         <View style={styles.timeline}>
-          {STAGES.map((stage, index) => {
-            const event = events.find((item) => item.status === stage);
-            const isLast = index === STAGES.length - 1;
-            const done = currentIndex > index || (order.status === 'READY_FOR_PICKUP' && index < STAGES.length);
-            const current = currentIndex === index && order.status !== 'READY_FOR_PICKUP';
-            const printing = stage === 'PRINTING' && current;
-
-            let tone: string = colors.queued;
-            if (done) tone = colors.success;
-            if (printing) tone = colors.printing;
-
-            let timestamp = 'Not started';
-            if (stage === 'CONFIRMED') timestamp = eventTime(event?.created_at ?? order.created_at) ?? 'Not started';
-            else if (event) timestamp = eventTime(event.created_at) ?? 'Not started';
-            if (printing) timestamp = `Started ${eventTime(event?.created_at) ?? 'now'} · ${progress}%`;
-
+          {ORDER_STAGES.map((stage, index) => {
+            const done = currentIndex > index;
+            const current = currentIndex === index;
             return (
-              <View key={stage} style={styles.step}>
-                <View style={styles.rail}>
-                  <View style={[styles.dot, { backgroundColor: tone }]}>
-                    {done ? <Icon name={icons.check} size={14} color={colors.text} /> : null}
-                    {printing ? <Icon name={icons.printer} size={12} color="#FFFFFF" /> : null}
-                  </View>
-                  {isLast ? null : (
-                    <View style={[styles.line, { backgroundColor: done ? colors.success : colors.border }]} />
-                  )}
-                </View>
-                <View style={styles.stepCopy}>
-                  <Text style={[styles.stepTitle, (done || current) && styles.stepTitleActive]}>
-                    {STATUS_LABELS[stage]}
-                  </Text>
-                  <Text style={styles.stepTime}>{timestamp}</Text>
-                </View>
-              </View>
+              <TimelineItem
+                key={stage}
+                title={STATUS_LABELS[stage]}
+                detail={current ? 'Current status' : undefined}
+                state={done ? 'done' : current ? 'current' : 'upcoming'}
+                last={index === ORDER_STAGES.length - 1}
+              />
             );
           })}
         </View>
 
         <View style={styles.progressCard}>
           <View style={styles.progressRow}>
-            <Text style={styles.progressLabel}>Printing Progress</Text>
+            <Text style={styles.progressLabel}>BUILD PROGRESS · {Math.round(progress)}%</Text>
             <Text style={styles.progressValue}>{progress}%</Text>
           </View>
-          <ProgressBar value={progress} height={14} />
+          <ProgressBar value={progress} accent={palette.accent} />
         </View>
 
         <View style={styles.etaCard}>
-          <View style={styles.etaThumb}>
-            <Text style={styles.etaMinutes}>{remainingLabel(order.eta)}</Text>
-          </View>
-          <Text style={styles.etaLabel}>Estimated Time Remaining</Text>
+          <View style={styles.etaThumb}><Text style={styles.etaValue}>{etaLabel(order.eta)}</Text></View>
+          <Text style={styles.etaLabel}>Estimated ready time</Text>
         </View>
+
+        {order.status === 'READY_FOR_PICKUP' ? (
+          <View style={styles.pickupCard}>
+            <Text style={styles.pickupTitle}>Collect your print</Text>
+            <Text style={styles.pickupCopy}>
+              Confirm pickup once you have the model. The provider will then close the order.
+            </Text>
+            {pickupError ? <Text accessibilityRole="alert" style={styles.pollError}>{pickupError}</Text> : null}
+            <Button
+              title="I picked it up"
+              loading={pickupBusy}
+              onPress={() => void confirmPickup()}
+            />
+          </View>
+        ) : null}
+        {order.status === 'PICKED_UP' ? (
+          <View style={styles.pickupCard}>
+            <Text style={styles.pickupTitle}>Pickup confirmed</Text>
+            <Text style={styles.pickupCopy}>Waiting for the provider to complete the order.</Text>
+          </View>
+        ) : null}
+        {order.status === 'COMPLETED' ? (
+          <View style={styles.pickupCard}>
+            <Text style={styles.pickupTitle}>Order completed</Text>
+            <Text style={styles.pickupCopy}>Thanks for printing with Forge.</Text>
+          </View>
+        ) : null}
+
+        {providerId && PRINT_COMPLETE_STATUSES.includes(order.status) ? (
+          <ProviderRatingCard
+            providerId={providerId}
+            orderId={order.id}
+            providerName={providerName}
+          />
+        ) : null}
 
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Get directions to pickup"
             onPress={openDirections}
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+            style={styles.action}
           >
             <Icon name={icons.pin} size={20} color={colors.text} />
-            <Text style={styles.actionLabel}>Get Directions</Text>
+            <Text style={styles.actionLabel}>Directions</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={contactPrinter}
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+            accessibilityLabel="Contact provider and open messages"
+            onPress={openMessages}
+            style={styles.action}
           >
-            <Icon name={icons.phone} size={20} color={colors.text} />
-            <Text style={styles.actionLabel}>Contact Printer</Text>
+            <Icon name={icons.chat} size={20} color={colors.text} />
+            <Text style={styles.actionLabel}>Contact &amp; messages</Text>
           </Pressable>
         </View>
 
-        <Pressable onPress={() => router.push('/orders')} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to my orders"
+          onPress={() => router.push('/orders')}
+          hitSlop={12}
+        >
           <Text style={styles.link}>Back to my orders</Text>
         </Pressable>
       </ScrollView>
@@ -206,73 +246,55 @@ export default function OrderTrackingScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 15, paddingTop: 16, paddingBottom: 32, gap: 16 },
-  pressed: { opacity: 0.85 },
-  title: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96, gap: 14 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  intro: { gap: 6 },
+  title: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
+  subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },
   summary: {
-    backgroundColor: colors.accentSoft,
+    backgroundColor: palette.soft,
+    borderWidth: 1,
+    borderColor: palette.border,
     borderRadius: radius.md,
     padding: 14,
-    gap: 4,
+    gap: 8,
   },
-  orderNumber: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.text },
-  objectName: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  meta: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.text },
-
-  timeline: { paddingHorizontal: 10, paddingVertical: 8 },
-  step: { flexDirection: 'row', gap: 16 },
+  orderNumber: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.muted, ...tabularFigures },
+  provider: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  meta: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.text },
+  pollError: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.danger },
+  viewer: {
+    height: 196,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceSubtle,
+  },
+  viewerHint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, textAlign: 'center', marginTop: -6 },
+  timeline: { paddingHorizontal: 6, paddingVertical: 4 },
+  step: { flexDirection: 'row', gap: 14 },
   rail: { width: 24, alignItems: 'center' },
-  dot: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  line: { width: 2, flex: 1, minHeight: 22, marginVertical: 2 },
-  stepCopy: { flex: 1, paddingBottom: 22, gap: 2 },
-  stepTitle: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 19.4, color: colors.muted },
+  dot: { width: 23, height: 23, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  line: { width: 2, flex: 1, minHeight: 20, marginVertical: 2, backgroundColor: colors.border },
+  lineDone: { backgroundColor: colors.success },
+  stepCopy: { flex: 1, paddingBottom: 18 },
+  stepTitle: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted },
   stepTitleActive: { fontFamily: fonts.semibold, color: colors.text },
-  stepTime: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted },
-
-  progressCard: { backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: 14, gap: 10 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  progressLabel: { fontFamily: fonts.light, fontSize: 14, lineHeight: 16.9, color: colors.text },
-  progressValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-
-  etaCard: {
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.md,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  etaThumb: {
-    width: 69,
-    height: 69,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadow.raised,
-  },
-  etaMinutes: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24.2, color: colors.text, textAlign: 'center' },
-  etaLabel: { flex: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-
-  actions: { flexDirection: 'row', gap: 14 },
-  action: {
-    flex: 1,
-    minHeight: 71,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-  },
-  actionLabel: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text, textAlign: 'center' },
-
-  link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15.7, color: colors.link, textAlign: 'center' },
+  stepDetail: { marginTop: 3, fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.link },
+  progressCard: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 18, gap: 14 },
+  progressRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  progressLabel: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, letterSpacing: 0.5, color: colors.muted },
+  progressValue: { fontFamily: fonts.monoBold, fontSize: 15, lineHeight: 20, color: colors.text, ...tabularFigures },
+  etaCard: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  etaThumb: { minWidth: 88, minHeight: 62, paddingHorizontal: 8, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  etaValue: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.text, textAlign: 'center', ...tabularFigures },
+  etaLabel: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  pickupCard: { backgroundColor: colors.surface, borderRadius: radius.md, padding: 14, gap: 8 },
+  pickupTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  pickupCopy: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
+  actions: { flexDirection: 'row', gap: 12 },
+  action: { flex: 1, minHeight: 66, borderRadius: radius.md, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', gap: 5, padding: 8 },
+  actionLabel: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.text, textAlign: 'center' },
+  link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.link, textAlign: 'center' },
 });

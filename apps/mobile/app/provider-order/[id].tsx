@@ -1,44 +1,42 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppHeader, Banner, Button, ProgressBar, Screen } from '../../components/ui';
+import { Alert, Text } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
+import {
+  AppHeader,
+  Banner,
+  Button,
+  Caption,
+  Card,
+  CardTitle,
+  Divider,
+  ErrorView,
+  EstimateRow,
+  LinkText,
+  LoadingView,
+  MonoText,
+  PageTitle,
+  Panel,
+  ProgressBar,
+  Row,
+  Screen,
+  ScreenScroll,
+  SectionTitle,
+  SpecLabel,
+  TimelineItem,
+  tabularFigures,
+} from '../../components/ui';
 import { api } from '../../lib/api';
-import { formatMoney } from '../../lib/format';
+import { formatMoney, STATUS_LABELS } from '../../lib/format';
+import { useMarketplaceOrder } from '../../lib/marketplace-hooks';
 import { fonts } from '../../lib/fonts';
-import { colors, radius } from '../../lib/theme';
+import {
+  nextProviderAction,
+  ORDER_STAGES,
+  progressForStatus,
+} from '../../lib/order-status';
+import { colors } from '../../lib/theme';
 import type { OrderStatus } from '../../lib/types';
-
-const STEPS = ['Confirmed', 'In queue', 'Printing', 'Ready for pickup'];
-
-function stageIndex(status: OrderStatus) {
-  switch (status) {
-    case 'CONFIRMED':
-    case 'PENDING_ACCEPTANCE':
-      return 0;
-    case 'IN_QUEUE':
-      return 1;
-    case 'PRINTING':
-      return 2;
-    case 'READY_FOR_PICKUP':
-      return 3;
-    default:
-      return -1;
-  }
-}
-
-function nextAction(status: OrderStatus): { label: string; next: OrderStatus } | null {
-  switch (status) {
-    case 'CONFIRMED':
-    case 'PENDING_ACCEPTANCE':
-      return { label: 'Accept order', next: 'IN_QUEUE' };
-    case 'IN_QUEUE':
-      return { label: 'Start printing', next: 'PRINTING' };
-    case 'PRINTING':
-      return { label: 'Mark ready for pickup', next: 'READY_FOR_PICKUP' };
-    default:
-      return null;
-  }
-}
 
 export default function ProviderOrderScreen() {
   const params = useLocalSearchParams<{
@@ -54,161 +52,319 @@ export default function ProviderOrderScreen() {
     progress?: string;
   }>();
   const router = useRouter();
-  const [status, setStatus] = useState<OrderStatus>((params.status as OrderStatus) || 'CONFIRMED');
-  const [progress, setProgress] = useState(Number(params.progress) || 60);
+  const fallbackProgress = Number.isFinite(Number(params.progress))
+    ? Number(params.progress)
+    : 0;
+  const {
+    order: liveOrder,
+    loading,
+    error: loadError,
+  } = useMarketplaceOrder(params.id);
+  const [manualStatus, setManualStatus] = useState<OrderStatus>(
+    (params.status as OrderStatus) || 'CONFIRMED',
+  );
+  const [manualProgress, setManualProgress] = useState(fallbackProgress);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [demoStarted, setDemoStarted] = useState(false);
 
-  const current = stageIndex(status);
-  const action = nextAction(status);
+  const quote = Number(liveOrder?.price_snapshot ?? params.price ?? 0) || 0;
+  const materialCost = Math.round(quote * 0.33);
+  const machineCost = Math.round(quote * 0.24);
+  const labourCost = Math.round(quote * 0.17);
+  const serviceCost = Math.max(0, quote - materialCost - machineCost - labourCost);
+
+  if (!params.id) {
+    return (
+      <Screen>
+        <AppHeader back section="jobs" />
+        <ErrorView
+          title="Order unavailable"
+          message="This order link is missing its ID."
+        />
+      </Screen>
+    );
+  }
+  if (loading && !liveOrder) {
+    return (
+      <Screen>
+        <AppHeader back section="jobs" />
+        <LoadingView label="Loading order…" />
+      </Screen>
+    );
+  }
+  if (loadError && !liveOrder) {
+    return (
+      <Screen>
+        <AppHeader back section="jobs" />
+        <ErrorView message={loadError} />
+      </Screen>
+    );
+  }
+
+  const status = liveOrder?.status ?? manualStatus;
+  const progress = liveOrder?.progress ?? manualProgress;
+  const current = ORDER_STAGES.indexOf(status);
+  const action = nextProviderAction(status);
+  const demoAvailable = ['CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(status);
+  const visibleError = error || loadError;
 
   const advance = async () => {
-    if (!params.id || !action) return;
+    if (!params.id || !action?.next) return;
+    const nextStatus = action.next;
+    if (['READY_FOR_PICKUP', 'COMPLETED'].includes(nextStatus)) {
+      const confirmed = await new Promise<boolean>((resolve) => {
+        Alert.alert(
+          nextStatus === 'COMPLETED' ? 'Complete this order?' : 'Mark ready for pickup?',
+          nextStatus === 'COMPLETED'
+            ? 'The customer will see the order as completed. Only do this after the handoff is finished.'
+            : 'The customer will be told their print is ready for pickup.',
+          [
+            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'Confirm', onPress: () => resolve(true) },
+          ],
+          { onDismiss: () => resolve(false) },
+        );
+      });
+      if (!confirmed) return;
+    }
     setBusy(true);
     setError('');
     try {
-      await api.updateOrderStatus(params.id, action.next);
-      setStatus(action.next);
-      setProgress(action.next === 'READY_FOR_PICKUP' ? 100 : action.next === 'PRINTING' ? 60 : action.next === 'IN_QUEUE' ? 50 : 25);
+      const nextProgress = progressForStatus(nextStatus, progress);
+      await api.updateMarketplaceProgress(params.id, nextProgress, nextStatus);
+      setManualStatus(nextStatus);
+      setManualProgress(nextProgress);
       router.back();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update the order');
+      setError(
+        err instanceof Error ? err.message : 'Could not update the order',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const adjustProgress = async (amount: number) => {
+    if (!params.id || status !== 'PRINTING') return;
+    const nextProgress = Math.max(0, Math.min(99, progress + amount));
+    setBusy(true);
+    setError('');
+    try {
+      await api.updateMarketplaceProgress(params.id, nextProgress, status);
+      setManualProgress(nextProgress);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not update progress.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startDemo = async () => {
+    if (!params.id) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.startDemoPrint(params.id);
+      setDemoStarted(true);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not start the demo print.',
+      );
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen>
-      <AppHeader back />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.pageTitle}>Update order</Text>
-        <Text style={styles.subtitle}>Order #{params.orderNumber ?? '—'}</Text>
+    <ScreenScroll>
+      <AppHeader back section="jobs" />
 
-        <View style={styles.card}>
-          <View style={styles.summaryTop}>
-            <Text style={styles.summaryTitle} numberOfLines={1}>{params.title ?? 'Print job'}</Text>
-            <Text style={styles.summaryPrice}>{formatMoney(Number(params.price) || 0)}</Text>
-          </View>
-          <Text style={styles.meta}>
-            {params.material ?? 'PLA'} · {params.quality ?? '0.15 mm'} · Qty {params.quantity ?? '1'}
+      <PageTitle>Active jobs</PageTitle>
+      <MonoText style={styles.subtitle}>
+        Order #{params.orderNumber ?? '—'} · {STATUS_LABELS[status] ?? status} · {progress}%
+      </MonoText>
+
+      <Card>
+        <Row style={styles.between}>
+          <Text style={styles.summaryTitle} numberOfLines={2}>
+            {params.title ?? 'Print job'}
           </Text>
-          <View style={styles.divider} />
-          <Text style={styles.meta}>Pickup · {params.pickup ?? 'Pickup details in order'}</Text>
-        </View>
-
-        <View style={styles.statusHeader}>
-          <Text style={styles.sectionTitle}>Status</Text>
-          <Text style={styles.progressValue}>{progress}%</Text>
-        </View>
-        <ProgressBar value={progress} height={6} />
-
-        <View style={styles.timeline}>
-          {STEPS.map((label, index) => {
-            const done = current > index;
-            const active = current === index;
-            return (
-              <View key={label} style={styles.step}>
-                <View style={styles.rail}>
-                  <View
-                    style={[
-                      styles.dot,
-                      done && styles.dotDone,
-                      active && styles.dotActive,
-                      !done && !active && styles.dotPending,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.dotLabel,
-                        done && styles.dotLabelDone,
-                        active && styles.dotLabelActive,
-                        !done && !active && styles.dotLabelPending,
-                      ]}
-                    >
-                      {index + 1}
-                    </Text>
-                  </View>
-                  {index < STEPS.length - 1 ? <View style={styles.connector} /> : null}
-                </View>
-                <View style={styles.stepCopy}>
-                  <Text style={[styles.stepTitle, (done || active) && styles.stepTitleActive]}>{label}</Text>
-                  <Text style={styles.stepDetail}>
-                    {done ? 'Completed' : active ? 'In progress' : 'Not started'}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-
-        {error ? <Banner message={error} /> : null}
-
-        <Button
-          title={action ? action.label : 'Order completed'}
-          onPress={() => void advance()}
-          loading={busy}
-          disabled={!action}
-        />
-
-        <Pressable
-          onPress={() => Alert.alert('Message customer', 'Customer messaging is coming soon.')}
-          hitSlop={8}
+          <MonoText style={styles.accentMoney}>
+            {formatMoney(Number(params.price) || 0)}
+          </MonoText>
+        </Row>
+        <Caption>
+          {params.material ?? 'PLA'} · {params.quality ?? '0.15 mm'} · Qty{' '}
+          {params.quantity ?? '1'}
+        </Caption>
+        <Divider />
+        <EstimateRow label="Material" value={formatMoney(materialCost)} />
+        <EstimateRow label="Machine time" value={formatMoney(machineCost)} />
+        <EstimateRow label="Labour" value={formatMoney(labourCost)} />
+        <EstimateRow label="Service & margin" value={formatMoney(serviceCost)} />
+        <Divider />
+        <EstimateRow label="FINAL QUOTATION" value={formatMoney(quote)} emphasis />
+        <Caption>Pickup · {params.pickup ?? 'Pickup details in order'}</Caption>
+        <Caption>
+          The customer sees this as an estimate until you confirm it in messages.
+        </Caption>
+        <LinkText
+          accessibilityLabel="Send quotation to customer"
+          onPress={() => router.push(`/messages/${params.id}?role=provider`)}
         >
-          <Text style={styles.link}>Message customer</Text>
-        </Pressable>
-        <Text style={styles.footnote}>Status changes are shared with the customer in real time.</Text>
-      </ScrollView>
-    </Screen>
+          Send quotation
+        </LinkText>
+      </Card>
+
+      <Card>
+        <Row style={styles.between}>
+          <SpecLabel>PRINT PROGRESS</SpecLabel>
+          <MonoText style={styles.accentNumber}>{progress}%</MonoText>
+        </Row>
+        <ProgressBar value={progress} />
+        {status === 'PRINTING' ? (
+          <Row>
+            <Button
+              title="−10%"
+              size="sm"
+              variant="secondary"
+              disabled={busy || progress <= 0}
+              onPress={() => void adjustProgress(-10)}
+              style={styles.halfButton}
+            />
+            <Button
+              title="+10%"
+              size="sm"
+              variant="secondary"
+              disabled={busy || progress >= 99}
+              onPress={() => void adjustProgress(10)}
+              style={styles.halfButton}
+            />
+          </Row>
+        ) : null}
+      </Card>
+
+      <Panel>
+        <CardTitle>Automated print demo</CardTitle>
+        <Caption>
+          {status === 'PICKED_UP'
+            ? 'The customer confirmed pickup. Complete the order to finish the handoff.'
+            : status === 'COMPLETED'
+              ? 'This order is complete.'
+              : demoStarted
+                ? `Print running at ${progress}%. The customer tracking screen updates as it builds.`
+                : 'Accepts the order and reveals the model from 0% to 100% over 60 seconds.'}
+        </Caption>
+        {demoAvailable ? (
+          <Button
+            title={demoStarted ? 'Demo running…' : 'Start Demo Print (60s)'}
+            accessibilityLabel="Start 60-second demo print"
+            size="sm"
+            variant={demoStarted ? 'secondary' : 'ghost'}
+            loading={busy && !demoStarted}
+            disabled={busy || demoStarted}
+            onPress={() => void startDemo()}
+          />
+        ) : null}
+        {params.id ? (
+          <LinkText
+            accessibilityLabel="Open customer tracking"
+            onPress={() => router.push(`/order/${params.id}`)}
+          >
+            Open customer tracking
+          </LinkText>
+        ) : null}
+      </Panel>
+
+      <Card style={styles.timelineCard}>
+        {ORDER_STAGES.map((stage, index) => {
+          const state =
+            current > index ? 'done' : current === index ? 'current' : 'upcoming';
+          return (
+            <TimelineItem
+              key={stage}
+              title={STATUS_LABELS[stage]}
+              detail={state === 'done' ? 'Completed' : state === 'current' ? 'In progress' : 'Not started'}
+              state={state}
+              last={index === ORDER_STAGES.length - 1}
+            />
+          );
+        })}
+      </Card>
+
+      {status === 'PICKED_UP' ? (
+        <Banner
+          tone="success"
+          message="Customer confirmed pickup. Complete the order when the handoff is finished."
+        />
+      ) : null}
+      {visibleError ? <Banner message={visibleError} /> : null}
+
+      <Button
+        title={
+          action?.label === 'Mark ready for pickup'
+            ? 'Mark Ready for Pickup'
+            : action?.label ??
+              (status === 'COMPLETED' ? 'Order completed' : 'No action available')
+        }
+        accessibilityLabel={
+          action?.label ??
+          (status === 'COMPLETED' ? 'Order completed' : 'No action available')
+        }
+        onPress={() => void advance()}
+        loading={busy}
+        disabled={!action?.next}
+      />
+
+      <Card>
+        <SectionTitle>Customer contact</SectionTitle>
+        <Caption>{liveOrder?.customer?.fullName ?? 'Customer'}</Caption>
+        <MonoText style={styles.accentNumber}>
+          {liveOrder?.customer?.phone ?? 'No phone number added yet'}
+        </MonoText>
+      </Card>
+
+      <LinkText
+        accessibilityLabel="Contact customer and open messages"
+        onPress={() => router.push(`/messages/${params.id}?role=provider`)}
+      >
+        Send customer update
+      </LinkText>
+      <Caption style={styles.footnote}>
+        Status changes are shared with the customer in real time.
+      </Caption>
+    </ScreenScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32, gap: 16 },
-  pageTitle: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
-  subtitle: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted },
-  sectionTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  progressValue: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15.7, color: colors.link },
-
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
-    gap: 6,
+  subtitle: { fontSize: 12, lineHeight: 17, color: colors.muted },
+  between: { justifyContent: 'space-between' },
+  summaryTitle: {
+    flex: 1,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.text,
   },
-  summaryTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  summaryTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  summaryPrice: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  meta: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 6 },
-
-  statusHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-
-  timeline: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
+  accentMoney: {
+    fontFamily: fonts.monoBold,
+    fontSize: 16,
+    lineHeight: 20,
+    color: colors.accent,
+    ...tabularFigures,
   },
-  step: { flexDirection: 'row', gap: 12 },
-  rail: { width: 24, alignItems: 'center' },
-  dot: { width: 24, height: 24, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  dotDone: { backgroundColor: colors.accent },
-  dotActive: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.accent },
-  dotPending: { backgroundColor: colors.surfaceSubtle, borderWidth: 1, borderColor: colors.border },
-  dotLabel: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15.7 },
-  dotLabelDone: { color: '#FFFFFF' },
-  dotLabelActive: { color: colors.accent },
-  dotLabelPending: { color: colors.muted },
-  connector: { width: 2, flex: 1, minHeight: 34, backgroundColor: colors.border },
-  stepCopy: { flex: 1, paddingBottom: 18, gap: 2 },
-  stepTitle: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23.2, color: colors.muted },
-  stepTitleActive: { color: colors.text },
-  stepDetail: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 13.3, color: colors.muted },
-
-  link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15.7, color: colors.link, textAlign: 'center' },
-  footnote: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 13.3, color: colors.muted, textAlign: 'center' },
+  accentNumber: {
+    fontFamily: fonts.monoBold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.accent,
+    ...tabularFigures,
+  },
+  halfButton: { flex: 1 },
+  timelineCard: { gap: 0 },
+  footnote: { textAlign: 'center' },
 });

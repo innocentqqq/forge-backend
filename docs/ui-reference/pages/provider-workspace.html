@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07. Provider Workspace — Forge UI Reference</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <script defer src="../theme-switch.js"></script>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="doc-brand">
+      <img src="../assets/forge-logo.png" alt="Forge logo" />
+      <div>
+        <div class="doc-brand-title">Forge UI Design Reference</div>
+        <div class="doc-brand-sub">07 · Provider Dashboard, Jobs &amp; Job Progress Control</div>
+      </div>
+    </div>
+    <nav class="doc-nav" aria-label="Reference pages">
+      <a class="doc-nav-link" href="../index.html">Design System</a>
+      <a class="doc-nav-link" href="onboarding-auth.html">Onboarding &amp; Auth</a>
+      <a class="doc-nav-link" href="discover-nearby.html">Discover &amp; Nearby</a>
+      <a class="doc-nav-link" href="upload-configure.html">Upload &amp; Configure</a>
+      <a class="doc-nav-link" href="compare-checkout.html">Compare &amp; Checkout</a>
+      <a class="doc-nav-link" href="orders-tracking.html">Orders &amp; Tracking</a>
+      <a class="doc-nav-link" href="profile-settings.html">Profile &amp; Messages</a>
+      <a class="doc-nav-link active" href="provider-workspace.html">Provider Workspace</a>
+    </nav>
+    <div class="doc-controls">
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-page-theme="light">Docs: Light</button>
+        <button class="mode-btn" type="button" data-page-theme="dark">Docs: Dark</button>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-compare-mode="split">Split</button>
+        <button class="mode-btn" type="button" data-compare-mode="light">Light</button>
+        <button class="mode-btn" type="button" data-compare-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="doc-sidebar">
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Screens on this page</div>
+        <a class="doc-side-item active" href="#provider-dashboard"><span>Provider Dashboard</span><span class="doc-side-tag">dashboard</span></a>
+        <a class="doc-side-item" href="#provider-jobs"><span>Provider Jobs &amp; Progress</span><span class="doc-side-tag">jobs</span></a>
+      </div>
+    </aside>
+
+    <main class="doc-main">
+      <!-- Provider Dashboard -->
+      <section class="doc-section" id="provider-dashboard">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/components/provider-workspace.tsx &amp; provider-tab-bar.tsx</div>
+            <h1 class="doc-h1">Provider Dashboard &amp; 3-Tab Bar</h1>
+            <p class="doc-lead">Header includes the mode-swap icon (<code>⇄</code>) to return to customer mode. Features <code>Live in search</code> status badge, <code>Accepting new orders</code> toggle, 2-column stats, quick shop controls, and the 3-slot <code>ProviderTabBar</code> (Dashboard / Jobs / Shop).</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right">⇄</div>
+                </div>
+                <div class="f-scroll">
+                  <div class="f-section-hero">
+                    <div>
+                      <div class="f-section-hero-sub" style="margin-top:0;">฿4,280.00 earnings · 3 active orders · 4 printers</div>
+                    </div>
+                    <span class="f-badge success">Live in search</span>
+                  </div>
+
+                  <div class="f-card" style="flex-direction:row;align-items:center;">
+                    <div style="flex:1;">
+                      <div class="f-card-title">Accepting new orders</div>
+                      <div class="f-caption">Pause to stop receiving jobs</div>
+                    </div>
+                    <div class="f-toggle on"><div class="f-toggle-knob"></div></div>
+                  </div>
+
+                  <div class="f-stats-2">
+                    <div class="f-card" style="gap:4px;">
+                      <span class="f-caption">This month</span>
+                      <span class="f-mono" style="font-size:19px;font-weight:700;">฿4,280</span>
+                      <span class="f-caption">12 completed jobs</span>
+                    </div>
+                    <div class="f-card" style="gap:4px;">
+                      <span class="f-caption">Turnaround</span>
+                      <span class="f-mono" style="font-size:19px;font-weight:700;">2d</span>
+                      <span class="f-caption">5 max active orders</span>
+                    </div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-card-title">Your shop</div>
+                    <div class="f-caption">4 active printers · Pathum Wan, Bangkok</div>
+                    <div class="f-btn secondary sm" style="width:100%;">Quick edit printers</div>
+                    <div class="f-btn secondary sm" style="width:100%;">Change open days</div>
+                    <div class="f-btn ghost sm" style="width:100%;">Full provider setup</div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item active"><span>⌂</span><span>Dashboard</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Jobs</span></div>
+                    <div class="f-nav-item"><span>⚙</span><span>Shop</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right">⇄</div>
+                </div>
+                <div class="f-scroll">
+                  <div class="f-section-hero">
+                    <div>
+                      <div class="f-section-hero-sub" style="margin-top:0;">฿4,280.00 earnings · 3 active orders · 4 printers</div>
+                    </div>
+                    <span class="f-badge success">Live in search</span>
+                  </div>
+
+                  <div class="f-card" style="flex-direction:row;align-items:center;">
+                    <div style="flex:1;">
+                      <div class="f-card-title">Accepting new orders</div>
+                      <div class="f-caption">Pause to stop receiving jobs</div>
+                    </div>
+                    <div class="f-toggle on"><div class="f-toggle-knob"></div></div>
+                  </div>
+
+                  <div class="f-stats-2">
+                    <div class="f-card" style="gap:4px;">
+                      <span class="f-caption">This month</span>
+                      <span class="f-mono" style="font-size:19px;font-weight:700;">฿4,280</span>
+                      <span class="f-caption">12 completed jobs</span>
+                    </div>
+                    <div class="f-card" style="gap:4px;">
+                      <span class="f-caption">Turnaround</span>
+                      <span class="f-mono" style="font-size:19px;font-weight:700;">2d</span>
+                      <span class="f-caption">5 max active orders</span>
+                    </div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-card-title">Your shop</div>
+                    <div class="f-caption">4 active printers · Pathum Wan, Bangkok</div>
+                    <div class="f-btn secondary sm" style="width:100%;">Quick edit printers</div>
+                    <div class="f-btn secondary sm" style="width:100%;">Change open days</div>
+                    <div class="f-btn ghost sm" style="width:100%;">Full provider setup</div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item active"><span>⌂</span><span>Dashboard</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Jobs</span></div>
+                    <div class="f-nav-item"><span>⚙</span><span>Shop</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Provider Jobs & Job Progress Control -->
+      <section class="doc-section" id="provider-jobs">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/provider-order/[id].tsx &amp; provider/orders.tsx</div>
+            <h2 class="doc-h2">Provider Jobs &amp; Progress Control</h2>
+            <p class="doc-lead">Incoming request Accept/Decline actions plus the active job control screen with cost breakdown, live progress bar, <code>−10%</code> / <code>+10%</code> step controls, <code>Mark Ready for Pickup</code> primary action, and <code>Start Demo Print (60s)</code> helper.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <h2 class="f-page-title">Active jobs</h2>
+                    <p class="f-mono f-caption">Order #FG-48291 · Printing · 64%</p>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">Bambu Lab X1 Carbon</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">฿142.00</span>
+                    </div>
+                    <div class="f-caption">PLA · 0.15 mm · Qty 2</div>
+                    <div class="f-divider"></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Material</span><span class="f-estimate-value">฿47.00</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Machine time</span><span class="f-estimate-value">฿34.00</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Labour &amp; service</span><span class="f-estimate-value">฿61.00</span></div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-spec-label">PRINT PROGRESS</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">64%</span>
+                    </div>
+                    <div class="f-progress-track"><div class="f-progress-fill" style="width:64%;"></div></div>
+                    <div class="f-btn-row">
+                      <div class="f-btn secondary sm">−10%</div>
+                      <div class="f-btn secondary sm">+10%</div>
+                    </div>
+                  </div>
+
+                  <div class="f-card" style="gap:8px;">
+                    <div class="f-row-between">
+                      <span class="f-mono f-caption">#FG-48305 · Pending</span>
+                      <span class="f-badge info">AWAITING</span>
+                    </div>
+                    <div class="f-card-title">Incoming Request · PETG · Qty 1</div>
+                    <div class="f-btn-row">
+                      <div class="f-btn secondary sm">Decline</div>
+                      <div class="f-btn primary sm">Accept</div>
+                    </div>
+                  </div>
+
+                  <div class="f-btn primary">Mark Ready for Pickup</div>
+                  <div class="f-btn ghost sm" style="width:100%;">Start Demo Print (60s)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <h2 class="f-page-title">Active jobs</h2>
+                    <p class="f-mono f-caption">Order #FG-48291 · Printing · 64%</p>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">Bambu Lab X1 Carbon</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">฿142.00</span>
+                    </div>
+                    <div class="f-caption">PLA · 0.15 mm · Qty 2</div>
+                    <div class="f-divider"></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Material</span><span class="f-estimate-value">฿47.00</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Machine time</span><span class="f-estimate-value">฿34.00</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Labour &amp; service</span><span class="f-estimate-value">฿61.00</span></div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-spec-label">PRINT PROGRESS</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">64%</span>
+                    </div>
+                    <div class="f-progress-track"><div class="f-progress-fill" style="width:64%;"></div></div>
+                    <div class="f-btn-row">
+                      <div class="f-btn secondary sm">−10%</div>
+                      <div class="f-btn secondary sm">+10%</div>
+                    </div>
+                  </div>
+
+                  <div class="f-card" style="gap:8px;">
+                    <div class="f-row-between">
+                      <span class="f-mono f-caption">#FG-48305 · Pending</span>
+                      <span class="f-badge info">AWAITING</span>
+                    </div>
+                    <div class="f-card-title">Incoming Request · PETG · Qty 1</div>
+                    <div class="f-btn-row">
+                      <div class="f-btn secondary sm">Decline</div>
+                      <div class="f-btn primary sm">Accept</div>
+                    </div>
+                  </div>
+
+                  <div class="f-btn primary">Mark Ready for Pickup</div>
+                  <div class="f-btn ghost sm" style="width:100%;">Start Demo Print (60s)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

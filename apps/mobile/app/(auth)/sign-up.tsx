@@ -1,17 +1,35 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 import {
-  AuthFooterLink,
-  AuthScreen,
-  SocialAuthButtons,
-  type OAuthProvider,
-} from '../../components/auth';
-import { Banner, Button, TextField } from '../../components/ui';
-import { icons } from '../../components/icons';
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
+import type { OAuthProvider } from '../../components/auth';
+import {
+  AppHeader,
+  Banner,
+  Button,
+  Caption,
+  HeroTitle,
+  LinkText,
+  Panel,
+  Screen,
+  Subtitle,
+  TextField,
+} from '../../components/ui';
+import { Icon, icons } from '../../components/icons';
 import { useAuth } from '../../lib/auth';
 import { fonts } from '../../lib/fonts';
-import { colors } from '../../lib/theme';
+import { colors, radius, touchTarget } from '../../lib/theme';
+
+/** Google's brand blue is the one non-palette colour allowed on auth screens. */
+const GOOGLE_BLUE = '#4285F4';
 
 export default function SignUpScreen() {
   const { signUp, signInWithOAuth } = useAuth();
@@ -54,39 +72,111 @@ export default function SignUpScreen() {
   };
 
   return (
-    <AuthScreen
-      title="Create your account"
-      description="Join Forge to turn your 3D designs into real prints with trusted makers nearby."
-      footer={<AuthFooterLink prompt="Already have an account?" action="Log in" onPress={() => router.push('/sign-in')} />}
-      terms="By creating an account, you agree to Forge’s Terms of Service and Privacy Policy."
-    >
-      {error ? <Banner message={error} /> : null}
-      <SocialAuthButtons onPress={oauth} loading={oauthLoading} />
-      <TextField label="Full name" icon={icons.user} value={fullName} onChangeText={setFullName} placeholder="Your name" autoComplete="name" />
-      <TextField
-        label="Email"
-        icon={icons.mail}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-        placeholder="you@example.com"
-      />
-      <TextField
-        label="Password"
-        icon={icons.lock}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        placeholder="Create a secure password"
-      />
-      <Text style={styles.hint}>Use 8+ characters with a number and a symbol.</Text>
-      <Button title="Create account" onPress={submit} loading={loading} disabled={!fullName || !email || !password} />
-    </AuthScreen>
+    <Screen>
+      <AppHeader />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.intro}>
+            <HeroTitle>Create your account.</HeroTitle>
+            <Subtitle>Full name · email address · password · Google sign-in.</Subtitle>
+          </View>
+
+          <Panel>
+            {error ? <Banner message={error} /> : null}
+            <View style={styles.social}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Google"
+                accessibilityState={{ disabled: Boolean(oauthLoading), busy: oauthLoading === 'google' }}
+                disabled={Boolean(oauthLoading)}
+                onPress={() => void oauth('google')}
+                style={({ pressed }) => [
+                  styles.socialButton,
+                  pressed && !oauthLoading && styles.pressed,
+                  oauthLoading && oauthLoading !== 'google' && styles.socialMuted,
+                ]}
+              >
+                {oauthLoading === 'google' ? (
+                  <ActivityIndicator color={colors.link} />
+                ) : (
+                  <>
+                    <Icon name={icons.google} size={20} color={GOOGLE_BLUE} />
+                    <Text style={styles.socialLabel}>Continue with Google</Text>
+                  </>
+                )}
+              </Pressable>
+              <View style={styles.orRow}>
+                <View style={styles.orLine} />
+                <Caption>or</Caption>
+                <View style={styles.orLine} />
+              </View>
+            </View>
+
+            <TextField label="Full name" icon={icons.user} value={fullName} onChangeText={setFullName} placeholder="Your name" autoComplete="name" />
+            <TextField
+              label="Email"
+              icon={icons.mail}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              placeholder="you@example.com"
+            />
+            <TextField
+              label="Password"
+              icon={icons.lock}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              placeholder="Create a secure password"
+            />
+            <Caption>Use 8+ characters with a number and a symbol.</Caption>
+            <Button title="Create account" onPress={submit} loading={loading} disabled={!fullName || !email || !password} />
+          </Panel>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerPrompt}>Already have an account?</Text>
+            <LinkText accessibilityLabel="Log in" onPress={() => router.push('/sign-in')}>
+              Log in
+            </LinkText>
+          </View>
+          <Caption style={styles.terms}>
+            By creating an account, you agree to Forge’s Terms of Service and Privacy Policy.
+          </Caption>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
+  flex: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 14, flexGrow: 1 },
+  intro: { gap: 4 },
+  social: { gap: 10 },
+  socialButton: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  socialLabel: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  socialMuted: { opacity: 0.5 },
+  pressed: { opacity: 0.85 },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  orLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: touchTarget },
+  footerPrompt: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  terms: { textAlign: 'center' },
 });

@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forge UI Design Reference — Tokens, Primitives &amp; Light/Dark Mobile Screens</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="theme-switch.js"></script>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="doc-brand">
+      <img src="assets/forge-logo.png" alt="Forge logo" />
+      <div>
+        <div class="doc-brand-title">Forge UI Design Reference</div>
+        <div class="doc-brand-sub">White / Blue / Black System · Light &amp; Reversed Dark Mode</div>
+      </div>
+    </div>
+
+    <nav class="doc-nav" aria-label="Reference pages">
+      <a class="doc-nav-link active" href="index.html">Design System</a>
+      <a class="doc-nav-link" href="pages/onboarding-auth.html">Onboarding &amp; Auth</a>
+      <a class="doc-nav-link" href="pages/discover-nearby.html">Discover &amp; Nearby</a>
+      <a class="doc-nav-link" href="pages/upload-configure.html">Upload &amp; Configure</a>
+      <a class="doc-nav-link" href="pages/compare-checkout.html">Compare &amp; Checkout</a>
+      <a class="doc-nav-link" href="pages/orders-tracking.html">Orders &amp; Tracking</a>
+      <a class="doc-nav-link" href="pages/profile-settings.html">Profile &amp; Messages</a>
+      <a class="doc-nav-link" href="pages/provider-workspace.html">Provider Workspace</a>
+    </nav>
+
+    <div class="doc-controls">
+      <div class="mode-switch" role="group" aria-label="Documentation theme">
+        <button class="mode-btn active" type="button" data-page-theme="light">Docs: Light</button>
+        <button class="mode-btn" type="button" data-page-theme="dark">Docs: Dark</button>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Phone preview comparison">
+        <button class="mode-btn active" type="button" data-compare-mode="split">Split</button>
+        <button class="mode-btn" type="button" data-compare-mode="light">Light</button>
+        <button class="mode-btn" type="button" data-compare-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="doc-sidebar" aria-label="Section index">
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Design Foundations</div>
+        <a class="doc-side-item active" href="#palette"><span>Color Palette</span><span class="doc-side-tag">19 tokens</span></a>
+        <a class="doc-side-item" href="#typography"><span>Typography</span><span class="doc-side-tag">3 fonts</span></a>
+        <a class="doc-side-item" href="#layout-tokens"><span>Spacing &amp; Radii</span><span class="doc-side-tag">1:1</span></a>
+        <a class="doc-side-item" href="#primitives"><span>UI Primitives</span><span class="doc-side-tag">Light / Dark</span></a>
+      </div>
+
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Mobile Example Pages</div>
+        <a class="doc-side-item" href="pages/onboarding-auth.html"><span>01. Onboarding &amp; Auth</span><span class="doc-side-tag">auth</span></a>
+        <a class="doc-side-item" href="pages/discover-nearby.html"><span>02. Discover &amp; Nearby</span><span class="doc-side-tag">home</span></a>
+        <a class="doc-side-item" href="pages/upload-configure.html"><span>03. Upload &amp; Configure</span><span class="doc-side-tag">configure</span></a>
+        <a class="doc-side-item" href="pages/compare-checkout.html"><span>04. Compare &amp; Checkout</span><span class="doc-side-tag">checkout</span></a>
+        <a class="doc-side-item" href="pages/orders-tracking.html"><span>05. Orders &amp; Tracking</span><span class="doc-side-tag">orders</span></a>
+        <a class="doc-side-item" href="pages/profile-settings.html"><span>06. Profile &amp; Messages</span><span class="doc-side-tag">profile</span></a>
+        <a class="doc-side-item" href="pages/provider-workspace.html"><span>07. Provider Workspace</span><span class="doc-side-tag">dashboard</span></a>
+      </div>
+    </aside>
+
+    <main class="doc-main">
+      <!-- 1. Palette & Dark Mode Reversal -->
+      <section class="doc-section" id="palette">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/lib/theme.ts</div>
+            <h1 class="doc-h1">Exact Forge Color Palette &amp; Dark Mode Reversal</h1>
+            <p class="doc-lead">
+              Forge uses a single <strong>White / Blue / Black</strong> palette. Dark mode is a straight inversion of the neutral brand roles (<code>#FFFFFF</code> ↔ <code>#000000</code>, subtle zinc surfaces, and dark-tinted soft panels) while keeping the signature Forge Blue (<code>#0284C7</code>) accent constant across both modes.
+            </p>
+          </div>
+          <div class="doc-meta-pills">
+            <span class="doc-meta-pill">Light bg: #FFFFFF</span>
+            <span class="doc-meta-pill">Dark bg: #000000</span>
+            <span class="doc-meta-pill">Accent: #0284C7</span>
+          </div>
+        </div>
+
+        <div class="token-grid">
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#FFFFFF; color:#000000;"><span class="swatch-box-label">Light</span><span>#FFFFFF</span></div>
+              <div class="swatch-box" style="background:#000000; color:#FFFFFF;"><span class="swatch-box-label">Dark</span><span>#000000</span></div>
+            </div>
+            <div class="token-name">bg / surface</div>
+            <div class="token-role">Primary screen &amp; card surface</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#000000; color:#FFFFFF;"><span class="swatch-box-label">Light</span><span>#000000</span></div>
+              <div class="swatch-box" style="background:#FFFFFF; color:#000000;"><span class="swatch-box-label">Dark</span><span>#FFFFFF</span></div>
+            </div>
+            <div class="token-name">text / tertiary</div>
+            <div class="token-role">Primary copy &amp; high-contrast ink</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#0284C7; color:#FFFFFF;"><span class="swatch-box-label">Light</span><span>#0284C7</span></div>
+              <div class="swatch-box" style="background:#0284C7; color:#FFFFFF;"><span class="swatch-box-label">Dark</span><span>#0284C7</span></div>
+            </div>
+            <div class="token-name">accent / secondary / link</div>
+            <div class="token-role">Primary actions, links &amp; printing state</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#E0F2FE; color:#000000;"><span class="swatch-box-label">Light</span><span>#E0F2FE</span></div>
+              <div class="swatch-box" style="background:#0C4A6E; color:#FFFFFF;"><span class="swatch-box-label">Dark</span><span>#0C4A6E</span></div>
+            </div>
+            <div class="token-name">accentSoft</div>
+            <div class="token-role">Auth panels, soft quote cards, raised info</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#F4F4F5; color:#000000;"><span class="swatch-box-label">Light</span><span>#F4F4F5</span></div>
+              <div class="swatch-box" style="background:#18181B; color:#FFFFFF;"><span class="swatch-box-label">Dark</span><span>#18181B</span></div>
+            </div>
+            <div class="token-name">surfaceSubtle</div>
+            <div class="token-role">Quiet panels, idle chips, filled inputs, icon wells</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#D4D4D8; color:#000000;"><span class="swatch-box-label">Light</span><span>#D4D4D8</span></div>
+              <div class="swatch-box" style="background:#3F3F46; color:#FFFFFF;"><span class="swatch-box-label">Dark</span><span>#3F3F46</span></div>
+            </div>
+            <div class="token-name">border / track</div>
+            <div class="token-role">1px card/input borders &amp; progress tracks</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#52525B; color:#FFFFFF;"><span class="swatch-box-label">Light</span><span>#52525B</span></div>
+              <div class="swatch-box" style="background:#A1A1AA; color:#000000;"><span class="swatch-box-label">Dark</span><span>#A1A1AA</span></div>
+            </div>
+            <div class="token-name">muted / queued</div>
+            <div class="token-role">Secondary copy, placeholders &amp; queued dot</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#FFFFFF; color:#0284C7;"><span class="swatch-box-label">Light</span><span>#FFFFFF</span></div>
+              <div class="swatch-box" style="background:#FFFFFF; color:#0284C7;"><span class="swatch-box-label">Dark</span><span>#FFFFFF</span></div>
+            </div>
+            <div class="token-name">onAccent</div>
+            <div class="token-role">Text &amp; icons on filled accent/danger buttons</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#15803D; color:#FFFFFF;"><span class="swatch-box-label">Light</span><span>#15803D</span></div>
+              <div class="swatch-box" style="background:#4ADE80; color:#000000;"><span class="swatch-box-label">Dark</span><span>#4ADE80</span></div>
+            </div>
+            <div class="token-name">success</div>
+            <div class="token-role">Completed states, available status, done steps</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#DCFCE7; color:#15803D;"><span class="swatch-box-label">Light</span><span>#DCFCE7</span></div>
+              <div class="swatch-box" style="background:#052E16; color:#4ADE80;"><span class="swatch-box-label">Dark</span><span>#052E16</span></div>
+            </div>
+            <div class="token-name">successSurface</div>
+            <div class="token-role">Success pills, badges &amp; confirmation marks</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#DC2626; color:#FFFFFF;"><span class="swatch-box-label">Light</span><span>#DC2626</span></div>
+              <div class="swatch-box" style="background:#F87171; color:#000000;"><span class="swatch-box-label">Dark</span><span>#F87171</span></div>
+            </div>
+            <div class="token-name">danger</div>
+            <div class="token-role">Destructive buttons, errors &amp; size warnings</div>
+          </div>
+
+          <div class="token-card">
+            <div class="token-swatches">
+              <div class="swatch-box" style="background:#FEE2E2; color:#DC2626;"><span class="swatch-box-label">Light</span><span>#FEE2E2</span></div>
+              <div class="swatch-box" style="background:#450A0A; color:#F87171;"><span class="swatch-box-label">Dark</span><span>#450A0A</span></div>
+            </div>
+            <div class="token-name">dangerSoft</div>
+            <div class="token-role">Error banners, danger badges &amp; icon wells</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Typography -->
+      <section class="doc-section" id="typography">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/lib/fonts.ts &amp; ui.tsx</div>
+            <h2 class="doc-h2">Typography System</h2>
+            <p class="doc-lead">
+              Display headings use <strong>Space Grotesk</strong>, UI copy uses <strong>Inter</strong>, and measurements, prices, order numbers, and uppercase section eyebrows use <strong>JetBrains Mono</strong> with <code>tabular-nums</code>.
+            </p>
+          </div>
+        </div>
+
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Primitive</th>
+              <th>Font Family</th>
+              <th>Size / Line Height</th>
+              <th>Sample</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="spec-code">HeroTitle</span></td>
+              <td>Space Grotesk Bold (700)</td>
+              <td><span class="spec-code">32px / 38px</span></td>
+              <td style="font-family:var(--font-display);font-weight:700;font-size:24px;">Turn Your 3D Ideas Into Reality.</td>
+            </tr>
+            <tr>
+              <td><span class="spec-code">PageTitle</span></td>
+              <td>Space Grotesk Medium (500)</td>
+              <td><span class="spec-code">24px / 30px</span></td>
+              <td style="font-family:var(--font-display);font-weight:500;font-size:20px;">Configure print</td>
+            </tr>
+            <tr>
+              <td><span class="spec-code">SectionTitle</span></td>
+              <td>Space Grotesk Medium (500)</td>
+              <td><span class="spec-code">17px / 22px</span></td>
+              <td style="font-family:var(--font-display);font-weight:500;font-size:17px;">Nearby printers</td>
+            </tr>
+            <tr>
+              <td><span class="spec-code">CardTitle</span></td>
+              <td>Inter SemiBold (600)</td>
+              <td><span class="spec-code">16px / 21px</span></td>
+              <td style="font-weight:600;font-size:16px;">Chula Maker Lab</td>
+            </tr>
+            <tr>
+              <td><span class="spec-code">Body / Subtitle</span></td>
+              <td>Inter Regular (400)</td>
+              <td><span class="spec-code">16px / 24px</span></td>
+              <td style="font-size:15px;">Compare local makers by price, distance, and build volume.</td>
+            </tr>
+            <tr>
+              <td><span class="spec-code">SpecLabel</span></td>
+              <td>JetBrains Mono Medium (500)</td>
+              <td><span class="spec-code">11px / 15px · 0.8px track</span></td>
+              <td style="font-family:var(--font-mono);font-size:11px;letter-spacing:0.8px;color:var(--forge-muted);">STEP 02 · CONFIGURE</td>
+            </tr>
+            <tr>
+              <td><span class="spec-code">MonoText / Tabular</span></td>
+              <td>JetBrains Mono Bold (700)</td>
+              <td><span class="spec-code">13px–18px · tabular-nums</span></td>
+              <td style="font-family:var(--font-mono);font-weight:700;font-size:15px;color:var(--forge-accent);">120 × 84 × 45 mm · ฿142.50</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 3. Spacing, Radii & Layout -->
+      <section class="doc-section" id="layout-tokens">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">Geometry &amp; Chrome</div>
+            <h2 class="doc-h2">Spacing, Radii &amp; Navigation Chrome</h2>
+          </div>
+        </div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Token Group</th>
+              <th>Values</th>
+              <th>Usage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="spec-code">spacing</span></td>
+              <td><span class="spec-code">xs: 4</span> · <span class="spec-code">sm: 8</span> · <span class="spec-code">md: 12</span> · <span class="spec-code">lg: 16</span> · <span class="spec-code">xl: 24</span> · <span class="spec-code">xxl: 32</span></td>
+              <td>Consistent vertical gaps &amp; screen padding</td>
+            </tr>
+            <tr>
+              <td><span class="spec-code">radius</span></td>
+              <td><span class="spec-code">xs: 6</span> · <span class="spec-code">sm: 10</span> · <span class="spec-code">md: 12</span> · <span class="spec-code">pill: 999</span></td>
+              <td>Checkboxes (6), buttons/inputs (10), cards/panels/bars (12), chips/badges (999)</td>
+            </tr>
+            <tr>
+              <td><span class="spec-code">layout &amp; touchTarget</span></td>
+              <td><span class="spec-code">gutter: 16</span> · <span class="spec-code">headerHeight: 88</span> · <span class="spec-code">tabBarHeight: 72</span> · <span class="spec-code">touchTarget: 44</span></td>
+              <td>AppHeader with centered 69×70 logo; floating bottom tab bar with 16px inset</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 4. UI Primitives Side-by-Side -->
+      <section class="doc-section" id="primitives">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/components/ui.tsx</div>
+            <h2 class="doc-h2">Core Component Primitives (Light vs. Dark Mode)</h2>
+            <p class="doc-lead">
+              Every primitive below uses the exact semantic CSS variables reversed between Light and Dark mode. Agents can copy these classes or map them directly to <code>colors.*</code> in React Native.
+            </p>
+          </div>
+        </div>
+
+        <div class="comparison-grid">
+          <!-- Light Mode Primitives -->
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag">
+              <span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>
+              Light Mode Primitives
+            </div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div class="f-section-hero">
+                    <div>
+                      <div class="f-section-hero-title">SectionHero</div>
+                      <div class="f-section-hero-sub">surfaceSubtle + 1px border</div>
+                    </div>
+                    <span class="f-badge info">ACTIVE</span>
+                  </div>
+
+                  <div class="f-panel">
+                    <span class="f-spec-label">AUTH PANEL (accentSoft #E0F2FE)</span>
+                    <div class="f-field">
+                      <span class="f-field-label">TextField</span>
+                      <div class="f-input"><span class="f-input-placeholder">you@example.com</span></div>
+                    </div>
+                    <div class="f-btn primary">Primary Button (52px)</div>
+                  </div>
+
+                  <div class="f-btn-row">
+                    <div class="f-btn secondary sm">Secondary</div>
+                    <div class="f-btn ghost sm">Ghost</div>
+                    <div class="f-btn danger sm">Danger</div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">Status &amp; Badges</span>
+                      <span class="f-badge success">92% COMPLETE</span>
+                    </div>
+                    <div class="f-chip-row">
+                      <span class="f-status"><span class="f-status-dot printing"></span>Printing</span>
+                      <span class="f-status"><span class="f-status-dot queued"></span>In Queue</span>
+                      <span class="f-status success"><span class="f-status-dot done"></span>Ready</span>
+                    </div>
+                    <div class="f-chip-row">
+                      <span class="f-chip active">Nearest</span>
+                      <span class="f-chip">Cheapest</span>
+                      <span class="f-chip">Fastest</span>
+                    </div>
+                    <div class="f-progress-track"><div class="f-progress-fill" style="width:68%;"></div></div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-setting-row">
+                      <div class="f-icon-well">◐</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title">Dark mode toggle</span>
+                        <span class="f-setting-detail">White bg, black text</span>
+                      </div>
+                      <div class="f-toggle off"><div class="f-toggle-knob"></div></div>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-estimate-row">
+                      <span class="f-estimate-label strong">Total estimate</span>
+                      <span class="f-estimate-value strong">฿142.50</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item active"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dark Mode Primitives -->
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag">
+              <span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>
+              Dark Mode Primitives (Reversed)
+            </div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div class="f-section-hero">
+                    <div>
+                      <div class="f-section-hero-title">SectionHero</div>
+                      <div class="f-section-hero-sub">surfaceSubtle #18181B + #3F3F46</div>
+                    </div>
+                    <span class="f-badge info">ACTIVE</span>
+                  </div>
+
+                  <div class="f-panel">
+                    <span class="f-spec-label">AUTH PANEL (accentSoft #0C4A6E)</span>
+                    <div class="f-field">
+                      <span class="f-field-label">TextField</span>
+                      <div class="f-input"><span class="f-input-placeholder">you@example.com</span></div>
+                    </div>
+                    <div class="f-btn primary">Primary Button (52px)</div>
+                  </div>
+
+                  <div class="f-btn-row">
+                    <div class="f-btn secondary sm">Secondary</div>
+                    <div class="f-btn ghost sm">Ghost</div>
+                    <div class="f-btn danger sm">Danger</div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">Status &amp; Badges</span>
+                      <span class="f-badge success">92% COMPLETE</span>
+                    </div>
+                    <div class="f-chip-row">
+                      <span class="f-status"><span class="f-status-dot printing"></span>Printing</span>
+                      <span class="f-status"><span class="f-status-dot queued"></span>In Queue</span>
+                      <span class="f-status success"><span class="f-status-dot done"></span>Ready</span>
+                    </div>
+                    <div class="f-chip-row">
+                      <span class="f-chip active">Nearest</span>
+                      <span class="f-chip">Cheapest</span>
+                      <span class="f-chip">Fastest</span>
+                    </div>
+                    <div class="f-progress-track"><div class="f-progress-fill" style="width:68%;"></div></div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-setting-row">
+                      <div class="f-icon-well">◐</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title">Dark mode toggle</span>
+                        <span class="f-setting-detail">Black bg, white text</span>
+                      </div>
+                      <div class="f-toggle on"><div class="f-toggle-knob"></div></div>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-estimate-row">
+                      <span class="f-estimate-label strong">Total estimate</span>
+                      <span class="f-estimate-value strong">฿142.50</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item active"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Mobile Pages Directory -->
+      <section class="doc-section">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">All App Sections</div>
+            <h2 class="doc-h2">Mobile Reference Pages (Light &amp; Dark Side-by-Side)</h2>
+            <p class="doc-lead">
+              Open any page below to inspect the exact mobile screen layout, copy, spacing, and Light vs. Dark mode rendering for every section in Forge.
+            </p>
+          </div>
+        </div>
+        <div class="token-grid">
+          <a class="token-card" href="pages/onboarding-auth.html">
+            <span class="f-spec-label">01 · ENTRY &amp; AUTH</span>
+            <div class="token-name">Onboarding &amp; Sign In</div>
+            <div class="token-role">Splash wordmark, 3-step onboarding carousel, Google OAuth &amp; soft blue Auth Panel</div>
+          </a>
+          <a class="token-card" href="pages/discover-nearby.html">
+            <span class="f-spec-label">02 · HOME &amp; DISCOVER</span>
+            <div class="token-name">Discover &amp; Nearby Map</div>
+            <div class="token-role">Greeting hero, search bar, Upload quick card, Map pins, material chips &amp; printer cards</div>
+          </a>
+          <a class="token-card" href="pages/upload-configure.html">
+            <span class="f-spec-label">03 · STEP 01 &amp; STEP 02</span>
+            <div class="token-name">Upload &amp; Configure Print</div>
+            <div class="token-role">Dashed STL/OBJ/3MF dropzone, 3D ModelViewer, material/color/quality/qty &amp; live estimate</div>
+          </a>
+          <a class="token-card" href="pages/compare-checkout.html">
+            <span class="f-spec-label">04 · STEP 03 &amp; STEP 04</span>
+            <div class="token-name">Compare Providers &amp; Checkout</div>
+            <div class="token-role">Nearest/Cheapest/Fastest cards, fits vs build-volume warning, payment &amp; confirmation</div>
+          </a>
+          <a class="token-card" href="pages/orders-tracking.html">
+            <span class="f-spec-label">05 · STEP 05 &amp; ORDERS</span>
+            <div class="token-name">Orders &amp; 3D Build Tracking</div>
+            <div class="token-role">Active/past order list, rising horizontal clipping-plane 3D viewer, timeline, progress &amp; ETA</div>
+          </a>
+          <a class="token-card" href="pages/profile-settings.html">
+            <span class="f-spec-label">06 · PROFILE &amp; CHAT</span>
+            <div class="token-name">Profile, Dark Toggle &amp; Messages</div>
+            <div class="token-role">Avatar summary, account/settings rows, Dark mode switch, provider CTA &amp; order chat</div>
+          </a>
+          <a class="token-card" href="pages/provider-workspace.html">
+            <span class="f-spec-label">07 · PROVIDER MODE</span>
+            <div class="token-name">Dashboard, Jobs &amp; Shop</div>
+            <div class="token-role">Accepting orders toggle, revenue stats, Accept/Decline, job progress control &amp; 3-tab bar</div>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

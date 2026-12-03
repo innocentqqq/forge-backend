@@ -1,85 +1,56 @@
+import { useRouter } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { StyleSheet } from '../../lib/themed-style-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, icons, type IconName } from '../../components/icons';
-import { fonts } from '../../lib/fonts';
-import { colors, radius } from '../../lib/theme';
+import { BottomNavigation, type BottomNavKey } from '../../components/ui';
+import { useTheme } from '../../lib/theme-context';
 
-type TabConfig = { label: string; icon: IconName };
-
-const TABS: Record<string, TabConfig> = {
-  index: { label: 'Home', icon: icons.home },
-  orders: { label: 'Orders', icon: icons.orders },
-  profile: { label: 'Profile', icon: icons.profile },
+const ROUTES: Record<BottomNavKey, string> = {
+  discover: '/',
+  nearby: '/nearby',
+  upload: '/upload',
+  orders: '/orders',
+  profile: '/profile',
 };
 
-function ForgeTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+const TAB_KEYS: Record<string, BottomNavKey> = {
+  index: 'discover',
+  orders: 'orders',
+  profile: 'profile',
+};
+
+function ForgeTabBar({ state }: BottomTabBarProps) {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
-  const focusedRoute = state.routes[state.index];
-  const routes = state.routes.filter((route) => route.name in TABS);
+  const focusedName = state.routes[state.index]?.name ?? 'index';
+  const active = TAB_KEYS[focusedName] ?? 'discover';
 
   return (
-    <View style={[styles.bar, { bottom: Math.max(14, insets.bottom + 8) }]}>
-      {routes.map((route) => {
-        const tab = TABS[route.name];
-        if (!tab) return null;
-        const focused = focusedRoute?.key === route.key;
-
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: focused }}
-            accessibilityLabel={tab.label}
-            onPress={() => {
-              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !event.defaultPrevented) {
-                navigateToTab(route.key);
-              }
-            }}
-            style={styles.item}
-          >
-            <Icon name={tab.icon} size={26} color={focused ? colors.link : colors.text} />
-            <Text style={[styles.label, focused && styles.labelActive]}>{tab.label}</Text>
-            <View style={[styles.indicator, focused && styles.indicatorActive]} />
-          </Pressable>
-        );
-      })}
+    <View style={[styles.wrapper, { bottom: Math.max(12, insets.bottom) }]}>
+      <BottomNavigation
+        active={active}
+        onPress={(key) => router.navigate(ROUTES[key] as never)}
+      />
     </View>
   );
 }
 
 export default function TabsLayout() {
+  const { palette } = useTheme();
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: palette.bg } }}
       tabBar={(props) => <ForgeTabBar {...props} />}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
+      <Tabs.Screen name="index" options={{ title: 'Discover' }} />
       <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-      <Tabs.Screen name="provider" options={{ href: null }} />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    position: 'absolute',
-    left: 15,
-    right: 15,
-    height: 84,
-    borderRadius: radius.sm,
-    backgroundColor: colors.accentSoft,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  item: { flex: 1, height: 52, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  label: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 14.5, color: colors.text },
-  labelActive: { fontFamily: fonts.bold, color: colors.link },
-  indicator: { width: 22, height: 3, borderRadius: radius.pill, backgroundColor: 'transparent' },
-  indicatorActive: { backgroundColor: colors.accent },
+  wrapper: { position: 'absolute', left: 14, right: 14 },
 });

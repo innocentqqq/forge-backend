@@ -1,0 +1,809 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
+import {
+  Badge,
+  Banner,
+  Button,
+  Caption,
+  Card,
+  CardTitle,
+  Chip,
+  EmptyView,
+  ErrorView,
+  ForgeLogo,
+  LoadingView,
+  MonoText,
+  Row,
+  Screen,
+  SectionHero,
+  SectionTitle,
+  SettingRow,
+  Toggle,
+  tabularFigures,
+} from './ui';
+import { Icon, icons } from './icons';
+import { api, ApiError } from '../lib/api';
+import { formatDate, formatMoney, STATUS_LABELS } from '../lib/format';
+import { fonts } from '../lib/fonts';
+import { progressForStatus } from '../lib/order-status';
+import {
+  colors,
+  layout,
+  sectionPalettes,
+  touchTarget,
+  type AppSection,
+  type SectionPalette,
+} from '../lib/theme';
+import type { Quality } from '../lib/types';
+import type { MarketplaceOrder } from '../lib/marketplace-types';
+import { DAY_LABELS, PICKUP_DAYS, type ProviderProfile } from '../lib/provider-onboarding';
+import type { ProviderShopSection } from './provider-shop-editor';
+
+export type ProviderSection = 'dashboard' | 'orders' | 'settings';
+
+const QUALITY_LABELS: Record<Quality, string> = {
+  DRAFT: '0.2 mm',
+  STANDARD: '0.15 mm',
+  HIGH: '0.1 mm',
+};
+
+const SECTION_PALETTES: Record<ProviderSection, AppSection> = {
+  dashboard: 'dashboard',
+  orders: 'jobs',
+  settings: 'shop',
+};
+
+type OrderFilter = 'all' | 'pending' | 'active' | 'done';
+
+const FILTERS: { key: OrderFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'pending', label: 'Needs action' },
+  { key: 'active', label: 'In progress' },
+  { key: 'done', label: 'Finished' },
+];
+
+function statusLabel(provider: ProviderProfile) {
+  if (!provider.availability.isOpen) return 'Paused';
+  if (provider.status === 'active') return 'Live in search';
+  return provider.status;
+}
+
+function statusTone(provider: ProviderProfile): 'success' | 'warning' {
+  return provider.status === 'active' && provider.availability.isOpen ? 'success' : 'warning';
+}
+
+function hoursSummary(hours: ProviderProfile['hours']): string {
+  const open = PICKUP_DAYS.filter((day) => hours[day]);
+  if (open.length === 0) return 'No pickup days set';
+  if (open.length === PICKUP_DAYS.length) return 'Open every day';
+  if (
+    open.length === 5 &&
+    PICKUP_DAYS.slice(0, 5).every((day) => Boolean(hours[day]))
+  ) {
+    return 'Weekdays';
+  }
+  return open.map((day) => DAY_LABELS[day].slice(0, 3)).join(', ');
+}
+
+export function ProviderHeader(_props: {
+  /** Kept for existing call sites; all provider headers share one layout. */
+  section?: ProviderSection;
+}) {
+  const router = useRouter();
+  return (
+    <View style={styles.header}>
+      <View style={styles.headerSpacer} />
+      <View style={styles.headerLogo} pointerEvents="none">
+        <ForgeLogo />
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Switch to customer view"
+        onPress={() => router.replace('/(tabs)' as never)}
+        style={({ pressed }) => [styles.modeButton, pressed && styles.pressed]}
+      >
+        <Icon name={icons.swap} size={20} color={colors.accent} />
+      </Pressable>
+    </View>
+  );
+}
+
+export default function ProviderWorkspace({ section }: { section: ProviderSection }) {
+  const router = useRouter();
+  const [provider, setProvider] = useState<ProviderProfile | null>(null);
+  const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
+
+  const load = useCallback(async (refresh = false) => {
+    if (refresh) setRefreshing(true);
+    else setLoading(true);
+    setError(null);
+    try {
+      let nextProvider: ProviderProfile | null = null;
+      try {
+        nextProvider = await api.getMyProvider();
+      } catch (err) {
+        if (!(err instanceof ApiError && err.code === 'PROVIDER_NOT_FOUND')) {
+          throw err;
+        }
+      }
+      setProvider(nextProvider);
+
+      if (nextProvider) {
+        setOrders(await api.getMarketplaceProviderOrders());
+      } else {
+        setOrders([]);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load provider profile');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const openOrder = (order: MarketplaceOrder) => {
+    router.push({
+      pathname: '/provider-order/[id]' as never,
+      params: {
+        id: order.id,
+        orderNumber: order.order_number,
+        title: order.printers?.name ?? 'Print job',
+        price: String(order.price_snapshot),
+        material: order.material,
+        quality: QUALITY_LABELS[order.quality],
+        quantity: String(order.quantity),
+        status: order.status,
+        pickup: provider?.pickupArea ?? order.printers?.location_details ?? 'Pickup details in order',
+        progress: String(order.progress ?? progressForStatus(order.status)),
+      },
+    });
+  };
+
+  const updateStatus = async (order: MarketplaceOrder, status: MarketplaceOrder['status']) => {
+    setActionError('');
+    try {
+      await api.updateMarketplaceProgress(order.id, progressForStatus(status), status);
+      await load(true);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not update the order');
+    }
+  };
+
+  const updateAvailability = async (isOpen: boolean) => {
+    setActionError('');
+    try {
+      setProvider(await api.updateMyProvider({ availability: { isOpen } }));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not update availability');
+    }
+  };
+
+  const openQuickEdit = (section: ProviderShopSection) => {
+    setActionError('');
+    router.push(`/provider-shop/${section}` as never);
+  };
+
+  const palette = sectionPalettes[SECTION_PALETTES[section]];
+  const activePrinters = provider?.printers.filter((printer) => printer.isActive).length ?? 0;
+  const activeOrders = orders.filter((order) =>
+    ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(order.status),
+  ).length;
+  const earnings = orders.reduce(
+    (total, order) => total + Number(order.price_snapshot ?? 0),
+    0,
+  );
+  const heroSubtitle =
+    section === 'dashboard'
+      ? `${formatMoney(earnings)} earnings · ${activeOrders} active orders · ${activePrinters} printers`
+      : `${provider?.displayName ?? 'Your shop'} · ${provider?.type === 'LAB' ? 'Lab' : 'Individual maker'}`;
+
+  if (loading) {
+    return (
+      <Screen style={styles.screen}>
+        <ProviderHeader section={section} />
+        <LoadingView label="Loading your shop…" />
+      </Screen>
+    );
+  }
+
+  if (error) {
+    return (
+      <Screen style={styles.screen}>
+        <ProviderHeader section={section} />
+        <ErrorView message={error} onRetry={() => void load()} />
+      </Screen>
+    );
+  }
+
+  if (!provider) {
+    return (
+      <Screen style={styles.screen}>
+        <ProviderHeader section={section} />
+        <View style={styles.emptyState}>
+          <Badge label="Not set up" tone="warning" />
+          <Text style={styles.pageTitle}>Become a provider</Text>
+          <Text style={styles.intro}>
+            Add your pickup area, printers, rates, and pickup hours to start receiving print jobs.
+          </Text>
+          <Button
+            title="Become a Provider"
+            onPress={() => router.push('/provider-onboarding' as never)}
+          />
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.accent} />
+        }
+      >
+        <ProviderHeader section={section} />
+
+        <SectionHero
+          section={SECTION_PALETTES[section]}
+          subtitle={heroSubtitle}
+          action={
+            <Badge
+              label={statusLabel(provider)}
+              tone={statusTone(provider)}
+              accent={palette.accent}
+            />
+          }
+        />
+
+        {!provider.setup.canAppearInSearch ? (
+          <Banner
+            tone="warning"
+            message={`Your shop is hidden from search. Complete: ${provider.setup.missing.join(', ')}.`}
+          />
+        ) : null}
+        {actionError ? <Banner message={actionError} /> : null}
+
+        {section === 'dashboard' ? (
+          <DashboardSection
+            provider={provider}
+            orders={orders}
+            palette={palette}
+            onOpenOrder={openOrder}
+            onUpdateStatus={(order, status) => void updateStatus(order, status)}
+            onEditSetup={() => router.push('/provider-onboarding' as never)}
+            onQuickEdit={openQuickEdit}
+            onAvailabilityChange={(isOpen) => void updateAvailability(isOpen)}
+          />
+        ) : null}
+        {section === 'orders' ? (
+          <OrdersSection
+            orders={orders}
+            palette={palette}
+            onOpenOrder={openOrder}
+            onUpdateStatus={(order, status) => void updateStatus(order, status)}
+          />
+        ) : null}
+        {section === 'settings' ? (
+          <SettingsSection
+            provider={provider}
+            palette={palette}
+            onEditSetup={() => router.push('/provider-onboarding' as never)}
+            onQuickEdit={openQuickEdit}
+            onAvailabilityChange={(isOpen) => void updateAvailability(isOpen)}
+          />
+        ) : null}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+/* ---------------------------------------------------------------- dashboard */
+
+function DashboardSection({
+  provider,
+  orders,
+  palette,
+  onOpenOrder,
+  onUpdateStatus,
+  onEditSetup,
+  onQuickEdit,
+  onAvailabilityChange,
+}: {
+  provider: ProviderProfile;
+  orders: MarketplaceOrder[];
+  palette: SectionPalette;
+  onOpenOrder: (order: MarketplaceOrder) => void;
+  onUpdateStatus: (order: MarketplaceOrder, status: MarketplaceOrder['status']) => void;
+  onEditSetup: () => void;
+  onQuickEdit: (section: ProviderShopSection) => void;
+  onAvailabilityChange: (isOpen: boolean) => void;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const router = useRouter();
+
+  const stats = useMemo(() => {
+    const now = new Date();
+    const relevant = orders.filter(
+      (order) => order.status !== 'DECLINED' && order.status !== 'CANCELLED',
+    );
+    const thisMonth = relevant.filter((order) => {
+      const created = new Date(order.created_at);
+      return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
+    });
+    const revenue = thisMonth.reduce((total, order) => total + Number(order.price_snapshot), 0);
+    const completed = thisMonth.filter((order) => order.status === 'COMPLETED').length;
+    return { revenue, completed };
+  }, [orders]);
+
+  const activePrinters = provider.printers.filter((printer) => printer.isActive).length;
+
+  return (
+    <View style={styles.sectionGap}>
+      <Card>
+        <Row style={styles.availability}>
+          <View style={styles.flex}>
+            <CardTitle>Accepting new orders</CardTitle>
+            <Caption>Pause to stop receiving jobs</Caption>
+          </View>
+          <Toggle
+            value={provider.availability.isOpen}
+            onValueChange={onAvailabilityChange}
+            accessibilityLabel="Accepting new orders"
+          />
+        </Row>
+      </Card>
+
+      <View style={styles.statsRow}>
+        <Card style={{ ...styles.statCard, backgroundColor: palette.surface }}>
+          <Caption>This month</Caption>
+          <MonoText style={styles.statValue}>{formatMoney(stats.revenue)}</MonoText>
+          <Caption>{stats.completed} completed jobs</Caption>
+        </Card>
+        <Card style={{ ...styles.statCard, backgroundColor: palette.surface }}>
+          <Caption>Turnaround</Caption>
+          <MonoText style={styles.statValue}>{provider.turnaroundDays}d</MonoText>
+          <Caption>{provider.maxActiveOrders} max active orders</Caption>
+        </Card>
+      </View>
+
+      <Card style={{ backgroundColor: palette.surface }}>
+        <CardTitle>Your shop</CardTitle>
+        <Caption>
+          {activePrinters} active printer{activePrinters === 1 ? '' : 's'} ·{' '}
+          {provider.pickupArea || 'Pickup area not set'}
+        </Caption>
+        <Button
+          title="Quick edit printers"
+          variant="secondary"
+          size="sm"
+          onPress={() => onQuickEdit('printers')}
+        />
+        <Button
+          title="Change open days"
+          variant="secondary"
+          size="sm"
+          onPress={() => onQuickEdit('hours')}
+        />
+        <Button
+          title="View earnings"
+          variant="secondary"
+          size="sm"
+          onPress={() => router.push('/provider-earnings' as never)}
+        />
+        <Button title="Full provider setup" variant="ghost" size="sm" onPress={onEditSetup} />
+      </Card>
+
+      <Row style={styles.ordersHeader}>
+        <SectionTitle>Recent jobs</SectionTitle>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={showAll ? 'Show fewer jobs' : 'Show all jobs'}
+          accessibilityState={{ expanded: showAll }}
+          onPress={() => setShowAll((value) => !value)}
+          hitSlop={12}
+        >
+          <Text style={styles.link}>{showAll ? 'Show less' : 'See all'}</Text>
+        </Pressable>
+      </Row>
+
+      {orders.length === 0 ? (
+        <EmptyView
+          title="No jobs yet"
+          message="New print requests will appear here as customers place orders."
+        />
+      ) : (
+        (showAll ? orders : orders.slice(0, 3)).map((order) => (
+          <OrderCard
+            key={order.id}
+            order={order}
+            onOpen={onOpenOrder}
+            onUpdateStatus={onUpdateStatus}
+          />
+        ))
+      )}
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------- jobs */
+
+function OrdersSection({
+  orders,
+  palette,
+  onOpenOrder,
+  onUpdateStatus,
+}: {
+  orders: MarketplaceOrder[];
+  palette: SectionPalette;
+  onOpenOrder: (order: MarketplaceOrder) => void;
+  onUpdateStatus: (order: MarketplaceOrder, status: MarketplaceOrder['status']) => void;
+}) {
+  const [filter, setFilter] = useState<OrderFilter>('all');
+
+  const filtered = useMemo(() => {
+    switch (filter) {
+      case 'pending':
+        return orders.filter((order) => order.status === 'PENDING_ACCEPTANCE');
+      case 'active':
+        return orders.filter((order) =>
+          ['CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(order.status),
+        );
+      case 'done':
+        return orders.filter((order) =>
+          ['PICKED_UP', 'COMPLETED', 'DECLINED', 'CANCELLED'].includes(order.status),
+        );
+      default:
+        return orders;
+    }
+  }, [filter, orders]);
+
+  return (
+    <View style={styles.sectionGap}>
+      <View style={styles.chipRow}>
+        {FILTERS.map((option) => (
+          <Chip
+            key={option.key}
+            label={option.label}
+            active={filter === option.key}
+            onPress={() => setFilter(option.key)}
+          />
+        ))}
+      </View>
+
+      {filtered.length === 0 ? (
+        <Card style={{ backgroundColor: palette.surface }}>
+          <CardTitle>Nothing here yet</CardTitle>
+          <Caption>
+            {filter === 'all'
+              ? 'New print requests will appear here.'
+              : 'No jobs match this filter.'}
+          </Caption>
+        </Card>
+      ) : (
+        filtered.map((order) => (
+          <OrderCard
+            key={order.id}
+            order={order}
+            onOpen={onOpenOrder}
+            onUpdateStatus={onUpdateStatus}
+          />
+        ))
+      )}
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ order */
+
+function OrderCard({
+  order,
+  onOpen,
+  onUpdateStatus,
+}: {
+  order: MarketplaceOrder;
+  onOpen: (order: MarketplaceOrder) => void;
+  onUpdateStatus: (order: MarketplaceOrder, status: MarketplaceOrder['status']) => void;
+}) {
+  const status = STATUS_LABELS[order.status] ?? order.status;
+  const progress = order.progress ?? progressForStatus(order.status);
+  const pending = order.status === 'PENDING_ACCEPTANCE';
+
+  return (
+    <Card
+      onPress={() => onOpen(order)}
+      accessibilityLabel={`Order ${order.order_number}, ${status}, ${formatMoney(order.price_snapshot)}`}
+      style={styles.orderCard}
+    >
+      <Row style={styles.orderTop}>
+        <MonoText style={styles.orderNumber}>
+          #{order.order_number} · {status} · {progress}%
+        </MonoText>
+        <MonoText style={styles.orderPrice}>{formatMoney(order.price_snapshot)}</MonoText>
+      </Row>
+      <Text style={styles.orderTitle} numberOfLines={2}>
+        {order.printers?.name ?? 'Print job'}
+      </Text>
+      <Caption>
+        {order.material} · {QUALITY_LABELS[order.quality]} · Qty {order.quantity}
+      </Caption>
+      <Caption>Placed {formatDate(order.created_at)}</Caption>
+      <Badge label={pending ? 'AWAITING' : status} tone="info" />
+
+      <Row style={styles.orderActions}>
+        {pending ? (
+          <>
+            <Button
+              title="Decline"
+              variant="secondary"
+              size="sm"
+              onPress={() =>
+                Alert.alert(
+                  'Decline this order?',
+                  `Order #${order.order_number} will be closed and the customer will be told it was declined.`,
+                  [
+                    { text: 'Keep order', style: 'cancel' },
+                    {
+                      text: 'Decline',
+                      style: 'destructive',
+                      onPress: () => onUpdateStatus(order, 'DECLINED'),
+                    },
+                  ],
+                )
+              }
+              style={styles.halfButton}
+            />
+            <Button
+              title="Accept"
+              accessibilityLabel="Accept order"
+              size="sm"
+              onPress={() => onUpdateStatus(order, 'CONFIRMED')}
+              style={styles.halfButton}
+            />
+          </>
+        ) : order.status === 'CONFIRMED' ? (
+          <Button
+            title="Add to queue"
+            size="sm"
+            onPress={() => onUpdateStatus(order, 'IN_QUEUE')}
+            style={styles.fullButton}
+          />
+        ) : order.status === 'IN_QUEUE' ? (
+          <Button
+            title="Start printing"
+            size="sm"
+            onPress={() => onUpdateStatus(order, 'PRINTING')}
+            style={styles.fullButton}
+          />
+        ) : order.status === 'PRINTING' ? (
+          <Button
+            title="Mark Ready for Pickup"
+            accessibilityLabel="Mark ready for pickup"
+            size="sm"
+            onPress={() => onUpdateStatus(order, 'READY_FOR_PICKUP')}
+            style={styles.fullButton}
+          />
+        ) : order.status === 'PICKED_UP' ? (
+          <Button
+            title="Complete order"
+            size="sm"
+            onPress={() => onUpdateStatus(order, 'COMPLETED')}
+            style={styles.fullButton}
+          />
+        ) : (
+          <Text style={styles.orderStatus}>{status}</Text>
+        )}
+      </Row>
+    </Card>
+  );
+}
+
+/* ---------------------------------------------------------------- settings */
+
+function SettingsSection({
+  provider,
+  palette,
+  onEditSetup,
+  onQuickEdit,
+  onAvailabilityChange,
+}: {
+  provider: ProviderProfile;
+  palette: SectionPalette;
+  onEditSetup: () => void;
+  onQuickEdit: (section: ProviderShopSection) => void;
+  onAvailabilityChange: (isOpen: boolean) => void;
+}) {
+  const activePrinters = provider.printers.filter((printer) => printer.isActive).length;
+  const router = useRouter();
+
+  return (
+    <View style={styles.sectionGap}>
+      <Card style={{ backgroundColor: palette.surface }}>
+        <CardTitle>Quick edits</CardTitle>
+        <Caption>Change the things you use most without running the full setup again.</Caption>
+        <SettingRow
+          icon={icons.settings}
+          title="Shop details & phone"
+          detail={`${provider.displayName} · ${provider.contactPhone || 'No phone'}`}
+          accent={palette.accent}
+          onPress={() => onQuickEdit('profile')}
+        />
+        <SettingRow
+          icon={icons.locate}
+          title="Pickup location"
+          detail={provider.pickupArea || 'Not set'}
+          accent={palette.accent}
+          onPress={() => onQuickEdit('location')}
+        />
+        <SettingRow
+          icon={icons.clock}
+          title="Open days & hours"
+          detail={hoursSummary(provider.hours)}
+          accent={palette.accent}
+          onPress={() => onQuickEdit('hours')}
+        />
+        <SettingRow
+          icon={icons.printer}
+          title="Printers"
+          detail={`${activePrinters} active · ${provider.printers.length} total`}
+          accent={palette.accent}
+          onPress={() => onQuickEdit('printers')}
+        />
+        <SettingRow
+          icon={icons.profile}
+          title="Provider profile"
+          detail="Public shop identity and details"
+          accent={palette.accent}
+          onPress={() => router.push('/provider-profile' as never)}
+        />
+      </Card>
+
+      <Card style={{ backgroundColor: palette.surface }}>
+        <Row style={styles.toggleRow}>
+          <View style={styles.flex}>
+            <CardTitle>Accepting new orders</CardTitle>
+            <Caption>Turn this off to pause incoming jobs.</Caption>
+          </View>
+          <Toggle
+            value={provider.availability.isOpen}
+            onValueChange={onAvailabilityChange}
+            accessibilityLabel="Accepting new orders"
+          />
+        </Row>
+      </Card>
+
+      <Card style={{ backgroundColor: palette.surface }}>
+        <CardTitle>Capacity</CardTitle>
+        <Caption>Turnaround: {provider.turnaroundDays} days</Caption>
+        <Caption>Max active orders: {provider.maxActiveOrders}</Caption>
+        <Caption>Queue slots: {provider.availability.maxQueueSize}</Caption>
+        <Button
+          title="Edit capacity"
+          variant="secondary"
+          size="sm"
+          onPress={() => onQuickEdit('profile')}
+        />
+      </Card>
+
+      <View>
+        <SectionTitle>Printers</SectionTitle>
+        {provider.printers.length === 0 ? (
+          <Caption>No printers have been added yet.</Caption>
+        ) : (
+          provider.printers.map((printer) => (
+            <Card key={printer.id} style={{ backgroundColor: palette.surface }}>
+              <Row style={styles.orderTop}>
+                <CardTitle>{printer.name}</CardTitle>
+                <Badge
+                  label={printer.isActive ? 'Active' : 'Paused'}
+                  tone={printer.isActive ? 'success' : 'neutral'}
+                />
+              </Row>
+              <Caption>{printer.modelName}</Caption>
+              <Caption>
+                {printer.buildVolume.x} × {printer.buildVolume.y} × {printer.buildVolume.z} mm ·{' '}
+                {printer.materials.join(', ')}
+              </Caption>
+            </Card>
+          ))
+        )}
+        <Button
+          title="Add or edit printers"
+          variant="secondary"
+          size="sm"
+          onPress={() => onQuickEdit('printers')}
+        />
+      </View>
+
+      <Card style={{ backgroundColor: palette.surface }}>
+        <CardTitle>Full provider setup</CardTitle>
+        <Caption>
+          Use the wizard for material rates, agreements, and a complete review of your shop.
+        </Caption>
+        <Button title="Open full setup" variant="ghost" size="sm" onPress={onEditSetup} />
+      </Card>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { backgroundColor: colors.bg },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
+  flex: { flex: 1 },
+  pressed: { opacity: 0.85 },
+  sectionGap: { gap: 14 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+
+  header: {
+    height: layout.headerHeight,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerSpacer: { width: touchTarget },
+  headerLogo: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  modeButton: {
+    width: touchTarget,
+    height: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  pageTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
+  intro: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
+  emptyState: { flex: 1, justifyContent: 'center', gap: 14, paddingHorizontal: 8 },
+
+  availability: { gap: 12 },
+  statsRow: { flexDirection: 'row', gap: 10 },
+  statCard: { gap: 4 },
+  statValue: {
+    fontFamily: fonts.monoBold,
+    fontSize: 19,
+    lineHeight: 23,
+    color: colors.text,
+    ...tabularFigures,
+  },
+
+  ordersHeader: { justifyContent: 'space-between', gap: 8 },
+  link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.link },
+  toggleRow: { justifyContent: 'space-between', gap: 12 },
+
+  orderCard: { gap: 8 },
+  orderTop: { justifyContent: 'space-between' },
+  orderNumber: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.muted,
+    ...tabularFigures,
+  },
+  orderPrice: {
+    fontFamily: fonts.monoBold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.accent,
+    ...tabularFigures,
+  },
+  orderTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  orderStatus: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.link },
+  orderActions: { marginTop: 2 },
+  halfButton: { flex: 1 },
+  fullButton: { alignSelf: 'stretch' },
+});

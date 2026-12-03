@@ -1,14 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppHeader, Button, Radio, Screen } from '../components/ui';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
+import { AppHeader, Button, EstimateRow, Radio, Screen, SpecLabel, tabularFigures } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { api, estimatePrice } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { fonts } from '../lib/fonts';
-import { colors, radius, shadow } from '../lib/theme';
+import { colors, radius, sectionPalettes, touchTarget } from '../lib/theme';
 import type { Material, Quality } from '../lib/types';
 
+const palette = sectionPalettes.checkout;
 const SERVICE_FEE = 2;
 const QUALITY_LABELS: Record<Quality, string> = { DRAFT: 'Draft · 0.2 mm', STANDARD: 'Standard · 0.15 mm', HIGH: 'High · 0.1 mm' };
 
@@ -88,14 +90,26 @@ export default function CheckoutScreen() {
 
   return (
     <Screen>
-      <AppHeader back />
+      <AppHeader back section="checkout" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Checkout</Text>
+        <View style={styles.intro}>
+          <SpecLabel>STEP 04 · REVIEW</SpecLabel>
+          <Text style={styles.title}>Review request</Text>
+          <Text style={styles.subtitle}>
+            {params.fileName || 'Lamp Shade v4.stl'} · {formatMoney(printCost)} estimate
+          </Text>
+        </View>
 
         <View style={styles.card}>
           <View style={styles.fileRow}>
-            <Icon name={icons.box} size={26} color={colors.text} />
-            <Text style={styles.fileName} numberOfLines={1}>{params.fileName || printerName}</Text>
+            <Icon name={icons.box} size={26} color={palette.accent} />
+            <Text
+              style={styles.fileName}
+              numberOfLines={2}
+              accessibilityLabel={params.fileName || printerName}
+            >
+              {params.fileName || printerName}
+            </Text>
           </View>
           <Row label="Material" value={material} />
           <Row label="Color" value={params.color ?? 'White'} />
@@ -104,9 +118,9 @@ export default function CheckoutScreen() {
         </View>
 
         <View style={styles.priceCard}>
-          <Row label="Print cost" value={formatMoney(printCost)} />
-          <Row label="Service fee" value={formatMoney(SERVICE_FEE)} />
-          <Row label="Total" value={formatMoney(total)} emphasis />
+          <EstimateRow label="Print cost" value={formatMoney(printCost)} />
+          <EstimateRow label="Service fee" value={formatMoney(SERVICE_FEE)} />
+          <EstimateRow label="Total estimate" value={formatMoney(total)} emphasis />
         </View>
 
         <Text style={styles.section}>Payment</Text>
@@ -114,12 +128,13 @@ export default function CheckoutScreen() {
         <View style={styles.card}>
           <Pressable
             accessibilityRole="radio"
+            accessibilityLabel="Campus card ending in 4021"
             accessibilityState={{ selected: payment === 'PROMPTPAY' }}
             onPress={() => setPayment('PROMPTPAY')}
             style={styles.paymentRow}
           >
             <View style={styles.paymentLeft}>
-              <Radio selected={payment === 'PROMPTPAY'} onPress={() => setPayment('PROMPTPAY')} />
+              <Radio selected={payment === 'PROMPTPAY'} />
               <Text style={styles.paymentTitle}>Campus card</Text>
             </View>
             <Text style={styles.paymentHint}>•••• 4021</Text>
@@ -127,6 +142,7 @@ export default function CheckoutScreen() {
           <View style={styles.divider} />
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Add payment method"
             onPress={() => Alert.alert('Add payment method', 'Card management is handled by your campus account.')}
             style={styles.paymentRow}
           >
@@ -137,9 +153,9 @@ export default function CheckoutScreen() {
           </Pressable>
         </View>
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
-        <Button title="Place order" loading={busy} onPress={() => void place()} />
+        <Button title="Place Print Request" loading={busy} onPress={() => void place()} />
         <Text style={styles.terms}>By placing your order you agree to Forge’s Terms of Service.</Text>
         <View style={{ height: 24 }} />
       </ScrollView>
@@ -157,42 +173,44 @@ function Row({ label, value, emphasis = false }: { label: string; value: string;
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24, gap: 16 },
-  title: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
-  section: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 14 },
+  intro: { gap: 6 },
+  title: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
+  subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },
+  section: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: palette.ink },
 
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     borderRadius: radius.md,
     padding: 14,
     gap: 10,
   },
   fileRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  fileName: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
+  fileName: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
 
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted },
-  rowValue: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.text },
-  rowLabelStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  rowValueStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  rowLabel: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  rowValue: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 18, color: colors.text, ...tabularFigures },
+  rowLabelStrong: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  rowValueStrong: { fontFamily: fonts.monoBold, fontSize: 18, lineHeight: 23, color: palette.accent, ...tabularFigures },
 
   priceCard: {
     backgroundColor: colors.accentSoft,
+    borderWidth: 0,
     borderRadius: radius.md,
-    padding: 14,
-    gap: 10,
-    ...shadow.card,
+    padding: 18,
+    gap: 14,
   },
 
-  paymentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 20 },
+  paymentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: touchTarget },
   paymentLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  paymentTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  paymentLink: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15.7, color: colors.link },
-  paymentHint: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted },
+  paymentTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.text },
+  paymentLink: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: palette.accent },
+  paymentHint: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted, ...tabularFigures },
   divider: { height: 1, backgroundColor: colors.surfaceSubtle },
 
-  error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.danger },
-  terms: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 13.3, color: colors.muted, textAlign: 'center' },
+  error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.danger },
+  terms: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, textAlign: 'center' },
 });

@@ -12,7 +12,6 @@ export const icons = {
   upload: 'cloud-upload-outline',
   cube: 'cube-outline',
   box: 'cube-outline',
-  university: 'school-outline',
   home: 'home-outline',
   orders: 'cube-outline',
   profile: 'person-outline',
@@ -27,16 +26,39 @@ export const icons = {
   help: 'help-circle-outline',
   logout: 'log-out-outline',
   printer: 'print-outline',
+  star: 'star',
+  starOutline: 'star-outline',
+  settings: 'settings-outline',
+  moon: 'moon-outline',
+  swap: 'swap-horizontal-outline',
+  briefcase: 'briefcase-outline',
   shield: 'shield-outline',
   tag: 'pricetag-outline',
   check: 'checkmark',
   plus: 'add',
   minus: 'remove',
   pin: 'location-outline',
+  locate: 'locate-outline',
+  clock: 'time-outline',
   phone: 'call-outline',
+  chat: 'chatbubble-outline',
   card: 'card-outline',
+  device: 'phone-portrait-outline',
   google: 'logo-google',
 } as const satisfies Record<string, IconName>;
+
+/** Filled counterparts used only for the active state of an icon label pair. */
+export const activeIcons = {
+  [icons.home]: 'home',
+  [icons.orders]: 'cube',
+  [icons.profile]: 'person',
+  [icons.briefcase]: 'briefcase',
+  [icons.settings]: 'settings',
+} as const satisfies Partial<Record<IconName, IconName>>;
+
+export function statefulIcon(name: IconName, active: boolean): IconName {
+  return active ? activeIcons[name as keyof typeof activeIcons] ?? name : name;
+}
 
 export function Icon({
   name,

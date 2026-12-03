@@ -16,6 +16,8 @@
 // Enumerations (mirror the database enums and the API's zod schemas)
 // ---------------------------------------------------------------------------
 
+export type ModelFormat = 'stl' | 'obj' | '3mf';
+
 export type Material = 'PLA' | 'ABS' | 'PETG' | 'TPU';
 
 export type Quality = 'DRAFT' | 'STANDARD' | 'HIGH';
@@ -31,6 +33,8 @@ export type OrderStatus =
   | 'IN_QUEUE'
   | 'PRINTING'
   | 'READY_FOR_PICKUP'
+  | 'PICKED_UP'
+  | 'COMPLETED'
   | 'PENDING_ACCEPTANCE'
   | 'DECLINED'
   | 'CANCELLED';
@@ -47,6 +51,22 @@ export type DayOfWeek =
 // ---------------------------------------------------------------------------
 // Shared value objects
 // ---------------------------------------------------------------------------
+
+export interface BoundingBox { x: number; y: number; z: number } // millimetres
+
+export interface ModelMetadata {
+  id: string;
+  fileName: string;
+  format: ModelFormat;
+  sizeBytes: number;
+  storagePath: string;
+  triangleCount: number;
+  boundingBox: BoundingBox;   // mm
+  volumeCm3: number;
+  units: 'mm';                // STL has no units; assumed mm
+  isWatertight: boolean;
+  createdAt: string;          // ISO date
+}
 
 export interface PickupHourRange {
   open: string;
@@ -104,11 +124,40 @@ export interface OrderStatusEvent {
   created_at: string;
 }
 
+/** Limited contact details shared only with the other party to an order. */
+export interface OrderCustomerContact {
+  id: string;
+  fullName: string | null;
+  phone: string | null;
+}
+
+export interface OrderProviderContact {
+  id: string;
+  type: ProviderType;
+  displayName: string;
+  pickupArea: string;
+  pickupAddress: string | null;
+  phone: string | null;
+}
+
+export type OrderMessageRole = 'CUSTOMER' | 'PROVIDER';
+
+/** A message in the per-order thread between the customer and the provider. */
+export interface OrderMessage {
+  id: string;
+  orderId: string;
+  senderId: string;
+  senderRole: OrderMessageRole;
+  body: string;
+  createdAt: string;
+}
+
 export interface Order {
   id: string;
   order_number: string;
   user_id: string | null;
-  model_id: string;
+  model_id?: string;
+  modelId: string;
   printer_id: string;
   material: Material;
   quality: Quality;
@@ -123,6 +172,8 @@ export interface Order {
   created_at: string;
   updated_at: string;
   printers?: Printer;
+  customer?: OrderCustomerContact;
+  provider?: OrderProviderContact;
   order_status_events?: OrderStatusEvent[];
 }
 

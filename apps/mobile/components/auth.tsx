@@ -1,14 +1,6 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
 import { AppHeader, HeroTitle, Panel, Screen, Subtitle } from './ui';
 import { Icon, icons, type IconName } from './icons';
 import { fonts } from '../lib/fonts';
@@ -124,16 +116,16 @@ export function AuthFooterLink({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 28, gap: 24, flexGrow: 1 },
-  intro: { gap: 8 },
-  terms: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.muted, textAlign: 'center' },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 14, flexGrow: 1 },
+  intro: { gap: 6 },
+  terms: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, textAlign: 'center' },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  prompt: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 19.4, color: colors.muted },
-  action: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.link },
+  prompt: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  action: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.link },
 
-  social: { gap: 10 },
+  social: { gap: 8 },
   socialButton: {
-    height: 52,
+    height: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -144,7 +136,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  socialLabel: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
+  socialLabel: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
   socialMuted: { opacity: 0.5 },
   pressed: { opacity: 0.85 },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 },

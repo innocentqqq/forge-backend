@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppHeader, Button, Screen } from '../components/ui';
+import { Linking, ScrollView, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
+import {
+  AppHeader,
+  Button,
+  Card,
+  CardTitle,
+  Caption,
+  Screen,
+  SectionHero,
+} from '../components/ui';
 import { Icon, icons } from '../components/icons';
-import { fonts } from '../lib/fonts';
-import { colors, radius } from '../lib/theme';
+import { colors, layout } from '../lib/theme';
+import { useReducedMotion } from '../lib/use-reduced-motion';
 
 const FAQS = [
   {
@@ -29,73 +38,58 @@ const FAQS = [
 ];
 
 export default function HelpScreen() {
+  const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState<number | null>(null);
 
   return (
     <Screen>
       <AppHeader back />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Help &amp; FAQ</Text>
+        <SectionHero
+          section="profile"
+          title="Help & FAQ"
+          subtitle="Uploads, materials, printing time, and pickup."
+        />
 
         {FAQS.map((item, index) => {
           const expanded = open === index;
           return (
-            <Pressable
+            <Card
               key={item.question}
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
               onPress={() => setOpen(expanded ? null : index)}
-              style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+              accessibilityLabel={item.question}
+              accessibilityState={{ expanded }}
             >
               <View style={styles.questionRow}>
-                <Text style={styles.question}>{item.question}</Text>
-                <View style={{ transform: [{ rotate: expanded ? '90deg' : '0deg' }] }}>
+                <View style={styles.questionCopy}>
+                  <CardTitle>{item.question}</CardTitle>
+                </View>
+                <View
+                  style={reduceMotion ? undefined : { transform: [{ rotate: expanded ? '90deg' : '0deg' }] }}
+                >
                   <Icon name={icons.chevronRight} size={16} color={colors.muted} />
                 </View>
               </View>
-              {expanded ? <Text style={styles.answer}>{item.answer}</Text> : null}
-            </Pressable>
+              {expanded ? <Caption>{item.answer}</Caption> : null}
+            </Card>
           );
         })}
 
-        <View style={styles.support}>
-          <Text style={styles.supportTitle}>Still need help?</Text>
-          <Text style={styles.supportCopy}>Our support team usually replies within a day.</Text>
+        <Card>
+          <CardTitle>Still need help?</CardTitle>
+          <Caption>Our support team usually replies within a day.</Caption>
           <Button
             title="Contact support"
             onPress={() => void Linking.openURL('mailto:support@forge.app?subject=Forge%20support')}
           />
-        </View>
+        </Card>
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32, gap: 16 },
-  pressed: { opacity: 0.85 },
-  title: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
-
-  item: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
-    gap: 10,
-  },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
   questionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  question: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  answer: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-
-  support: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
-    gap: 10,
-  },
-  supportTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  supportCopy: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted },
+  questionCopy: { flex: 1 },
 });

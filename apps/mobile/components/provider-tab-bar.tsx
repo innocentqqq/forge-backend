@@ -1,0 +1,83 @@
+import { type BottomTabBarProps } from 'expo-router/js-tabs';
+import React from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, icons, statefulIcon, type IconName } from './icons';
+import { fonts } from '../lib/fonts';
+import { colors, radius, sectionPalettes, type AppSection } from '../lib/theme';
+
+type ProviderTab = { label: string; icon: IconName; section: AppSection };
+
+const PROVIDER_TABS: Record<string, ProviderTab> = {
+  index: { label: 'Dashboard', icon: icons.home, section: 'dashboard' },
+  orders: { label: 'Jobs', icon: icons.briefcase, section: 'jobs' },
+  settings: { label: 'Shop', icon: icons.settings, section: 'shop' },
+};
+
+export function ProviderTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const focusedRoute = state.routes[state.index];
+  const routes = state.routes.filter((route) => route.name in PROVIDER_TABS);
+
+  return (
+    <View style={[styles.bar, { bottom: Math.max(14, insets.bottom + 8) }]}>
+      <View style={styles.tabs}>
+        {routes.map((route) => {
+          const tab = PROVIDER_TABS[route.name];
+          if (!tab) return null;
+          const focused = focusedRoute?.key === route.key;
+          const palette = sectionPalettes[tab.section];
+
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={tab.label}
+              onPress={() => {
+                const event = emitter.emit({
+                  type: 'tabPress',
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+                if (!focused && !event.defaultPrevented) {
+                  navigateToTab(route.key);
+                }
+              }}
+              style={styles.item}
+            >
+              <Icon
+                name={statefulIcon(tab.icon, focused)}
+                size={22}
+                color={focused ? palette.accent : colors.muted}
+              />
+              <Text style={[styles.label, focused && styles.labelActive]}>
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 6,
+    minHeight: 56,
+    justifyContent: 'center',
+  },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  label: { fontFamily: fonts.regular, fontSize: 10, lineHeight: 13, color: colors.muted },
+  labelActive: { fontFamily: fonts.semibold, color: colors.accent },
+});

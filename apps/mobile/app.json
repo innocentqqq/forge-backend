@@ -7,7 +7,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#FFFFFF",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.kamiiqs.forge"
@@ -15,7 +16,7 @@
     "android": {
       "package": "com.kamiiqs.forge",
       "adaptiveIcon": {
-        "backgroundColor": "#FFEDD5",
+        "backgroundColor": "#151719",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -29,6 +30,7 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
+      "expo-system-ui",
       "expo-font",
       [
         "expo-splash-screen",
@@ -36,10 +38,16 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FAFAF9"
+          "backgroundColor": "#151719"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Forge uses your location to set your printing service pickup point."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
