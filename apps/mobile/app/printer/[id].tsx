@@ -5,8 +5,11 @@ import { StyleSheet } from '../../lib/themed-style-sheet';
 import {
   AppHeader,
   Card,
+  CardTitle,
+  Caption,
   ErrorView,
   LoadingView,
+  MonoText,
   Screen,
   SpecLabel,
   StatusPill,
@@ -16,7 +19,7 @@ import { ModelUploadPanel } from '../../components/model-upload-panel';
 import { api } from '../../lib/api';
 import { formatDistanceAway, formatDistanceKm } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
-import { colors, radius } from '../../lib/theme';
+import { colors, layout } from '../../lib/theme';
 import type { Printer } from '../../lib/types';
 
 function firstParam(value: string | string[] | undefined): string {
@@ -83,30 +86,34 @@ export default function PrinterDetailScreen() {
             <Text style={styles.pageTitle} numberOfLines={2}>{printer.name}</Text>
             <StatusPill label="AVAILABLE" tone="done" />
           </View>
-          <Text style={styles.subtitle}>
+          <MonoText style={styles.subtitle}>
             {printer.model_name ?? 'FDM printer'} · FDM ·{' '}
             {formatDistanceAway(printer.distance_km)}
-          </Text>
-          <Text style={styles.location}>{printer.location_details ?? 'Pickup details unavailable'}</Text>
+          </MonoText>
+          <Caption>{printer.location_details ?? 'Pickup details unavailable'}</Caption>
         </View>
 
-        <View style={styles.summary}>
+        <Card variant="soft" style={styles.summary}>
           <Stat label="Distance" value={formatDistanceKm(printer.distance_km)} />
           <Stat label="ETA" value={`${Number(printer.est_completion_hours_per_unit).toFixed(1)} h`} />
           <Stat label="Printers" value={String(printer.printer_count)} />
-        </View>
+        </Card>
 
         {printer.contact_info?.phone || printer.contact_info?.email ? (
           <Card>
-            <Text style={styles.cardTitle}>Contact</Text>
-            {printer.contact_info?.phone ? <Text style={styles.contactLine}>{printer.contact_info.phone}</Text> : null}
-            {printer.contact_info?.email ? <Text style={styles.contactLine}>{printer.contact_info.email}</Text> : null}
+            <CardTitle>Contact</CardTitle>
+            {printer.contact_info?.phone ? (
+              <MonoText>{printer.contact_info.phone}</MonoText>
+            ) : null}
+            {printer.contact_info?.email ? (
+              <MonoText>{printer.contact_info.email}</MonoText>
+            ) : null}
           </Card>
         ) : null}
 
         <Card style={styles.uploadCard}>
           <SpecLabel>REQUEST A PRINT</SpecLabel>
-          <Text style={styles.uploadHint}>Choose a model to continue with this provider.</Text>
+          <Caption>Choose a model to continue with this provider.</Caption>
           <ModelUploadPanel
             stepLabel="CHOOSE MODEL"
             onUploaded={(model) =>
@@ -155,33 +162,27 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Caption>{label}</Caption>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32, gap: 16 },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
   intro: { gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  pageTitle: { flex: 1, fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
-  subtitle: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: colors.muted },
-  location: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  pageTitle: { flex: 1, fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
+  subtitle: { fontSize: 11, lineHeight: 16 },
 
-  summary: {
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.md,
-    padding: 14,
-    flexDirection: 'row',
-    gap: 12,
-  },
+  summary: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, gap: 2 },
-  statValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: colors.text, ...tabularFigures },
-  statLabel: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
-
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: colors.text },
-  contactLine: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
+  statValue: {
+    fontFamily: fonts.monoBold,
+    fontSize: 18,
+    lineHeight: 23,
+    color: colors.text,
+    ...tabularFigures,
+  },
 
   uploadCard: { gap: 12 },
-  uploadHint: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
 });

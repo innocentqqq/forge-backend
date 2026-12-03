@@ -1,19 +1,23 @@
 import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import { icons } from '../components/icons';
 import {
   AppHeader,
+  Badge,
   Banner,
   Button,
-  ScreenScroll,
+  Card,
+  Caption,
+  MonoText,
+  Screen,
+  SectionHero,
   SectionTitle,
   SettingRow,
   TextField,
 } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { fonts } from '../lib/fonts';
-import { colors, radius } from '../lib/theme';
+import { layout } from '../lib/theme';
 
 const PASSWORD_PATTERN = /^(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
@@ -116,102 +120,94 @@ export default function SecurityScreen() {
   };
 
   return (
-    <ScreenScroll contentStyle={styles.content}>
+    <Screen>
       <AppHeader back />
-      <Text style={styles.title}>Security</Text>
-      <Text style={styles.subtitle}>
-        Manage your password, email verification, and active sign-in.
-      </Text>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <SectionHero
+          section="profile"
+          title="Security"
+          subtitle="Manage your password, email verification, and active sign-in."
+        />
 
-      {error ? <Banner message={error} /> : null}
-      {notice ? <Banner tone="success" message={notice} /> : null}
+        {error ? <Banner message={error} /> : null}
+        {notice ? <Banner tone="success" message={notice} /> : null}
 
-      <SectionTitle>Change password</SectionTitle>
-      <View style={styles.card}>
-        <TextField
-          label="New password"
-          icon={icons.lock}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          placeholder="At least 8 characters"
-        />
-        <TextField
-          label="Confirm new password"
-          icon={icons.lock}
-          value={confirm}
-          onChangeText={setConfirm}
-          secureTextEntry
-          autoCapitalize="none"
-          placeholder="Re-enter your password"
-        />
-        <Text style={styles.hint}>Use 8+ characters with a number and a symbol.</Text>
-        <Button
-          title="Update password"
-          onPress={() => void changePassword()}
-          loading={saving}
-          disabled={!password || !confirm}
-        />
-      </View>
-
-      <SectionTitle>Account recovery</SectionTitle>
-      <View style={styles.card}>
-        <Text style={styles.rowLabel}>Account email</Text>
-        <Text style={styles.rowValue}>{email || 'No email on this account'}</Text>
-        <Text style={styles.status}>{verified ? 'Email verified' : 'Email not verified yet'}</Text>
-        <Button
-          title="Email me a reset link"
-          variant="secondary"
-          onPress={() => void sendReset()}
-          loading={sending === 'reset'}
-          disabled={!email}
-        />
-        {!verified ? (
+        <SectionTitle>Change password</SectionTitle>
+        <Card>
+          <TextField
+            label="New password"
+            icon={icons.lock}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            placeholder="At least 8 characters"
+          />
+          <TextField
+            label="Confirm new password"
+            icon={icons.lock}
+            value={confirm}
+            onChangeText={setConfirm}
+            secureTextEntry
+            autoCapitalize="none"
+            placeholder="Re-enter your password"
+          />
+          <Caption>Use 8+ characters with a number and a symbol.</Caption>
           <Button
-            title="Resend verification email"
+            title="Update password"
+            onPress={() => void changePassword()}
+            loading={saving}
+            disabled={!password || !confirm}
+          />
+        </Card>
+
+        <SectionTitle>Account recovery</SectionTitle>
+        <Card>
+          <Caption>Account email</Caption>
+          <MonoText>{email || 'No email on this account'}</MonoText>
+          <Badge
+            label={verified ? 'Email verified' : 'Email not verified yet'}
+            tone={verified ? 'success' : 'danger'}
+          />
+          <Button
+            title="Email me a reset link"
             variant="secondary"
-            onPress={() => void resendVerification()}
-            loading={sending === 'verify'}
+            onPress={() => void sendReset()}
+            loading={sending === 'reset'}
             disabled={!email}
           />
-        ) : null}
-      </View>
+          {!verified ? (
+            <Button
+              title="Resend verification email"
+              variant="secondary"
+              onPress={() => void resendVerification()}
+              loading={sending === 'verify'}
+              disabled={!email}
+            />
+          ) : null}
+        </Card>
 
-      <SectionTitle>Active sign-in</SectionTitle>
-      <View style={styles.card}>
-        <SettingRow
-          icon={icons.shield}
-          title="This device"
-          detail={sessionDate(user?.last_sign_in_at)}
-        />
-        <SettingRow
-          icon={icons.logout}
-          title="Log out"
-          detail="End the session on this device"
-          danger
-          onPress={confirmSignOut}
-        />
-      </View>
-      {signingOut ? <Text style={styles.hint}>Signing out…</Text> : null}
-    </ScreenScroll>
+        <SectionTitle>Active sign-in</SectionTitle>
+        <Card>
+          <SettingRow
+            icon={icons.shield}
+            title="This device"
+            detail={sessionDate(user?.last_sign_in_at)}
+          />
+          <SettingRow
+            icon={icons.logout}
+            title="Log out"
+            detail="End the session on this device"
+            danger
+            onPress={confirmSignOut}
+          />
+        </Card>
+        {signingOut ? <Caption>Signing out…</Caption> : null}
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40, gap: 12 },
-  title: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
-  subtitle: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.muted },
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
-    gap: 10,
-  },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-  rowValue: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
-  status: { fontFamily: fonts.regular, fontSize: 12, color: colors.link },
-  hint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
 });

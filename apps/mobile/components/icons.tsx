@@ -29,6 +29,7 @@ export const icons = {
   star: 'star',
   starOutline: 'star-outline',
   settings: 'settings-outline',
+  moon: 'moon-outline',
   swap: 'swap-horizontal-outline',
   briefcase: 'briefcase-outline',
   shield: 'shield-outline',

@@ -162,15 +162,15 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, gap: 16 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96, gap: 14 },
   pressed: { opacity: 0.85 },
   intro: { gap: 6 },
-  greeting: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted },
-  headline: { fontFamily: fonts.displayBold, fontSize: 28, lineHeight: 34, color: colors.text },
+  greeting: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
+  headline: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
 
   searchBox: {
     minHeight: 48,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -192,14 +192,14 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
   },
-  uploadIcon: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.surfaceSubtle, alignItems: 'center', justifyContent: 'center' },
+  uploadIcon: { width: 42, height: 42, borderRadius: radius.sm, backgroundColor: colors.surfaceSubtle, alignItems: 'center', justifyContent: 'center' },
   uploadCopy: { flex: 1, gap: 3 },
   uploadTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 23, color: colors.text },
   uploadMeta: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.muted },
 
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 23, color: colors.text },
-  seeAll: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.accent },
+  sectionTitle: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: colors.text },
+  seeAll: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.link },
 
   printerCard: {
     minHeight: 74,
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  printerIcon: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.surfaceSubtle, alignItems: 'center', justifyContent: 'center' },
+  printerIcon: { width: 42, height: 42, borderRadius: radius.sm, backgroundColor: colors.surfaceSubtle, alignItems: 'center', justifyContent: 'center' },
   printerDetails: { flex: 1, gap: 4 },
   printerName: { fontFamily: fonts.display, fontSize: 15, lineHeight: 20, color: colors.text },
   printerMeta: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.muted },

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06. Profile &amp; Messages — Forge UI Reference</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <script defer src="../theme-switch.js"></script>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="doc-brand">
+      <img src="../assets/forge-logo.png" alt="Forge logo" />
+      <div>
+        <div class="doc-brand-title">Forge UI Design Reference</div>
+        <div class="doc-brand-sub">06 · Profile, Dark Mode Toggle &amp; Order Messages</div>
+      </div>
+    </div>
+    <nav class="doc-nav" aria-label="Reference pages">
+      <a class="doc-nav-link" href="../index.html">Design System</a>
+      <a class="doc-nav-link" href="onboarding-auth.html">Onboarding &amp; Auth</a>
+      <a class="doc-nav-link" href="discover-nearby.html">Discover &amp; Nearby</a>
+      <a class="doc-nav-link" href="upload-configure.html">Upload &amp; Configure</a>
+      <a class="doc-nav-link" href="compare-checkout.html">Compare &amp; Checkout</a>
+      <a class="doc-nav-link" href="orders-tracking.html">Orders &amp; Tracking</a>
+      <a class="doc-nav-link active" href="profile-settings.html">Profile &amp; Messages</a>
+      <a class="doc-nav-link" href="provider-workspace.html">Provider Workspace</a>
+    </nav>
+    <div class="doc-controls">
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-page-theme="light">Docs: Light</button>
+        <button class="mode-btn" type="button" data-page-theme="dark">Docs: Dark</button>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-compare-mode="split">Split</button>
+        <button class="mode-btn" type="button" data-compare-mode="light">Light</button>
+        <button class="mode-btn" type="button" data-compare-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="doc-sidebar">
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Screens on this page</div>
+        <a class="doc-side-item active" href="#profile"><span>Profile &amp; Dark Mode Switch</span><span class="doc-side-tag">profile.tsx</span></a>
+        <a class="doc-side-item" href="#messages"><span>Order Messages &amp; Contact</span><span class="doc-side-tag">messages</span></a>
+      </div>
+    </aside>
+
+    <main class="doc-main">
+      <!-- Profile -->
+      <section class="doc-section" id="profile">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/(tabs)/profile.tsx</div>
+            <h1 class="doc-h1">Profile &amp; Appearance Setting</h1>
+            <p class="doc-lead">Contains the live <code>Dark mode</code> <code>SettingSwitchRow</code> ("White background, black text" ↔ "Black background, white text"), <code>ForgeAvatar</code>, Account/Settings/Help rows, and Print provider card.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div class="f-section-hero">
+                    <div>
+                      <div class="f-section-hero-title">Your profile</div>
+                      <div class="f-section-hero-sub">Details, preferences, and maker tools.</div>
+                    </div>
+                    <span class="f-chip">Edit profile</span>
+                  </div>
+
+                  <div class="f-row" style="gap:14px;padding:4px 0;">
+                    <div class="f-avatar">FM</div>
+                    <div>
+                      <div class="f-card-title">Forge Maker</div>
+                      <div class="f-caption">maker@forge.app</div>
+                      <div class="f-mono f-caption">4 requests · 8 models · 3 printers</div>
+                    </div>
+                  </div>
+
+                  <span class="f-section-title">Settings</span>
+                  <div class="f-card">
+                    <div class="f-setting-row">
+                      <div class="f-icon-well">◐</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title">Dark mode</span>
+                        <span class="f-setting-detail">White background, black text</span>
+                      </div>
+                      <div class="f-toggle off"><div class="f-toggle-knob"></div></div>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-setting-row">
+                      <div class="f-icon-well">🔔</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title">Notifications &amp; preferences</span>
+                        <span class="f-setting-detail">Print updates, nearby makers and units</span>
+                      </div>
+                      <span class="f-caption">›</span>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-setting-row">
+                      <div class="f-icon-well">🛡</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title">Security</span>
+                        <span class="f-setting-detail">Password and account protection</span>
+                      </div>
+                      <span class="f-caption">›</span>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-setting-row">
+                      <div class="f-icon-well danger">↪</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title danger">Log out</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-card-title">Print provider</div>
+                    <div class="f-caption">Manage your shop, printers, and incoming print jobs.</div>
+                    <div class="f-btn primary sm" style="width:100%;">Open provider dashboard</div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item active"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div class="f-section-hero">
+                    <div>
+                      <div class="f-section-hero-title">Your profile</div>
+                      <div class="f-section-hero-sub">Details, preferences, and maker tools.</div>
+                    </div>
+                    <span class="f-chip">Edit profile</span>
+                  </div>
+
+                  <div class="f-row" style="gap:14px;padding:4px 0;">
+                    <div class="f-avatar">FM</div>
+                    <div>
+                      <div class="f-card-title">Forge Maker</div>
+                      <div class="f-caption">maker@forge.app</div>
+                      <div class="f-mono f-caption">4 requests · 8 models · 3 printers</div>
+                    </div>
+                  </div>
+
+                  <span class="f-section-title">Settings</span>
+                  <div class="f-card">
+                    <div class="f-setting-row">
+                      <div class="f-icon-well">◐</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title">Dark mode</span>
+                        <span class="f-setting-detail">Black background, white text</span>
+                      </div>
+                      <div class="f-toggle on"><div class="f-toggle-knob"></div></div>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-setting-row">
+                      <div class="f-icon-well">🔔</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title">Notifications &amp; preferences</span>
+                        <span class="f-setting-detail">Print updates, nearby makers and units</span>
+                      </div>
+                      <span class="f-caption">›</span>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-setting-row">
+                      <div class="f-icon-well">🛡</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title">Security</span>
+                        <span class="f-setting-detail">Password and account protection</span>
+                      </div>
+                      <span class="f-caption">›</span>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-setting-row">
+                      <div class="f-icon-well danger">↪</div>
+                      <div class="f-setting-copy">
+                        <span class="f-setting-title danger">Log out</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-card-title">Print provider</div>
+                    <div class="f-caption">Manage your shop, printers, and incoming print jobs.</div>
+                    <div class="f-btn primary sm" style="width:100%;">Open provider dashboard</div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item active"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Order Messages -->
+      <section class="doc-section" id="messages">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/messages/[orderId].tsx</div>
+            <h2 class="doc-h2">Order Messages &amp; Contact Card</h2>
+            <p class="doc-lead">Contact card with pickup area, accent phone link, secondary <code>Call</code> button, and order-scoped chat bubbles.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar" style="justify-content:space-between;">
+                  <div style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="f-section-hero">
+                      <div>
+                        <div class="f-section-hero-title">Messages</div>
+                        <div class="f-section-hero-sub">Order FG-48291</div>
+                      </div>
+                    </div>
+                    <div class="f-card" style="flex-direction:row;align-items:center;">
+                      <div style="flex:1;">
+                        <div class="f-caption">Pathum Wan, Bangkok</div>
+                        <div class="f-card-title">Chula Maker Lab</div>
+                        <div class="f-link">+66 2 218 6300</div>
+                      </div>
+                      <div class="f-btn secondary sm">Call</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:10px;padding-top:6px;">
+                      <div class="f-chat-bubble incoming">
+                        Started printing your Lamp Shade v4 in matte white PLA. Layer adhesion looks clean!
+                        <div class="f-chat-time">14:12</div>
+                      </div>
+                      <div class="f-chat-bubble outgoing">
+                        Awesome, thanks! Let me know when pickup is ready at the front desk.
+                        <div class="f-chat-time">14:15</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="f-row" style="gap:8px;">
+                    <div class="f-input" style="flex:1;"><span class="f-input-placeholder">Write a message…</span></div>
+                    <div class="f-btn primary sm">Send</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar" style="justify-content:space-between;">
+                  <div style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="f-section-hero">
+                      <div>
+                        <div class="f-section-hero-title">Messages</div>
+                        <div class="f-section-hero-sub">Order FG-48291</div>
+                      </div>
+                    </div>
+                    <div class="f-card" style="flex-direction:row;align-items:center;">
+                      <div style="flex:1;">
+                        <div class="f-caption">Pathum Wan, Bangkok</div>
+                        <div class="f-card-title">Chula Maker Lab</div>
+                        <div class="f-link">+66 2 218 6300</div>
+                      </div>
+                      <div class="f-btn secondary sm">Call</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:10px;padding-top:6px;">
+                      <div class="f-chat-bubble incoming">
+                        Started printing your Lamp Shade v4 in matte white PLA. Layer adhesion looks clean!
+                        <div class="f-chat-time">14:12</div>
+                      </div>
+                      <div class="f-chat-bubble outgoing">
+                        Awesome, thanks! Let me know when pickup is ready at the front desk.
+                        <div class="f-chat-time">14:15</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="f-row" style="gap:8px;">
+                    <div class="f-input" style="flex:1;"><span class="f-input-placeholder">Write a message…</span></div>
+                    <div class="f-btn primary sm">Send</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

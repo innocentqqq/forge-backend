@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03. Upload &amp; Configure — Forge UI Reference</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <script defer src="../theme-switch.js"></script>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="doc-brand">
+      <img src="../assets/forge-logo.png" alt="Forge logo" />
+      <div>
+        <div class="doc-brand-title">Forge UI Design Reference</div>
+        <div class="doc-brand-sub">03 · Step 01 Upload &amp; Step 02 Configure</div>
+      </div>
+    </div>
+    <nav class="doc-nav" aria-label="Reference pages">
+      <a class="doc-nav-link" href="../index.html">Design System</a>
+      <a class="doc-nav-link" href="onboarding-auth.html">Onboarding &amp; Auth</a>
+      <a class="doc-nav-link" href="discover-nearby.html">Discover &amp; Nearby</a>
+      <a class="doc-nav-link active" href="upload-configure.html">Upload &amp; Configure</a>
+      <a class="doc-nav-link" href="compare-checkout.html">Compare &amp; Checkout</a>
+      <a class="doc-nav-link" href="orders-tracking.html">Orders &amp; Tracking</a>
+      <a class="doc-nav-link" href="profile-settings.html">Profile &amp; Messages</a>
+      <a class="doc-nav-link" href="provider-workspace.html">Provider Workspace</a>
+    </nav>
+    <div class="doc-controls">
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-page-theme="light">Docs: Light</button>
+        <button class="mode-btn" type="button" data-page-theme="dark">Docs: Dark</button>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-compare-mode="split">Split</button>
+        <button class="mode-btn" type="button" data-compare-mode="light">Light</button>
+        <button class="mode-btn" type="button" data-compare-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="doc-sidebar">
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Screens on this page</div>
+        <a class="doc-side-item active" href="#upload"><span>Step 01 · Upload Model</span><span class="doc-side-tag">upload.tsx</span></a>
+        <a class="doc-side-item" href="#configure"><span>Step 02 · Configure Print</span><span class="doc-side-tag">print-settings.tsx</span></a>
+      </div>
+    </aside>
+
+    <main class="doc-main">
+      <!-- Upload -->
+      <section class="doc-section" id="upload">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/upload.tsx &amp; components/model-upload-panel.tsx</div>
+            <h1 class="doc-h1">Step 01 · Upload a Model</h1>
+            <p class="doc-lead">Dashed dropzone for STL, OBJ, or 3MF up to 50 MB, upload progress card tinted with <code>accentSoft</code>, and primary <code>Choose file</code> CTA.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <span class="f-spec-label">STEP 01 · UPLOAD</span>
+                    <h2 class="f-hero-title" style="font-size:27px;line-height:33px;">Upload a model</h2>
+                    <p class="f-mono" style="font-size:12px;color:var(--forge-muted);margin:4px 0 0;">STL, OBJ or 3MF · up to 50 MB</p>
+                  </div>
+                  <div class="f-dropzone">
+                    <div style="font-size:34px;color:var(--forge-accent);">＋</div>
+                    <div class="f-card-title">Drop your model here</div>
+                    <div class="f-caption">or choose a file</div>
+                  </div>
+                  <div class="f-card soft">
+                    <div class="f-row-between">
+                      <span class="f-caption" style="color:var(--forge-text);font-weight:600;">lamp-shade-v4.stl</span>
+                      <span class="f-mono" style="font-size:12px;color:var(--forge-accent);font-weight:700;">74%</span>
+                    </div>
+                    <div class="f-progress-track sm"><div class="f-progress-fill" style="width:74%;"></div></div>
+                  </div>
+                  <div class="f-btn primary">Choose file</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <span class="f-spec-label">STEP 01 · UPLOAD</span>
+                    <h2 class="f-hero-title" style="font-size:27px;line-height:33px;">Upload a model</h2>
+                    <p class="f-mono" style="font-size:12px;color:var(--forge-muted);margin:4px 0 0;">STL, OBJ or 3MF · up to 50 MB</p>
+                  </div>
+                  <div class="f-dropzone">
+                    <div style="font-size:34px;color:var(--forge-accent);">＋</div>
+                    <div class="f-card-title">Drop your model here</div>
+                    <div class="f-caption">or choose a file</div>
+                  </div>
+                  <div class="f-card soft">
+                    <div class="f-row-between">
+                      <span class="f-caption" style="color:var(--forge-text);font-weight:600;">lamp-shade-v4.stl</span>
+                      <span class="f-mono" style="font-size:12px;color:var(--forge-accent);font-weight:700;">74%</span>
+                    </div>
+                    <div class="f-progress-track sm"><div class="f-progress-fill" style="width:74%;"></div></div>
+                  </div>
+                  <div class="f-btn primary">Choose file</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Configure -->
+      <section class="doc-section" id="configure">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/print-settings.tsx</div>
+            <h2 class="doc-h2">Step 02 · Configure Print &amp; Live Estimate</h2>
+            <p class="doc-lead">3D <code>ModelViewer</code> preview, parsed bounding box &amp; volume card, Material rate tiles, filament color swatches, Quality layer selector, Quantity stepper, and <code>accentSoft</code> estimate card.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <span class="f-spec-label">STEP 02 · CONFIGURE</span>
+                    <h2 class="f-page-title">Configure print</h2>
+                    <p class="f-caption">PLA · White · Standard · ×2</p>
+                  </div>
+
+                  <div class="f-viewer-box">
+                    <div class="f-viewer-grid"></div>
+                    <span class="f-viewer-badge">3D PREVIEW · STL</span>
+                    <svg width="110" height="110" viewBox="0 0 120 120" style="position:relative;z-index:1;">
+                      <polygon points="60,16 102,40 60,64 18,40" fill="#0284C7" fill-opacity="0.28" stroke="#0284C7" stroke-width="2"/>
+                      <polygon points="18,40 60,64 60,104 18,80" fill="#0284C7" fill-opacity="0.52" stroke="#0284C7" stroke-width="2"/>
+                      <polygon points="102,40 60,64 60,104 102,80" fill="#0284C7" fill-opacity="0.72" stroke="#0284C7" stroke-width="2"/>
+                    </svg>
+                    <span class="f-viewer-dims">120 × 84 × 45 mm · Watertight</span>
+                  </div>
+
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile">◰</div>
+                    <div style="flex:1;">
+                      <div class="f-card-title">Lamp Shade v4.stl</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">120 × 84 × 45 mm · 42.80 cm³</div>
+                    </div>
+                  </div>
+
+                  <span class="f-field-label">Material</span>
+                  <div class="f-tile-grid-4">
+                    <div class="f-tile active"><span class="f-tile-title">PLA</span><span class="f-tile-sub">฿0.05/cm³</span></div>
+                    <div class="f-tile"><span class="f-tile-title">ABS</span><span class="f-tile-sub">฿0.07/cm³</span></div>
+                    <div class="f-tile"><span class="f-tile-title">PETG</span><span class="f-tile-sub">฿0.08/cm³</span></div>
+                    <div class="f-tile"><span class="f-tile-title">TPU</span><span class="f-tile-sub">฿0.12/cm³</span></div>
+                  </div>
+
+                  <span class="f-field-label">Color</span>
+                  <div class="f-swatch-row">
+                    <span class="f-swatch selected" style="background:#FFFFFF;border-color:#0066FF;"></span>
+                    <span class="f-swatch" style="background:#000000;border-color:#000000;"></span>
+                    <span class="f-swatch" style="background:#5261FF;border-color:#5261FF;"></span>
+                    <span class="f-swatch" style="background:#FF0000;border-color:#FF0000;"></span>
+                    <span class="f-swatch" style="background:#00CE1F;border-color:#00CE1F;"></span>
+                    <span class="f-swatch" style="background:#FF7700;border-color:#FF7700;"></span>
+                  </div>
+
+                  <span class="f-field-label">Quality</span>
+                  <div class="f-tile-grid-3">
+                    <div class="f-tile"><span class="f-tile-title">Draft</span><span class="f-tile-sub">0.2mm</span></div>
+                    <div class="f-tile active"><span class="f-tile-title">Standard</span><span class="f-tile-sub">0.15mm</span></div>
+                    <div class="f-tile"><span class="f-tile-title">High</span><span class="f-tile-sub">0.1mm</span></div>
+                  </div>
+
+                  <div class="f-row-between">
+                    <span class="f-field-label">Quantity</span>
+                    <div class="f-stepper">
+                      <div class="f-step-btn">−</div>
+                      <span class="f-mono" style="font-weight:700;font-size:16px;">2</span>
+                      <div class="f-step-btn active">＋</div>
+                    </div>
+                  </div>
+
+                  <div class="f-card soft">
+                    <span class="f-spec-label">ESTIMATE</span>
+                    <div class="f-mono" style="font-size:24px;font-weight:700;color:var(--forge-accent);">฿42.80</div>
+                    <div class="f-caption">Estimate only; final price confirmed by provider.</div>
+                  </div>
+
+                  <div class="f-btn primary">Find Nearby Printers</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <span class="f-spec-label">STEP 02 · CONFIGURE</span>
+                    <h2 class="f-page-title">Configure print</h2>
+                    <p class="f-caption">PLA · White · Standard · ×2</p>
+                  </div>
+
+                  <div class="f-viewer-box">
+                    <div class="f-viewer-grid"></div>
+                    <span class="f-viewer-badge">3D PREVIEW · STL</span>
+                    <svg width="110" height="110" viewBox="0 0 120 120" style="position:relative;z-index:1;">
+                      <polygon points="60,16 102,40 60,64 18,40" fill="#0284C7" fill-opacity="0.28" stroke="#0284C7" stroke-width="2"/>
+                      <polygon points="18,40 60,64 60,104 18,80" fill="#0284C7" fill-opacity="0.52" stroke="#0284C7" stroke-width="2"/>
+                      <polygon points="102,40 60,64 60,104 102,80" fill="#0284C7" fill-opacity="0.72" stroke="#0284C7" stroke-width="2"/>
+                    </svg>
+                    <span class="f-viewer-dims">120 × 84 × 45 mm · Watertight</span>
+                  </div>
+
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile">◰</div>
+                    <div style="flex:1;">
+                      <div class="f-card-title">Lamp Shade v4.stl</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">120 × 84 × 45 mm · 42.80 cm³</div>
+                    </div>
+                  </div>
+
+                  <span class="f-field-label">Material</span>
+                  <div class="f-tile-grid-4">
+                    <div class="f-tile active"><span class="f-tile-title">PLA</span><span class="f-tile-sub">฿0.05/cm³</span></div>
+                    <div class="f-tile"><span class="f-tile-title">ABS</span><span class="f-tile-sub">฿0.07/cm³</span></div>
+                    <div class="f-tile"><span class="f-tile-title">PETG</span><span class="f-tile-sub">฿0.08/cm³</span></div>
+                    <div class="f-tile"><span class="f-tile-title">TPU</span><span class="f-tile-sub">฿0.12/cm³</span></div>
+                  </div>
+
+                  <span class="f-field-label">Color</span>
+                  <div class="f-swatch-row">
+                    <span class="f-swatch selected" style="background:#FFFFFF;border-color:#0066FF;"></span>
+                    <span class="f-swatch" style="background:#000000;border-color:#3F3F46;"></span>
+                    <span class="f-swatch" style="background:#5261FF;border-color:#5261FF;"></span>
+                    <span class="f-swatch" style="background:#FF0000;border-color:#FF0000;"></span>
+                    <span class="f-swatch" style="background:#00CE1F;border-color:#00CE1F;"></span>
+                    <span class="f-swatch" style="background:#FF7700;border-color:#FF7700;"></span>
+                  </div>
+
+                  <span class="f-field-label">Quality</span>
+                  <div class="f-tile-grid-3">
+                    <div class="f-tile"><span class="f-tile-title">Draft</span><span class="f-tile-sub">0.2mm</span></div>
+                    <div class="f-tile active"><span class="f-tile-title">Standard</span><span class="f-tile-sub">0.15mm</span></div>
+                    <div class="f-tile"><span class="f-tile-title">High</span><span class="f-tile-sub">0.1mm</span></div>
+                  </div>
+
+                  <div class="f-row-between">
+                    <span class="f-field-label">Quantity</span>
+                    <div class="f-stepper">
+                      <div class="f-step-btn">−</div>
+                      <span class="f-mono" style="font-weight:700;font-size:16px;">2</span>
+                      <div class="f-step-btn active">＋</div>
+                    </div>
+                  </div>
+
+                  <div class="f-card soft">
+                    <span class="f-spec-label">ESTIMATE</span>
+                    <div class="f-mono" style="font-size:24px;font-weight:700;color:var(--forge-accent);">฿42.80</div>
+                    <div class="f-caption">Estimate only; final price confirmed by provider.</div>
+                  </div>
+
+                  <div class="f-btn primary">Find Nearby Printers</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

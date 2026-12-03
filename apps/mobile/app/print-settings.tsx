@@ -10,6 +10,7 @@ import { resolveViewerSource } from '../lib/model-preview';
 import { formatDistanceAway, formatMoney } from '../lib/format';
 import { fonts } from '../lib/fonts';
 import { colors, radius, sectionPalettes } from '../lib/theme';
+import { useTheme } from '../lib/theme-context';
 import type { ModelDetails } from '../lib/marketplace-types';
 import { MATERIALS, QUALITIES, type Material, type Quality } from '../lib/types';
 
@@ -22,7 +23,6 @@ const COLORS = [
   { name: 'Red', hex: '#FF0000', border: '#FF0000' },
   { name: 'Green', hex: '#00CE1F', border: '#00CE1F' },
   { name: 'Orange', hex: '#FF7700', border: '#FF7700' },
-  { name: 'Purple', hex: '#9500F9', border: '#9500F9' },
 ];
 
 const QUALITY_COPY: Record<Quality, { title: string; layers: string }> = {
@@ -67,6 +67,7 @@ function stringParam(value: unknown): string {
 
 export default function PrintSettingsScreen() {
   const router = useRouter();
+  const { mode } = useTheme();
   const params = useLocalSearchParams<{
     modelId?: string;
     fileName?: string;
@@ -338,7 +339,11 @@ export default function PrintSettingsScreen() {
               onPress={() => setColor(option.name)}
               style={[
                 styles.swatch,
-                { backgroundColor: option.hex, borderColor: option.border },
+                {
+                  backgroundColor: option.hex,
+                  borderColor:
+                    option.name === 'Black' && mode === 'dark' ? colors.border : option.border,
+                },
                 color === option.name && styles.swatchSelected,
               ]}
             />
@@ -456,64 +461,72 @@ export default function PrintSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 12 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 14 },
   intro: { gap: 6 },
-  title: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
+  title: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },
-  estimateNote: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.muted },
+  estimateNote: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
   pressed: { opacity: 0.85 },
-  viewer: { height: 280, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.bg },
-  info: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
-  error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.danger },
-  sectionLabel: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink, marginTop: 4 },
+  viewer: {
+    height: 196,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceSubtle,
+  },
+  info: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.danger },
+  sectionLabel: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: palette.ink, marginTop: 2 },
 
-  objectCard: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm, padding: 13 },
-  objectThumb: { width: 95, height: 88, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  objectCopy: { flex: 1, gap: 8 },
-  objectName: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink },
-  objectMeta: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted, ...tabularFigures },
+  objectCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, padding: 14 },
+  objectThumb: { width: 84, height: 76, borderRadius: radius.sm, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  objectCopy: { flex: 1, gap: 4 },
+  objectName: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: palette.ink },
+  objectMeta: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.muted, ...tabularFigures },
 
   materialRow: { flexDirection: 'row', gap: 8 },
-  materialTile: { flex: 1, height: 74, borderRadius: radius.md, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  materialName: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: colors.text },
-  materialRate: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.text, ...tabularFigures },
+  materialTile: { flex: 1, minHeight: 70, borderRadius: radius.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: palette.border, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  materialName: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 17, color: colors.text },
+  materialRate: { fontFamily: fonts.mono, fontSize: 10, lineHeight: 14, color: colors.muted, ...tabularFigures },
 
-  colorRow: { gap: 8, paddingVertical: 2 },
-  swatch: { width: 46, height: 46, borderRadius: radius.pill, borderWidth: 3 },
-  swatchSelected: { borderWidth: 4, borderColor: colors.text },
+  colorRow: { gap: 10, paddingVertical: 2 },
+  swatch: { width: 28, height: 28, borderRadius: radius.pill, borderWidth: 2 },
+  swatchSelected: { borderWidth: 4, borderColor: colors.accent },
 
-  qualityRow: { flexDirection: 'row', gap: 13 },
-  qualityTile: { flex: 1, height: 71, borderRadius: radius.md, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  qualityName: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: colors.text },
-  qualityLayers: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.text },
+  qualityRow: { flexDirection: 'row', gap: 8 },
+  qualityTile: { flex: 1, minHeight: 66, borderRadius: radius.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: palette.border, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  qualityName: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 17, color: colors.text },
+  qualityLayers: { fontFamily: fonts.mono, fontSize: 10, lineHeight: 14, color: colors.muted },
 
-  tileActive: { backgroundColor: colors.accent },
+  tileActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   tileTextActive: { color: colors.onAccent },
 
-  quantityRow: { minHeight: 45, borderRadius: radius.sm, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9 },
-  stepButton: { width: 44, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  stepButtonActive: { backgroundColor: colors.accent },
-  quantityValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink, ...tabularFigures },
+  quantityRow: { minHeight: 44, borderRadius: radius.sm, backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
+  stepButton: { width: 40, minHeight: 40, borderRadius: radius.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: palette.border, alignItems: 'center', justifyContent: 'center' },
+  stepButtonActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  quantityValue: { fontFamily: fonts.monoBold, fontSize: 16, lineHeight: 21, color: palette.ink, ...tabularFigures },
 
-  priceCard: { backgroundColor: palette.soft, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm, padding: 12, gap: 6, minHeight: 116 },
-  priceLabel: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: palette.ink },
-  priceValue: { fontFamily: fonts.monoBold, fontSize: 28, lineHeight: 34, color: palette.accent, ...tabularFigures },
+  priceCard: { backgroundColor: colors.accentSoft, borderWidth: 0, borderRadius: radius.md, padding: 18, gap: 14 },
+  priceLabel: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: palette.ink },
+  priceValue: { fontFamily: fonts.monoBold, fontSize: 24, lineHeight: 30, color: palette.accent, ...tabularFigures },
   quoteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  quoteLabel: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
-  quoteValue: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16.8, color: colors.text, ...tabularFigures },
+  quoteLabel: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  quoteValue: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 18, color: colors.text, ...tabularFigures },
 
   bottomBar: {
     position: 'absolute',
-    left: 15,
-    right: 15,
-    bottom: 20,
-    height: 84,
-    borderRadius: radius.sm,
+    left: 16,
+    right: 16,
+    bottom: 12,
+    minHeight: 76,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.border,
-    backgroundColor: palette.soft,
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 17,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
   },
 });

@@ -1,18 +1,22 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { StyleSheet } from '../../lib/themed-style-sheet';
 import {
   AppHeader,
   Badge,
+  Body,
   BottomNavigation,
   Button,
   Card,
+  Caption,
   EmptyView,
   ErrorView,
   ForgeAvatar,
+  Label,
   LoadingView,
   MonoText,
+  PageTitle,
   Screen,
   SpecLabel,
   StatusPill,
@@ -26,7 +30,7 @@ import { listProviderRatings, mergeProviderRatings } from '../../lib/provider-ra
 import { fonts } from '../../lib/fonts';
 import type { PublicProviderSummary } from '../../lib/marketplace-types';
 import { PRINT_COMPLETE_STATUSES } from '../../lib/order-status';
-import { colors, radius } from '../../lib/theme';
+import { colors, layout, radius } from '../../lib/theme';
 
 const CUSTOMER_ROUTES: Record<BottomNavKey, string> = {
   discover: '/',
@@ -72,8 +76,8 @@ function Stars({ rating }: { rating: number }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
-      <Text style={styles.statValue} numberOfLines={1}>{value}</Text>
-      <Text style={styles.statLabel} numberOfLines={2}>{label}</Text>
+      <MonoText style={styles.statValue}>{value}</MonoText>
+      <Caption>{label}</Caption>
     </View>
   );
 }
@@ -203,16 +207,14 @@ export default function PublicMakerProfileScreen() {
           {provider.photoUrl ? (
             <Image source={{ uri: provider.photoUrl }} style={styles.photo} resizeMode="cover" />
           ) : (
-            <ForgeAvatar initials={initials} size={64} />
+            <ForgeAvatar initials={initials} />
           )}
           <View style={styles.identityCopy}>
-            <Text style={styles.name} numberOfLines={2}>{provider.displayName}</Text>
+            <PageTitle>{provider.displayName}</PageTitle>
             <View style={styles.identityMeta}>
               {provider.isVerified === true ? <Badge label="Verified" tone="success" /> : null}
               {provider.isVerified === false ? <Badge label="Not verified" /> : null}
-              {typeLabel ? (
-                <Text style={styles.type} numberOfLines={2}>{typeLabel}</Text>
-              ) : null}
+              {typeLabel ? <Caption>{typeLabel}</Caption> : null}
             </View>
             <View style={styles.ratingRow}>
               {ratingValue !== null ? (
@@ -220,36 +222,36 @@ export default function PublicMakerProfileScreen() {
               ) : (
                 <Icon name={icons.starOutline} size={15} color={colors.muted} />
               )}
-              <Text style={styles.ratingText} numberOfLines={1}>
+              <MonoText style={styles.ratingText}>
                 {ratingValue !== null
                   ? `${ratingValue.toFixed(1)} · ${provider.reviewCount ?? 0} reviews`
                   : 'No ratings yet'}
-              </Text>
+              </MonoText>
             </View>
           </View>
         </Card>
 
         <Card style={styles.factsCard}>
           <InfoRow icon={icons.pin}>
-            <Text style={styles.infoLabel}>DISTANCE</Text>
-            <Text style={styles.infoValue}>{formatDistanceAway(provider.distanceKm)}</Text>
+            <SpecLabel>DISTANCE</SpecLabel>
+            <MonoText>{formatDistanceAway(provider.distanceKm)}</MonoText>
           </InfoRow>
           <InfoRow icon={icons.check}>
-            <Text style={styles.infoLabel}>AVAILABILITY</Text>
+            <SpecLabel>AVAILABILITY</SpecLabel>
             {availabilityLabel ? (
               <StatusPill label={availabilityLabel} tone="done" />
             ) : (
-              <Text style={styles.infoValue}>Availability unavailable</Text>
+              <MonoText>Availability unavailable</MonoText>
             )}
           </InfoRow>
           <InfoRow icon={icons.clock}>
-            <Text style={styles.infoLabel}>ESTIMATED TURNAROUND</Text>
-            <Text style={styles.infoValue}>{etaLabel}</Text>
+            <SpecLabel>ESTIMATED TURNAROUND</SpecLabel>
+            <MonoText>{etaLabel}</MonoText>
           </InfoRow>
           {provider.estimate !== null ? (
             <InfoRow icon={icons.card}>
-              <Text style={styles.infoLabel}>STARTING PRICE</Text>
-              <Text style={styles.infoValue}>{formatMoney(provider.estimate)}</Text>
+              <SpecLabel>STARTING PRICE</SpecLabel>
+              <MonoText>{formatMoney(provider.estimate)}</MonoText>
             </InfoRow>
           ) : null}
         </Card>
@@ -277,16 +279,15 @@ export default function PublicMakerProfileScreen() {
               value={volume ? `${volume.x}×${volume.y}×${volume.z}` : '—'}
             />
           </View>
-          <Text style={styles.prototypeNote}>
-            Ratings and completed jobs use sample or on-device data until the API exposes provider stats.
-          </Text>
+          <Caption>
+            Ratings and completed jobs use sample or on-device data until the API exposes provider
+            stats.
+          </Caption>
         </Card>
 
         <Card>
           <SpecLabel>ABOUT</SpecLabel>
-          <Text style={styles.body}>
-            {provider.description ?? 'This maker has not added a description yet.'}
-          </Text>
+          <Body>{provider.description ?? 'This maker has not added a description yet.'}</Body>
         </Card>
 
         <Card>
@@ -298,7 +299,7 @@ export default function PublicMakerProfileScreen() {
               ))}
             </View>
           ) : (
-            <Text style={styles.muted}>Material list unavailable</Text>
+            <Caption>Material list unavailable</Caption>
           )}
         </Card>
 
@@ -311,13 +312,13 @@ export default function PublicMakerProfileScreen() {
             <View style={styles.axisRow}>
               {AXES.map((axis) => (
                 <View key={axis.key} style={styles.axis}>
-                  <Text style={styles.axisLabel}>{axis.label} · {axis.key}</Text>
-                  <Text style={styles.axisValue}>{volume[axis.key]}</Text>
+                  <Caption>{axis.label} · {axis.key}</Caption>
+                  <MonoText style={styles.axisValue}>{volume[axis.key]}</MonoText>
                 </View>
               ))}
             </View>
           ) : (
-            <Text style={styles.muted}>Build volume unavailable</Text>
+            <Caption>Build volume unavailable</Caption>
           )}
         </Card>
 
@@ -326,13 +327,11 @@ export default function PublicMakerProfileScreen() {
             <Icon name={icons.shield} size={17} color={colors.accent} />
             <SpecLabel>PICKUP DETAILS</SpecLabel>
           </View>
-          <Text style={styles.body}>
-            {provider.pickupArea ?? 'Pickup details are not available yet.'}
-          </Text>
+          <Body>{provider.pickupArea ?? 'Pickup details are not available yet.'}</Body>
           {provider.type === 'INDIVIDUAL' ? (
-            <Text style={styles.privacy}>
+            <Caption style={styles.privacy}>
               Exact address is shared only after the maker accepts your print request.
-            </Text>
+            </Caption>
           ) : null}
         </Card>
 
@@ -342,15 +341,15 @@ export default function PublicMakerProfileScreen() {
             {provider.reviews.slice(0, 3).map((review) => (
               <View key={review.id} style={styles.review}>
                 <View style={styles.reviewHead}>
-                  <Text style={styles.reviewAuthor}>{review.author}</Text>
+                  <Label>{review.author}</Label>
                   <Stars rating={review.rating} />
                 </View>
-                <Text style={styles.reviewBody}>{review.body}</Text>
+                <Caption>{review.body}</Caption>
               </View>
             ))}
-            <Text style={styles.prototypeNote}>
+            <Caption>
               Sample reviews are shown in mock mode; your saved ratings are included here.
-            </Text>
+            </Caption>
           </Card>
         ) : null}
 
@@ -368,9 +367,9 @@ export default function PublicMakerProfileScreen() {
             } as never)
           }
         />
-        <Text style={styles.actionNote}>
+        <Caption style={styles.actionNote}>
           Upload a model, review this provider’s final price, then place the order directly.
-        </Text>
+        </Caption>
 
         <View style={{ height: 92 }} />
       </ScrollView>
@@ -386,29 +385,22 @@ export default function PublicMakerProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
   identityCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  photo: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: colors.surfaceSubtle },
+  photo: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: colors.surfaceSubtle },
   identityCopy: { flex: 1, gap: 6 },
-  name: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 27, color: colors.text },
   identityMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  type: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: colors.muted },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 20 },
   stars: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  ratingText: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 16, color: colors.text, ...tabularFigures },
+  ratingText: { fontSize: 12, lineHeight: 16, ...tabularFigures },
 
   factsCard: { gap: 12 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   infoCopy: { flex: 1, gap: 3 },
-  infoLabel: { fontFamily: fonts.mono, fontSize: 10, lineHeight: 14, letterSpacing: 0.6, color: colors.muted },
-  infoValue: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.text },
 
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text },
-  muted: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  prototypeNote: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 15, color: colors.muted },
-  privacy: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.link },
-  actionNote: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 15, color: colors.muted, textAlign: 'center' },
+  privacy: { color: colors.link },
+  actionNote: { textAlign: 'center' },
 
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   stat: {
@@ -420,8 +412,7 @@ const styles = StyleSheet.create({
     gap: 4,
     justifyContent: 'center',
   },
-  statValue: { fontFamily: fonts.monoBold, fontSize: 16, lineHeight: 21, color: colors.text, ...tabularFigures },
-  statLabel: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 15, color: colors.muted },
+  statValue: { fontFamily: fonts.monoBold, fontSize: 18, lineHeight: 23, ...tabularFigures },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   axisRow: { flexDirection: 'row', gap: 10 },
@@ -433,13 +424,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
-  axisLabel: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 15, color: colors.muted },
-  axisValue: { fontFamily: fonts.monoBold, fontSize: 18, lineHeight: 23, color: colors.accent, ...tabularFigures },
+  axisValue: {
+    fontFamily: fonts.monoBold,
+    fontSize: 18,
+    lineHeight: 23,
+    color: colors.accent,
+    ...tabularFigures,
+  },
 
   review: { gap: 4 },
   reviewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  reviewAuthor: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.text },
-  reviewBody: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
 
-  navWrap: { position: 'absolute', left: 20, right: 20, bottom: 12 },
+  navWrap: { position: 'absolute', left: 14, right: 14, bottom: 12 },
 });

@@ -1,16 +1,23 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
 import { StyleSheet } from '../../lib/themed-style-sheet';
 import { OrderMessages } from '../../components/order-messages';
-import { AppHeader, Banner, Button, LoadingView, ScreenScroll, SectionHero } from '../../components/ui';
+import {
+  AppHeader,
+  Banner,
+  Button,
+  Card,
+  CardTitle,
+  Caption,
+  LoadingView,
+  Screen,
+  SectionHero,
+} from '../../components/ui';
 import { api } from '../../lib/api';
-import { fonts } from '../../lib/fonts';
 import type { MarketplaceOrder } from '../../lib/marketplace-types';
 import type { OrderMessageRole } from '../../lib/types';
-import { colors, radius, sectionPalettes } from '../../lib/theme';
-
-const palette = sectionPalettes.messages;
+import { colors, layout } from '../../lib/theme';
 
 function telUri(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
@@ -65,62 +72,56 @@ export default function OrderMessagesScreen() {
 
   if (loading) {
     return (
-      <ScreenScroll contentStyle={styles.content}>
+      <Screen>
         <AppHeader back section="messages" />
-        <LoadingView label="Loading conversation…" />
-      </ScreenScroll>
+        <ScrollView contentContainerStyle={styles.content}>
+          <LoadingView label="Loading conversation…" />
+        </ScrollView>
+      </Screen>
     );
   }
 
   return (
-    <ScreenScroll contentStyle={styles.content}>
+    <Screen>
       <AppHeader back section="messages" />
-      <SectionHero
-        section="messages"
-        title="Messages"
-        subtitle={`Order ${order?.order_number ?? orderId}`}
-      />
-
-      {error ? <Banner message={error} /> : null}
-
-      <View style={styles.contactCard}>
-        <View style={styles.contactCopy}>
-          <Text style={styles.contactDetail}>{contact.detail}</Text>
-          <Text style={styles.contactName}>{contact.name}</Text>
-          <Text style={styles.contactPhone}>{contact.phone ?? 'No phone number added yet'}</Text>
-        </View>
-        <Button
-          title="Call"
-          variant="secondary"
-          size="sm"
-          disabled={!contact.phone}
-          onPress={() => void call()}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <SectionHero
+          section="messages"
+          title="Messages"
+          subtitle={`Order ${order?.order_number ?? orderId}`}
         />
-      </View>
 
-      <OrderMessages orderId={orderId} viewerRole={viewerRole} />
-      <Text style={styles.footnote}>
-        Messages are stored with this order so both sides can refer back to pickup details.
-      </Text>
-    </ScreenScroll>
+        {error ? <Banner message={error} /> : null}
+
+        <Card style={styles.contactCard}>
+          <View style={styles.contactCopy}>
+            <Caption>{contact.detail}</Caption>
+            <CardTitle>{contact.name}</CardTitle>
+            <Caption style={styles.contactPhone}>
+              {contact.phone ?? 'No phone number added yet'}
+            </Caption>
+          </View>
+          <Button
+            title="Call"
+            variant="secondary"
+            size="sm"
+            disabled={!contact.phone}
+            onPress={() => void call()}
+          />
+        </Card>
+
+        <OrderMessages orderId={orderId} viewerRole={viewerRole} />
+        <Caption>
+          Messages are stored with this order so both sides can refer back to pickup details.
+        </Caption>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32, gap: 12 },
-  contactCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: radius.md,
-    padding: 14,
-  },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
+  contactCard: { flexDirection: 'row', alignItems: 'center' },
   contactCopy: { flex: 1, gap: 2 },
-  contactDetail: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted },
-  contactName: { fontFamily: fonts.semibold, fontSize: 16, color: palette.ink },
-  contactPhone: { fontFamily: fonts.regular, fontSize: 13, color: palette.accent },
-  footnote: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 16, color: colors.muted },
+  contactPhone: { color: colors.link, fontSize: 13, lineHeight: 18 },
 });

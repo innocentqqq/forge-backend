@@ -1,5 +1,3 @@
-// Install the palette StyleSheet transform before any screen module runs.
-import '../lib/themed-style-sheet';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,10 +6,11 @@ import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { fontAssets } from '../lib/fonts';
-import { colors } from '../lib/theme';
+import { ThemeProvider, useTheme } from '../lib/theme-context';
 
 function RootNavigator() {
   const { session, loading, holdRedirect, consumeNextRoute } = useAuth();
+  const { palette } = useTheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -39,14 +38,16 @@ function RootNavigator() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-        <ActivityIndicator size="large" color={colors.accent} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg }}>
+        <ActivityIndicator size="large" color={palette.accent} />
       </View>
     );
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }}
+    >
       <Stack.Screen name="splash" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="nearby" options={{ headerShown: false }} />
@@ -86,13 +87,14 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+function AppShell() {
   const [fontsLoaded] = useFonts(fontAssets);
+  const { mode, palette } = useTheme();
 
   if (!fontsLoaded) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-        <ActivityIndicator color={colors.accent} />
+      <View key={`boot-${mode}`} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg }}>
+        <ActivityIndicator color={palette.accent} />
       </View>
     );
   }
@@ -100,9 +102,17 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <RootNavigator />
       </AuthProvider>
     </SafeAreaProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <AppShell />
+    </ThemeProvider>
   );
 }

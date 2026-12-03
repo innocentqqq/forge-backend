@@ -6,14 +6,22 @@ import {
   AppHeader,
   Badge,
   Banner,
+  Body,
   Button,
   Card,
+  CardTitle,
+  Caption,
   Chip,
+  EstimateRow,
   FilledField,
+  Label,
   LoadingView,
+  PageTitle,
   Radio,
   Screen,
   SectionTitle,
+  SpecLabel,
+  Subtitle,
   TextField,
   Toggle,
 } from '../components/ui';
@@ -34,7 +42,7 @@ import {
   type ProviderPrinterInput,
   type ProviderProfile,
 } from '../lib/provider-onboarding';
-import { colors, radius } from '../lib/theme';
+import { colors, layout, radius } from '../lib/theme';
 import { MATERIALS, QUALITIES, type Material } from '../lib/types';
 
 const STEPS = [
@@ -203,6 +211,7 @@ export default function ProviderOnboardingScreen() {
 
   return (
     <Screen>
+      <AppHeader back section="shop" />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
@@ -212,14 +221,14 @@ export default function ProviderOnboardingScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AppHeader back section="shop" />
           <View style={styles.titleRow}>
-            <Text style={styles.pageTitle}>Register as provider</Text>
+            <PageTitle>Register as provider</PageTitle>
             <Badge label={`Step ${step + 1} of ${STEPS.length}`} tone="info" />
           </View>
-          <Text style={styles.intro}>
-            Individual · University · Institution · Business · Makerspace. One account can be both customer and provider.
-          </Text>
+          <Subtitle>
+            Individual · University · Institution · Business · Makerspace. One account can be both
+            customer and provider.
+          </Subtitle>
 
           <View style={styles.steps}>
             {STEPS.map((item, index) => (
@@ -322,17 +331,17 @@ function TypeStep({ draft, patch }: StepProps) {
           >
             <Radio selected={selected} />
             <View style={styles.flex}>
-              <Text style={styles.optionTitle}>{option.title}</Text>
-              <Text style={styles.optionDetail}>{option.detail}</Text>
+              <CardTitle>{option.title}</CardTitle>
+              <Caption>{option.detail}</Caption>
             </View>
           </Pressable>
         );
       })}
       <Card variant="soft">
-        <Text style={styles.finePrint}>
+        <Caption>
           One account can be both a customer and a provider. You can pause or edit this profile at
           any time.
-        </Text>
+        </Caption>
       </Card>
     </View>
   );
@@ -430,11 +439,11 @@ function BasicsStep({ draft, patch }: StepProps) {
           />
         )}
 
-        <Text style={styles.finePrint}>
+        <Caption>
           {draft.type === 'INDIVIDUAL'
             ? 'The public search point is set automatically from the private pin.'
             : 'The public pickup point is set from the map.'}
-        </Text>
+        </Caption>
         <Button
           title="Use demo location (Bangkok)"
           variant="ghost"
@@ -448,10 +457,10 @@ function BasicsStep({ draft, patch }: StepProps) {
         />
         {draft.type === 'INDIVIDUAL' ? (
           <>
-            <Text style={styles.finePrint}>
+            <Caption>
               Individual makers are shown on the map at an approximate point about 500 m from
               their private location.
-            </Text>
+            </Caption>
             <View style={styles.locationRow}>
               <View style={styles.flex}>
                 <FilledField
@@ -513,15 +522,15 @@ function PrintersStep({ draft, patch }: StepProps) {
 
   return (
     <View style={styles.stepGap}>
-      <Text style={styles.helper}>
+      <Caption>
         Add one printer now. You can add more after setup. FDM is the only supported technology in
         this MVP.
-      </Text>
+      </Caption>
 
       {draft.printers.map((printer, index) => (
         <Card key={index}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>Printer {index + 1}</Text>
+            <CardTitle>Printer {index + 1}</CardTitle>
             {draft.printers.length > 1 ? (
               <Pressable
                 accessibilityRole="button"
@@ -545,8 +554,8 @@ function PrintersStep({ draft, patch }: StepProps) {
             onChangeText={(value) => updatePrinter(index, { modelName: value })}
             placeholder="Bambu Lab P1S"
           />
-          <Text style={styles.finePrint}>Technology: FDM</Text>
-          <Text style={styles.fieldLabel}>Build volume (mm)</Text>
+          <SpecLabel>TECHNOLOGY: FDM</SpecLabel>
+          <SpecLabel>BUILD VOLUME (MM)</SpecLabel>
           <View style={styles.axisRow}>
             {(['x', 'y', 'z'] as const).map((axis) => (
               <View key={axis} style={styles.flex}>
@@ -559,7 +568,7 @@ function PrintersStep({ draft, patch }: StepProps) {
               </View>
             ))}
           </View>
-          <Text style={styles.fieldLabel}>Materials</Text>
+          <SpecLabel>MATERIALS</SpecLabel>
           <View style={styles.chipRow}>
             {MATERIALS.map((material) => (
               <Chip
@@ -570,7 +579,7 @@ function PrintersStep({ draft, patch }: StepProps) {
               />
             ))}
           </View>
-          <Text style={styles.fieldLabel}>Best layer quality</Text>
+          <SpecLabel>BEST LAYER QUALITY</SpecLabel>
           <View style={styles.chipRow}>
             {QUALITIES.map((quality) => (
               <Chip
@@ -582,7 +591,7 @@ function PrintersStep({ draft, patch }: StepProps) {
             ))}
           </View>
           <View style={styles.toggleRow}>
-            <Text style={styles.cardDetail}>Active and accepting jobs</Text>
+            <Caption>Active and accepting jobs</Caption>
             <Toggle
               value={printer.isActive ?? true}
               onValueChange={(value) => updatePrinter(index, { isActive: value })}
@@ -623,10 +632,10 @@ function RatesStep({ draft, patch }: StepProps) {
 
   return (
     <View style={styles.stepGap}>
-      <Text style={styles.helper}>
+      <Caption>
         Rates are charged per cm³ of model volume. Quality factors stay global: Draft 0.8,
         Standard 1.0, High 1.3. This is an estimate; the final price is confirmed by the provider.
-      </Text>
+      </Caption>
       {materials.map((material) => {
         const rate = draft.rates[material] ?? {
           ratePerCm3: '2.50',
@@ -635,7 +644,7 @@ function RatesStep({ draft, patch }: StepProps) {
         };
         return (
           <Card key={material}>
-            <Text style={styles.cardTitle}>{material}</Text>
+            <CardTitle>{material}</CardTitle>
             <FilledField
               label="Rate per cm³"
               value={rate.ratePerCm3}
@@ -660,7 +669,7 @@ function RatesStep({ draft, patch }: StepProps) {
         );
       })}
       {materials.length === 0 ? (
-        <Text style={styles.helper}>Go back to the printer step and choose at least one material.</Text>
+        <Caption>Go back to the printer step and choose at least one material.</Caption>
       ) : null}
     </View>
   );
@@ -685,8 +694,8 @@ function AvailabilityStep({ draft, patch }: StepProps) {
       <Card>
         <View style={styles.toggleRow}>
           <View style={styles.flex}>
-            <Text style={styles.cardTitle}>Accepting orders</Text>
-            <Text style={styles.cardDetail}>Turn this off to pause new jobs.</Text>
+            <CardTitle>Accepting orders</CardTitle>
+            <Caption>Turn this off to pause new jobs.</Caption>
           </View>
           <Toggle
             value={draft.isOpen}
@@ -721,7 +730,7 @@ function AvailabilityStep({ draft, patch }: StepProps) {
           return (
             <View key={day} style={styles.hoursRow}>
               <View style={styles.dayColumn}>
-                <Text style={styles.dayLabel}>{DAY_LABELS[day]}</Text>
+                <Label>{DAY_LABELS[day]}</Label>
                 <Toggle
                   value={Boolean(range)}
                   accessibilityLabel={`Open for pickup on ${DAY_LABELS[day]}`}
@@ -751,7 +760,7 @@ function AvailabilityStep({ draft, patch }: StepProps) {
                   />
                 </View>
               ) : (
-                <Text style={styles.closedText}>Closed</Text>
+                <Caption>Closed</Caption>
               )}
             </View>
           );
@@ -811,33 +820,31 @@ function ReviewStep({
   return (
     <View style={styles.stepGap}>
       <Card>
-        <Text style={styles.cardTitle}>Setup checklist</Text>
+        <CardTitle>Setup checklist</CardTitle>
         {checks.map((check) => (
           <View key={check.label} style={styles.checkRow}>
             <Text style={[styles.checkIcon, check.done && styles.checkIconDone]}>
               {check.done ? '✓' : '○'}
             </Text>
-            <Text style={styles.optionDetail}>{check.label}</Text>
+            <Caption>{check.label}</Caption>
           </View>
         ))}
-        <Text style={styles.finePrint}>
-          You will only appear in provider search when every check is complete.
-        </Text>
+        <Caption>You will only appear in provider search when every check is complete.</Caption>
       </Card>
 
       <Card>
-        <Text style={styles.cardTitle}>Summary</Text>
-        <Text style={styles.optionDetail}>{draft.displayName}</Text>
-        <Text style={styles.optionDetail}>
-          {draft.type === 'LAB' ? 'Lab / public pickup' : 'Individual / private address'}
-        </Text>
-        <Text style={styles.optionDetail}>Pickup area: {draft.pickupArea || 'Not set'}</Text>
-        <Text style={styles.optionDetail}>
-          Printers: {draft.printers.filter((printer) => printer.isActive !== false).length} active
-        </Text>
-        <Text style={styles.optionDetail}>
-          Materials: {selectedMaterials(draft).join(', ') || 'None'}
-        </Text>
+        <CardTitle>Summary</CardTitle>
+        <Body>{draft.displayName}</Body>
+        <EstimateRow
+          label="Type"
+          value={draft.type === 'LAB' ? 'Lab / public pickup' : 'Individual / private address'}
+        />
+        <EstimateRow label="Pickup area" value={draft.pickupArea || 'Not set'} />
+        <EstimateRow
+          label="Printers"
+          value={`${draft.printers.filter((printer) => printer.isActive !== false).length} active`}
+        />
+        <EstimateRow label="Materials" value={selectedMaterials(draft).join(', ') || 'None'} />
       </Card>
 
       <SectionTitle>Agreements</SectionTitle>
@@ -852,9 +859,9 @@ function ReviewStep({
             style={styles.agreementRow}
           >
             <Radio selected={draft.agreements[agreement.key]} />
-            <View style={styles.flex}>
-              <Text style={styles.optionTitle}>{agreement.title}</Text>
-              <Text style={styles.optionDetail}>{agreement.detail}</Text>
+            <View style={styles.agreementCopy}>
+              <CardTitle>{agreement.title}</CardTitle>
+              <Caption>{agreement.detail}</Caption>
             </View>
           </Pressable>
         ))}
@@ -865,38 +872,31 @@ function ReviewStep({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 14 },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  pageTitle: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
-  intro: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
-  helper: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.muted },
   steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stepGap: { gap: 14 },
-  actions: { flexDirection: 'row', gap: 12 },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  cardDetail: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  fieldLabel: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15.7, color: colors.text },
-  finePrint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
-  optionTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
-  optionDetail: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.muted },
+  actions: { flexDirection: 'row', gap: 8 },
 
   optionCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
     backgroundColor: colors.surface,
     padding: 14,
   },
-  optionCardSelected: { backgroundColor: colors.surfaceSubtle },
+  optionCardSelected: { backgroundColor: colors.surfaceSubtle, borderColor: colors.accent },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   removeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.danger },
+
   locationRow: { flexDirection: 'row', gap: 10 },
   axisRow: { flexDirection: 'row', gap: 10 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+
   hoursRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -906,12 +906,21 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.surfaceSubtle,
   },
   dayColumn: { width: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  dayLabel: { fontFamily: fonts.semibold, fontSize: 12, color: colors.text },
   hoursFields: { flex: 1, flexDirection: 'row', gap: 8 },
-  closedText: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
 
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checkIcon: { fontFamily: fonts.bold, fontSize: 16, color: colors.muted, width: 20, textAlign: 'center' },
   checkIconDone: { color: colors.link },
-  agreementRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+
+  agreementRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    padding: 14,
+  },
+  agreementCopy: { flex: 1, gap: 2 },
 });

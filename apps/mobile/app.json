@@ -7,7 +7,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#FFFFFF",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.kamiiqs.forge"
@@ -29,6 +30,7 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
+      "expo-system-ui",
       "expo-font",
       [
         "expo-splash-screen",

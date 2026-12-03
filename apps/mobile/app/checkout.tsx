@@ -173,11 +173,11 @@ function Row({ label, value, emphasis = false }: { label: string; value: string;
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 14 },
   intro: { gap: 6 },
-  title: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
+  title: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },
-  section: { fontFamily: fonts.display, fontSize: 18, lineHeight: 23, color: palette.ink },
+  section: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: palette.ink },
 
   card: {
     backgroundColor: palette.surface,
@@ -188,30 +188,29 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   fileRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  fileName: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: colors.text },
+  fileName: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
 
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
-  rowValue: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.text, ...tabularFigures },
-  rowLabelStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: colors.text },
-  rowValueStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: palette.accent, ...tabularFigures },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  rowLabel: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  rowValue: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 18, color: colors.text, ...tabularFigures },
+  rowLabelStrong: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  rowValueStrong: { fontFamily: fonts.monoBold, fontSize: 18, lineHeight: 23, color: palette.accent, ...tabularFigures },
 
   priceCard: {
-    backgroundColor: palette.soft,
-    borderWidth: 1,
-    borderColor: palette.border,
+    backgroundColor: colors.accentSoft,
+    borderWidth: 0,
     borderRadius: radius.md,
-    padding: 14,
-    gap: 10,
+    padding: 18,
+    gap: 14,
   },
 
   paymentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: touchTarget },
   paymentLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  paymentTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: colors.text },
-  paymentLink: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: palette.accent },
-  paymentHint: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted, ...tabularFigures },
+  paymentTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.text },
+  paymentLink: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: palette.accent },
+  paymentHint: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted, ...tabularFigures },
   divider: { height: 1, backgroundColor: colors.surfaceSubtle },
 
-  error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.danger },
-  terms: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted, textAlign: 'center' },
+  error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.danger },
+  terms: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, textAlign: 'center' },
 });

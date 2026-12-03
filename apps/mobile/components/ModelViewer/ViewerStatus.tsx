@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { fonts } from '../../lib/fonts';
-import { colors, radius, spacing } from '../../lib/theme';
+import { radius, spacing, type ForgePalette } from '../../lib/theme';
+import { useThemedStyles } from '../../lib/themed-style-sheet';
 
 export function ViewerStatus({
   status,
@@ -11,13 +12,14 @@ export function ViewerStatus({
   error: string | null;
   onRetry: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   if (status === 'ready') return null;
 
   return (
     <View style={styles.overlay}>
       {status === 'loading' ? (
         <>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={styles.activity.color} />
           <Text style={styles.overlayText}>Loading model…</Text>
         </>
       ) : (
@@ -37,9 +39,14 @@ export function ViewerStatus({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ForgePalette) => StyleSheet.create({
+  activity: { color: colors.accent },
   overlay: {
-    ...StyleSheet.absoluteFill,
+    position: 'absolute' as const,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
@@ -62,5 +69,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   pressed: { opacity: 0.85 },
-  retryText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.bg },
+  retryText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.onAccent },
 });

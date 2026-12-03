@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05. Orders &amp; Tracking — Forge UI Reference</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <script defer src="../theme-switch.js"></script>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="doc-brand">
+      <img src="../assets/forge-logo.png" alt="Forge logo" />
+      <div>
+        <div class="doc-brand-title">Forge UI Design Reference</div>
+        <div class="doc-brand-sub">05 · My Orders &amp; Live 3D Build-Up Tracking</div>
+      </div>
+    </div>
+    <nav class="doc-nav" aria-label="Reference pages">
+      <a class="doc-nav-link" href="../index.html">Design System</a>
+      <a class="doc-nav-link" href="onboarding-auth.html">Onboarding &amp; Auth</a>
+      <a class="doc-nav-link" href="discover-nearby.html">Discover &amp; Nearby</a>
+      <a class="doc-nav-link" href="upload-configure.html">Upload &amp; Configure</a>
+      <a class="doc-nav-link" href="compare-checkout.html">Compare &amp; Checkout</a>
+      <a class="doc-nav-link active" href="orders-tracking.html">Orders &amp; Tracking</a>
+      <a class="doc-nav-link" href="profile-settings.html">Profile &amp; Messages</a>
+      <a class="doc-nav-link" href="provider-workspace.html">Provider Workspace</a>
+    </nav>
+    <div class="doc-controls">
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-page-theme="light">Docs: Light</button>
+        <button class="mode-btn" type="button" data-page-theme="dark">Docs: Dark</button>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-compare-mode="split">Split</button>
+        <button class="mode-btn" type="button" data-compare-mode="light">Light</button>
+        <button class="mode-btn" type="button" data-compare-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="doc-sidebar">
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Screens on this page</div>
+        <a class="doc-side-item active" href="#orders-list"><span>My Orders Tab</span><span class="doc-side-tag">(tabs)/orders.tsx</span></a>
+        <a class="doc-side-item" href="#order-tracking"><span>Step 05 · 3D Build Tracking</span><span class="doc-side-tag">order/[id].tsx</span></a>
+      </div>
+    </aside>
+
+    <main class="doc-main">
+      <!-- My Orders Tab -->
+      <section class="doc-section" id="orders-list">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/(tabs)/orders.tsx</div>
+            <h1 class="doc-h1">My Orders Tab</h1>
+            <p class="doc-lead"><code>SectionHero</code> with active count badge, Active vs. Past order sections, status pills (<code>Printing</code>, <code>In Queue</code>, <code>Ready for Pickup</code>), and tabular JetBrains Mono prices.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div class="f-section-hero">
+                    <div>
+                      <div class="f-section-hero-title">My orders</div>
+                      <div class="f-section-hero-sub">Every print, from queued to ready for pickup.</div>
+                    </div>
+                    <span class="f-badge info">2 active</span>
+                  </div>
+                  <span class="f-section-title">Active</span>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">Chula Maker Lab</span>
+                      <span class="f-status"><span class="f-status-dot printing"></span>Printing · 64%</span>
+                    </div>
+                    <div class="f-caption">PLA · STANDARD · Qty 2</div>
+                    <div class="f-row-between">
+                      <span class="f-mono f-caption">#FG-48291 · Nov 30</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">฿142.00</span>
+                    </div>
+                  </div>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">Arthit Workshop</span>
+                      <span class="f-status"><span class="f-status-dot queued"></span>In Queue</span>
+                    </div>
+                    <div class="f-caption">PETG · HIGH · Qty 1</div>
+                    <div class="f-row-between">
+                      <span class="f-mono f-caption">#FG-48267 · Nov 29</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">฿88.50</span>
+                    </div>
+                  </div>
+                  <span class="f-section-title">Past orders</span>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">KMITL Maker Studio</span>
+                      <span class="f-status success"><span class="f-status-dot done"></span>Completed</span>
+                    </div>
+                    <div class="f-caption">PLA · DRAFT · Qty 4</div>
+                    <div class="f-row-between">
+                      <span class="f-mono f-caption">#FG-47902 · Nov 22</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">฿196.00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item active"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div class="f-section-hero">
+                    <div>
+                      <div class="f-section-hero-title">My orders</div>
+                      <div class="f-section-hero-sub">Every print, from queued to ready for pickup.</div>
+                    </div>
+                    <span class="f-badge info">2 active</span>
+                  </div>
+                  <span class="f-section-title">Active</span>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">Chula Maker Lab</span>
+                      <span class="f-status"><span class="f-status-dot printing"></span>Printing · 64%</span>
+                    </div>
+                    <div class="f-caption">PLA · STANDARD · Qty 2</div>
+                    <div class="f-row-between">
+                      <span class="f-mono f-caption">#FG-48291 · Nov 30</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">฿142.00</span>
+                    </div>
+                  </div>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">Arthit Workshop</span>
+                      <span class="f-status"><span class="f-status-dot queued"></span>In Queue</span>
+                    </div>
+                    <div class="f-caption">PETG · HIGH · Qty 1</div>
+                    <div class="f-row-between">
+                      <span class="f-mono f-caption">#FG-48267 · Nov 29</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">฿88.50</span>
+                    </div>
+                  </div>
+                  <span class="f-section-title">Past orders</span>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-card-title">KMITL Maker Studio</span>
+                      <span class="f-status success"><span class="f-status-dot done"></span>Completed</span>
+                    </div>
+                    <div class="f-caption">PLA · DRAFT · Qty 4</div>
+                    <div class="f-row-between">
+                      <span class="f-mono f-caption">#FG-47902 · Nov 22</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">฿196.00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item active"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live 3D Build Tracking -->
+      <section class="doc-section" id="order-tracking">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/order/[id].tsx</div>
+            <h2 class="doc-h2">Step 05 · Live 3D Build-Up Tracking</h2>
+            <p class="doc-lead">Shows the 3D <code>ModelViewer</code> with a rising horizontal clipping plane matching <code>progress</code> (64%), the 5-stage <code>TimelineItem</code> rail, build progress bar, ETA thumb card, and <code>Directions</code> / <code>Contact &amp; messages</code> quick actions.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <span class="f-badge success">64% complete</span>
+                  <div>
+                    <span class="f-spec-label">STEP 05 · TRACK</span>
+                    <h2 class="f-page-title">Order #FG-48291</h2>
+                    <p class="f-caption">Printing · 64% · Expected 45 min</p>
+                  </div>
+
+                  <div class="f-viewer-box">
+                    <div class="f-viewer-grid"></div>
+                    <span class="f-viewer-badge">LIVE CLIPPING · 64%</span>
+                    <svg width="108" height="108" viewBox="0 0 120 120" style="position:relative;z-index:1;">
+                      <polygon points="60,16 102,40 60,64 18,40" fill="none" stroke="#D4D4D8" stroke-width="1.5" stroke-dasharray="3 3"/>
+                      <polygon points="18,40 60,64 60,104 18,80" fill="none" stroke="#D4D4D8" stroke-width="1.5" stroke-dasharray="3 3"/>
+                      <polygon points="102,40 60,64 60,104 102,80" fill="none" stroke="#D4D4D8" stroke-width="1.5" stroke-dasharray="3 3"/>
+                      <polygon points="18,54 60,72 60,104 18,80" fill="#0284C7" fill-opacity="0.58" stroke="#0284C7" stroke-width="1.8"/>
+                      <polygon points="102,54 60,72 60,104 102,80" fill="#0284C7" fill-opacity="0.78" stroke="#0284C7" stroke-width="1.8"/>
+                    </svg>
+                    <div class="f-clip-line" style="top:44%;"></div>
+                    <span class="f-clip-label" style="top:44%;">LAYER Z · 64%</span>
+                    <span class="f-viewer-dims">Bed 256 × 256 × 256 mm</span>
+                  </div>
+
+                  <div class="f-timeline">
+                    <div class="f-timeline-item">
+                      <div class="f-timeline-rail"><div class="f-timeline-dot done">✓</div><div class="f-timeline-line done"></div></div>
+                      <div class="f-timeline-copy"><div class="f-timeline-title active">Confirmed</div></div>
+                    </div>
+                    <div class="f-timeline-item">
+                      <div class="f-timeline-rail"><div class="f-timeline-dot done">✓</div><div class="f-timeline-line done"></div></div>
+                      <div class="f-timeline-copy"><div class="f-timeline-title active">In Queue</div></div>
+                    </div>
+                    <div class="f-timeline-item">
+                      <div class="f-timeline-rail"><div class="f-timeline-dot current"></div><div class="f-timeline-line"></div></div>
+                      <div class="f-timeline-copy"><div class="f-timeline-title active">Printing</div><div class="f-timeline-detail">Current status</div></div>
+                    </div>
+                    <div class="f-timeline-item">
+                      <div class="f-timeline-rail"><div class="f-timeline-dot upcoming"></div></div>
+                      <div class="f-timeline-copy" style="padding-bottom:0;"><div class="f-timeline-title">Ready for Pickup</div></div>
+                    </div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-spec-label">BUILD PROGRESS · 64%</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">64%</span>
+                    </div>
+                    <div class="f-progress-track"><div class="f-progress-fill" style="width:64%;"></div></div>
+                  </div>
+
+                  <div class="f-btn-row">
+                    <div class="f-btn ghost sm">📍 Directions</div>
+                    <div class="f-btn ghost sm">💬 Messages</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <span class="f-badge success">64% complete</span>
+                  <div>
+                    <span class="f-spec-label">STEP 05 · TRACK</span>
+                    <h2 class="f-page-title">Order #FG-48291</h2>
+                    <p class="f-caption">Printing · 64% · Expected 45 min</p>
+                  </div>
+
+                  <div class="f-viewer-box">
+                    <div class="f-viewer-grid"></div>
+                    <span class="f-viewer-badge">LIVE CLIPPING · 64%</span>
+                    <svg width="108" height="108" viewBox="0 0 120 120" style="position:relative;z-index:1;">
+                      <polygon points="60,16 102,40 60,64 18,40" fill="none" stroke="#3F3F46" stroke-width="1.5" stroke-dasharray="3 3"/>
+                      <polygon points="18,40 60,64 60,104 18,80" fill="none" stroke="#3F3F46" stroke-width="1.5" stroke-dasharray="3 3"/>
+                      <polygon points="102,40 60,64 60,104 102,80" fill="none" stroke="#3F3F46" stroke-width="1.5" stroke-dasharray="3 3"/>
+                      <polygon points="18,54 60,72 60,104 18,80" fill="#0284C7" fill-opacity="0.58" stroke="#0284C7" stroke-width="1.8"/>
+                      <polygon points="102,54 60,72 60,104 102,80" fill="#0284C7" fill-opacity="0.78" stroke="#0284C7" stroke-width="1.8"/>
+                    </svg>
+                    <div class="f-clip-line" style="top:44%;"></div>
+                    <span class="f-clip-label" style="top:44%;">LAYER Z · 64%</span>
+                    <span class="f-viewer-dims">Bed 256 × 256 × 256 mm</span>
+                  </div>
+
+                  <div class="f-timeline">
+                    <div class="f-timeline-item">
+                      <div class="f-timeline-rail"><div class="f-timeline-dot done">✓</div><div class="f-timeline-line done"></div></div>
+                      <div class="f-timeline-copy"><div class="f-timeline-title active">Confirmed</div></div>
+                    </div>
+                    <div class="f-timeline-item">
+                      <div class="f-timeline-rail"><div class="f-timeline-dot done">✓</div><div class="f-timeline-line done"></div></div>
+                      <div class="f-timeline-copy"><div class="f-timeline-title active">In Queue</div></div>
+                    </div>
+                    <div class="f-timeline-item">
+                      <div class="f-timeline-rail"><div class="f-timeline-dot current"></div><div class="f-timeline-line"></div></div>
+                      <div class="f-timeline-copy"><div class="f-timeline-title active">Printing</div><div class="f-timeline-detail">Current status</div></div>
+                    </div>
+                    <div class="f-timeline-item">
+                      <div class="f-timeline-rail"><div class="f-timeline-dot upcoming"></div></div>
+                      <div class="f-timeline-copy" style="padding-bottom:0;"><div class="f-timeline-title">Ready for Pickup</div></div>
+                    </div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <span class="f-spec-label">BUILD PROGRESS · 64%</span>
+                      <span class="f-mono" style="font-weight:700;color:var(--forge-accent);">64%</span>
+                    </div>
+                    <div class="f-progress-track"><div class="f-progress-fill" style="width:64%;"></div></div>
+                  </div>
+
+                  <div class="f-btn-row">
+                    <div class="f-btn ghost sm">📍 Directions</div>
+                    <div class="f-btn ghost sm">💬 Messages</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

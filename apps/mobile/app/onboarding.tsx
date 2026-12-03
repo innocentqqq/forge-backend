@@ -2,10 +2,10 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
-import { Button, Screen } from '../components/ui';
+import { Button, Caption, HeroTitle, MonoText, Screen, Subtitle } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { fonts } from '../lib/fonts';
-import { colors, radius, spacing } from '../lib/theme';
+import { colors, radius, spacing, touchTarget } from '../lib/theme';
 
 const SLIDES = [
   {
@@ -48,21 +48,21 @@ export default function OnboardingScreen() {
           onPress={() => router.replace('/sign-in')}
           hitSlop={spacing.sm}
         >
-          <Text style={styles.skip}>Skip</Text>
+          <Caption>Skip</Caption>
         </Pressable>
       </View>
 
       <View style={styles.art}>
         <View style={styles.artRing} />
         <View style={styles.artCard}>
-          <Icon name={slide.icon} size={72} color={colors.accent} />
+          <Icon name={slide.icon} size={56} color={colors.accent} />
         </View>
-        <Text style={styles.step}>{slide.step}</Text>
+        <MonoText style={styles.step}>{slide.step}</MonoText>
       </View>
 
       <View style={styles.copy}>
-        <Text style={styles.title}>{slide.title}</Text>
-        <Text style={styles.body}>{slide.body}</Text>
+        <HeroTitle>{slide.title}</HeroTitle>
+        <Subtitle>{slide.body}</Subtitle>
       </View>
 
       <View style={styles.dots} accessibilityRole="tablist" accessibilityLabel="Onboarding pages">
@@ -97,13 +97,12 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8 },
-  skip: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  art: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 },
-  artRing: { position: 'absolute', width: 240, height: 240, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
+  top: { paddingHorizontal: 16, paddingTop: 16 },
+  art: { flex: 1, minHeight: 280, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  artRing: { position: 'absolute', width: 220, height: 220, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   artCard: {
-    width: 156,
-    height: 156,
+    width: 140,
+    height: 140,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -111,15 +110,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  step: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, letterSpacing: 1, color: colors.accent },
-  copy: { paddingHorizontal: 24, gap: 12 },
-  title: { fontFamily: fonts.displayBold, fontSize: 32, lineHeight: 38, color: colors.text },
-  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingVertical: 24 },
+  step: { fontSize: 11, lineHeight: 15, letterSpacing: 1, color: colors.accent },
+  copy: { paddingHorizontal: 24, gap: 10 },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingVertical: 10 },
   dotTarget: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 6, height: 6, borderRadius: 999, backgroundColor: colors.border },
+  dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: colors.border },
   dotActive: { width: 20, backgroundColor: colors.accent },
-  actions: { paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
-  createTarget: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  create: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.accent },
+  actions: { paddingHorizontal: 16, paddingBottom: 24, gap: 10 },
+  createTarget: { minHeight: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  create: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.link },
 });

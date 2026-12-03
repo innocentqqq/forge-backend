@@ -6,12 +6,16 @@ import {
   Badge,
   Banner,
   Button,
+  Caption,
   Card,
+  CardTitle,
   Chip,
   EmptyView,
   ErrorView,
   ForgeLogo,
   LoadingView,
+  MonoText,
+  Row,
   Screen,
   SectionHero,
   SectionTitle,
@@ -27,7 +31,6 @@ import { progressForStatus } from '../lib/order-status';
 import {
   colors,
   layout,
-  radius,
   sectionPalettes,
   touchTarget,
   type AppSection,
@@ -303,8 +306,6 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
             onAvailabilityChange={(isOpen) => void updateAvailability(isOpen)}
           />
         ) : null}
-
-        <View style={{ height: 112 }} />
       </ScrollView>
     </Screen>
   );
@@ -352,57 +353,62 @@ function DashboardSection({
 
   return (
     <View style={styles.sectionGap}>
-      <View style={styles.availability}>
-        <View style={styles.flex}>
-          <Text style={styles.cardTitle}>Accepting new orders</Text>
-          <Text style={styles.cardDetail}>Pause to stop receiving jobs</Text>
-        </View>
-        <Toggle
-          value={provider.availability.isOpen}
-          onValueChange={onAvailabilityChange}
-          accessibilityLabel="Accepting new orders"
-        />
-      </View>
+      <Card>
+        <Row style={styles.availability}>
+          <View style={styles.flex}>
+            <CardTitle>Accepting new orders</CardTitle>
+            <Caption>Pause to stop receiving jobs</Caption>
+          </View>
+          <Toggle
+            value={provider.availability.isOpen}
+            onValueChange={onAvailabilityChange}
+            accessibilityLabel="Accepting new orders"
+          />
+        </Row>
+      </Card>
 
       <View style={styles.statsRow}>
-        <Card style={{ backgroundColor: palette.surface }}>
-          <Text style={styles.statLabel}>This month</Text>
-          <Text style={styles.statValue}>{formatMoney(stats.revenue)}</Text>
-          <Text style={styles.statDetail}>{stats.completed} completed jobs</Text>
+        <Card style={{ ...styles.statCard, backgroundColor: palette.surface }}>
+          <Caption>This month</Caption>
+          <MonoText style={styles.statValue}>{formatMoney(stats.revenue)}</MonoText>
+          <Caption>{stats.completed} completed jobs</Caption>
         </Card>
-        <Card style={{ backgroundColor: palette.surface }}>
-          <Text style={styles.statLabel}>Turnaround</Text>
-          <Text style={styles.statValue}>{provider.turnaroundDays}d</Text>
-          <Text style={styles.statDetail}>{provider.maxActiveOrders} max active orders</Text>
+        <Card style={{ ...styles.statCard, backgroundColor: palette.surface }}>
+          <Caption>Turnaround</Caption>
+          <MonoText style={styles.statValue}>{provider.turnaroundDays}d</MonoText>
+          <Caption>{provider.maxActiveOrders} max active orders</Caption>
         </Card>
       </View>
 
       <Card style={{ backgroundColor: palette.surface }}>
-        <Text style={styles.cardTitle}>Your shop</Text>
-        <Text style={styles.cardDetail}>
+        <CardTitle>Your shop</CardTitle>
+        <Caption>
           {activePrinters} active printer{activePrinters === 1 ? '' : 's'} ·{' '}
           {provider.pickupArea || 'Pickup area not set'}
-        </Text>
+        </Caption>
         <Button
           title="Quick edit printers"
           variant="secondary"
+          size="sm"
           onPress={() => onQuickEdit('printers')}
         />
         <Button
           title="Change open days"
           variant="secondary"
+          size="sm"
           onPress={() => onQuickEdit('hours')}
         />
         <Button
           title="View earnings"
           variant="secondary"
+          size="sm"
           onPress={() => router.push('/provider-earnings' as never)}
         />
-        <Button title="Full provider setup" variant="ghost" onPress={onEditSetup} />
+        <Button title="Full provider setup" variant="ghost" size="sm" onPress={onEditSetup} />
       </Card>
 
-      <View style={styles.ordersHeader}>
-        <Text style={styles.sectionTitle}>Recent jobs</Text>
+      <Row style={styles.ordersHeader}>
+        <SectionTitle>Recent jobs</SectionTitle>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={showAll ? 'Show fewer jobs' : 'Show all jobs'}
@@ -412,7 +418,7 @@ function DashboardSection({
         >
           <Text style={styles.link}>{showAll ? 'Show less' : 'See all'}</Text>
         </Pressable>
-      </View>
+      </Row>
 
       {orders.length === 0 ? (
         <EmptyView
@@ -480,12 +486,12 @@ function OrdersSection({
 
       {filtered.length === 0 ? (
         <Card style={{ backgroundColor: palette.surface }}>
-          <Text style={styles.cardTitle}>Nothing here yet</Text>
-          <Text style={styles.cardDetail}>
+          <CardTitle>Nothing here yet</CardTitle>
+          <Caption>
             {filter === 'all'
               ? 'New print requests will appear here.'
               : 'No jobs match this filter.'}
-          </Text>
+          </Caption>
         </Card>
       ) : (
         filtered.map((order) => (
@@ -512,34 +518,38 @@ function OrderCard({
   onOpen: (order: MarketplaceOrder) => void;
   onUpdateStatus: (order: MarketplaceOrder, status: MarketplaceOrder['status']) => void;
 }) {
+  const status = STATUS_LABELS[order.status] ?? order.status;
+  const progress = order.progress ?? progressForStatus(order.status);
+  const pending = order.status === 'PENDING_ACCEPTANCE';
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Order ${order.order_number}, ${STATUS_LABELS[order.status] ?? order.status}, ${formatMoney(order.price_snapshot)}`}
+    <Card
       onPress={() => onOpen(order)}
-      style={({ pressed }) => [styles.orderCard, pressed && styles.pressed]}
+      accessibilityLabel={`Order ${order.order_number}, ${status}, ${formatMoney(order.price_snapshot)}`}
+      style={styles.orderCard}
     >
-      <View style={styles.orderTop}>
-        <Text style={styles.orderNumber}>#{order.order_number}</Text>
-        <Text style={styles.orderPrice}>{formatMoney(order.price_snapshot)}</Text>
-      </View>
+      <Row style={styles.orderTop}>
+        <MonoText style={styles.orderNumber}>
+          #{order.order_number} · {status} · {progress}%
+        </MonoText>
+        <MonoText style={styles.orderPrice}>{formatMoney(order.price_snapshot)}</MonoText>
+      </Row>
       <Text style={styles.orderTitle} numberOfLines={2}>
         {order.printers?.name ?? 'Print job'}
       </Text>
-      <Text style={styles.orderMeta}>
+      <Caption>
         {order.material} · {QUALITY_LABELS[order.quality]} · Qty {order.quantity}
-      </Text>
-      <Text style={styles.orderMeta}>Placed {formatDate(order.created_at)}</Text>
-      <Badge label={STATUS_LABELS[order.status]} tone="info" />
+      </Caption>
+      <Caption>Placed {formatDate(order.created_at)}</Caption>
+      <Badge label={pending ? 'AWAITING' : status} tone="info" />
 
-      <View style={styles.orderActions}>
-        {order.status === 'PENDING_ACCEPTANCE' ? (
+      <Row style={styles.orderActions}>
+        {pending ? (
           <>
             <Button
               title="Decline"
               variant="secondary"
               size="sm"
-              labelSize="sm"
               onPress={() =>
                 Alert.alert(
                   'Decline this order?',
@@ -554,53 +564,50 @@ function OrderCard({
                   ],
                 )
               }
-              style={styles.declineButton}
+              style={styles.halfButton}
             />
             <Button
-              title="Accept order"
+              title="Accept"
+              accessibilityLabel="Accept order"
               size="sm"
-              labelSize="md"
               onPress={() => onUpdateStatus(order, 'CONFIRMED')}
-              style={styles.acceptButton}
+              style={styles.halfButton}
             />
           </>
         ) : order.status === 'CONFIRMED' ? (
           <Button
             title="Add to queue"
             size="sm"
-            labelSize="md"
             onPress={() => onUpdateStatus(order, 'IN_QUEUE')}
-            style={styles.flex}
+            style={styles.fullButton}
           />
         ) : order.status === 'IN_QUEUE' ? (
           <Button
             title="Start printing"
             size="sm"
-            labelSize="md"
             onPress={() => onUpdateStatus(order, 'PRINTING')}
-            style={styles.flex}
+            style={styles.fullButton}
           />
         ) : order.status === 'PRINTING' ? (
           <Button
-            title="Mark ready for pickup"
+            title="Mark Ready for Pickup"
+            accessibilityLabel="Mark ready for pickup"
             size="sm"
-            labelSize="md"
             onPress={() => onUpdateStatus(order, 'READY_FOR_PICKUP')}
-            style={styles.flex}
+            style={styles.fullButton}
           />
         ) : order.status === 'PICKED_UP' ? (
           <Button
             title="Complete order"
             size="sm"
-            labelSize="md"
             onPress={() => onUpdateStatus(order, 'COMPLETED')}
-            style={styles.flex}
+            style={styles.fullButton}
           />
         ) : (
-          <Text style={styles.orderStatus}>{STATUS_LABELS[order.status]}</Text>
+          <Text style={styles.orderStatus}>{status}</Text>
         )}
-      </View>
-    </Pressable>
+      </Row>
+    </Card>
   );
 }
 
@@ -625,10 +632,8 @@ function SettingsSection({
   return (
     <View style={styles.sectionGap}>
       <Card style={{ backgroundColor: palette.surface }}>
-        <Text style={styles.cardTitle}>Quick edits</Text>
-        <Text style={styles.cardDetail}>
-          Change the things you use most without running the full setup again.
-        </Text>
+        <CardTitle>Quick edits</CardTitle>
+        <Caption>Change the things you use most without running the full setup again.</Caption>
         <SettingRow
           icon={icons.settings}
           title="Shop details & phone"
@@ -667,27 +672,28 @@ function SettingsSection({
       </Card>
 
       <Card style={{ backgroundColor: palette.surface }}>
-        <View style={styles.toggleRow}>
+        <Row style={styles.toggleRow}>
           <View style={styles.flex}>
-            <Text style={styles.cardTitle}>Accepting new orders</Text>
-            <Text style={styles.cardDetail}>Turn this off to pause incoming jobs.</Text>
+            <CardTitle>Accepting new orders</CardTitle>
+            <Caption>Turn this off to pause incoming jobs.</Caption>
           </View>
           <Toggle
             value={provider.availability.isOpen}
             onValueChange={onAvailabilityChange}
             accessibilityLabel="Accepting new orders"
           />
-        </View>
+        </Row>
       </Card>
 
       <Card style={{ backgroundColor: palette.surface }}>
-        <Text style={styles.cardTitle}>Capacity</Text>
-        <Text style={styles.cardDetail}>Turnaround: {provider.turnaroundDays} days</Text>
-        <Text style={styles.cardDetail}>Max active orders: {provider.maxActiveOrders}</Text>
-        <Text style={styles.cardDetail}>Queue slots: {provider.availability.maxQueueSize}</Text>
+        <CardTitle>Capacity</CardTitle>
+        <Caption>Turnaround: {provider.turnaroundDays} days</Caption>
+        <Caption>Max active orders: {provider.maxActiveOrders}</Caption>
+        <Caption>Queue slots: {provider.availability.maxQueueSize}</Caption>
         <Button
           title="Edit capacity"
           variant="secondary"
+          size="sm"
           onPress={() => onQuickEdit('profile')}
         />
       </Card>
@@ -695,38 +701,39 @@ function SettingsSection({
       <View>
         <SectionTitle>Printers</SectionTitle>
         {provider.printers.length === 0 ? (
-          <Text style={styles.empty}>No printers have been added yet.</Text>
+          <Caption>No printers have been added yet.</Caption>
         ) : (
           provider.printers.map((printer) => (
             <Card key={printer.id} style={{ backgroundColor: palette.surface }}>
-              <View style={styles.orderTop}>
-                <Text style={styles.cardTitle}>{printer.name}</Text>
+              <Row style={styles.orderTop}>
+                <CardTitle>{printer.name}</CardTitle>
                 <Badge
                   label={printer.isActive ? 'Active' : 'Paused'}
                   tone={printer.isActive ? 'success' : 'neutral'}
                 />
-              </View>
-              <Text style={styles.cardDetail}>{printer.modelName}</Text>
-              <Text style={styles.cardDetail}>
+              </Row>
+              <Caption>{printer.modelName}</Caption>
+              <Caption>
                 {printer.buildVolume.x} × {printer.buildVolume.y} × {printer.buildVolume.z} mm ·{' '}
                 {printer.materials.join(', ')}
-              </Text>
+              </Caption>
             </Card>
           ))
         )}
         <Button
           title="Add or edit printers"
           variant="secondary"
+          size="sm"
           onPress={() => onQuickEdit('printers')}
         />
       </View>
 
       <Card style={{ backgroundColor: palette.surface }}>
-        <Text style={styles.cardTitle}>Full provider setup</Text>
-        <Text style={styles.cardDetail}>
+        <CardTitle>Full provider setup</CardTitle>
+        <Caption>
           Use the wizard for material rates, agreements, and a complete review of your shop.
-        </Text>
-        <Button title="Open full setup" variant="ghost" onPress={onEditSetup} />
+        </Caption>
+        <Button title="Open full setup" variant="ghost" size="sm" onPress={onEditSetup} />
       </Card>
     </View>
   );
@@ -734,7 +741,7 @@ function SettingsSection({
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.bg },
-  content: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 16 },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
   flex: { flex: 1 },
   pressed: { opacity: 0.85 },
   sectionGap: { gap: 14 },
@@ -759,51 +766,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  pageTitle: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
-  subtitle: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
+  pageTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
   intro: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
   emptyState: { flex: 1, justifyContent: 'center', gap: 14, paddingHorizontal: 8 },
 
-  availability: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 14,
+  availability: { gap: 12 },
+  statsRow: { flexDirection: 'row', gap: 10 },
+  statCard: { gap: 4 },
+  statValue: {
+    fontFamily: fonts.monoBold,
+    fontSize: 19,
+    lineHeight: 23,
+    color: colors.text,
+    ...tabularFigures,
   },
-  statsRow: { flexDirection: 'row', gap: 12 },
-  statLabel: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
-  statValue: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 26.4, color: colors.text, ...tabularFigures },
-  statDetail: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted, ...tabularFigures },
 
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: colors.text },
-  cardDetail: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
-  sectionTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: colors.text },
-  ordersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  ordersHeader: { justifyContent: 'space-between', gap: 8 },
   link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.link },
-  empty: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  toggleRow: { justifyContent: 'space-between', gap: 12 },
 
-  orderCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
-    gap: 6,
+  orderCard: { gap: 8 },
+  orderTop: { justifyContent: 'space-between' },
+  orderNumber: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.muted,
+    ...tabularFigures,
   },
-  orderTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  orderNumber: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.muted, ...tabularFigures },
-  orderPrice: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8, color: colors.text, ...tabularFigures },
-  orderTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: colors.text },
-  orderMeta: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
+  orderPrice: {
+    fontFamily: fonts.monoBold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.accent,
+    ...tabularFigures,
+  },
+  orderTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
   orderStatus: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.link },
-  orderActions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  declineButton: { width: 110, minHeight: touchTarget },
-  acceptButton: { flex: 1, minHeight: touchTarget },
+  orderActions: { marginTop: 2 },
+  halfButton: { flex: 1 },
+  fullButton: { alignSelf: 'stretch' },
 });

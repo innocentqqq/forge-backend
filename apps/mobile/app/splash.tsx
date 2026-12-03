@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet } from "../lib/themed-style-sheet";
-import { ForgeLogo } from "../components/ui";
+import { ForgeLogo, SPLASH_LOGO_SIZE } from "../components/ui";
 import { fonts } from "../lib/fonts";
 import { colors } from "../lib/theme";
 
@@ -17,7 +17,7 @@ export default function SplashScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.center}>
-        <ForgeLogo />
+        <ForgeLogo style={SPLASH_LOGO_SIZE} />
         <Text style={styles.wordmark}>FORGE</Text>
       </View>
     </View>

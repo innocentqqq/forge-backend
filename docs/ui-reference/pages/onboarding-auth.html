@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01. Onboarding &amp; Auth — Forge UI Reference</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <script defer src="../theme-switch.js"></script>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="doc-brand">
+      <img src="../assets/forge-logo.png" alt="Forge logo" />
+      <div>
+        <div class="doc-brand-title">Forge UI Design Reference</div>
+        <div class="doc-brand-sub">01 · Splash, Onboarding &amp; Auth</div>
+      </div>
+    </div>
+    <nav class="doc-nav" aria-label="Reference pages">
+      <a class="doc-nav-link" href="../index.html">Design System</a>
+      <a class="doc-nav-link active" href="onboarding-auth.html">Onboarding &amp; Auth</a>
+      <a class="doc-nav-link" href="discover-nearby.html">Discover &amp; Nearby</a>
+      <a class="doc-nav-link" href="upload-configure.html">Upload &amp; Configure</a>
+      <a class="doc-nav-link" href="compare-checkout.html">Compare &amp; Checkout</a>
+      <a class="doc-nav-link" href="orders-tracking.html">Orders &amp; Tracking</a>
+      <a class="doc-nav-link" href="profile-settings.html">Profile &amp; Messages</a>
+      <a class="doc-nav-link" href="provider-workspace.html">Provider Workspace</a>
+    </nav>
+    <div class="doc-controls">
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-page-theme="light">Docs: Light</button>
+        <button class="mode-btn" type="button" data-page-theme="dark">Docs: Dark</button>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-compare-mode="split">Split</button>
+        <button class="mode-btn" type="button" data-compare-mode="light">Light</button>
+        <button class="mode-btn" type="button" data-compare-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="doc-sidebar">
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Screens on this page</div>
+        <a class="doc-side-item active" href="#splash"><span>Splash Screen</span><span class="doc-side-tag">splash.tsx</span></a>
+        <a class="doc-side-item" href="#onboarding"><span>Onboarding Carousel</span><span class="doc-side-tag">onboarding.tsx</span></a>
+        <a class="doc-side-item" href="#sign-in"><span>Sign In (Auth Panel)</span><span class="doc-side-tag">sign-in.tsx</span></a>
+      </div>
+    </aside>
+
+    <main class="doc-main">
+      <!-- Splash -->
+      <section class="doc-section" id="splash">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/splash.tsx</div>
+            <h1 class="doc-h1">Splash Screen</h1>
+            <p class="doc-lead">Centered Forge logo and bold Space Grotesk wordmark (<code>42px</code>, <code>letter-spacing: 4px</code>) on solid <code>colors.bg</code> (<code>#FFFFFF</code> light / <code>#000000</code> dark).</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light" style="justify-content:center;align-items:center;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+                  <img class="f-splash-logo" src="../assets/forge-logo.png" alt="Forge" style="width:69px;height:70px;object-fit:contain;" />
+                  <div style="font-family:var(--font-display);font-weight:700;font-size:40px;letter-spacing:4px;color:var(--forge-text);">FORGE</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark" style="justify-content:center;align-items:center;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+                  <img class="f-splash-logo" src="../assets/forge-logo.png" alt="Forge" style="width:69px;height:70px;object-fit:contain;" />
+                  <div style="font-family:var(--font-display);font-weight:700;font-size:40px;letter-spacing:4px;color:var(--forge-text);">FORGE</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Onboarding -->
+      <section class="doc-section" id="onboarding">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/onboarding.tsx</div>
+            <h2 class="doc-h2">Onboarding Carousel (Slide 01 / 03)</h2>
+            <p class="doc-lead">Top skip link, circular 240px ring framing a 156px bordered card, JetBrains Mono step indicator, Space Grotesk headline, pill dots, primary CTA, and Create account link.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-scroll no-tabbar" style="justify-content:space-between;">
+                  <div class="f-row-between"><span class="f-caption">Skip</span><span></span></div>
+                  <div class="f-onboard-art">
+                    <div class="f-onboard-ring"></div>
+                    <div class="f-onboard-card">
+                      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+                    </div>
+                    <span class="f-mono" style="font-size:11px;letter-spacing:1px;color:var(--forge-accent);">01 / 03</span>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:10px;padding:0 8px;">
+                    <h2 class="f-hero-title">3D Printing,<br />Within Reach.</h2>
+                    <p class="f-subtitle">Find a nearby printer, upload a model, and get it made without owning a machine.</p>
+                  </div>
+                  <div class="f-dots" style="padding:10px 0;"><span class="f-dot active"></span><span class="f-dot"></span><span class="f-dot"></span></div>
+                  <div style="display:flex;flex-direction:column;gap:10px;align-items:center;">
+                    <div class="f-btn primary">Next</div>
+                    <span class="f-link">Create account</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-scroll no-tabbar" style="justify-content:space-between;">
+                  <div class="f-row-between"><span class="f-caption">Skip</span><span></span></div>
+                  <div class="f-onboard-art">
+                    <div class="f-onboard-ring"></div>
+                    <div class="f-onboard-card">
+                      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+                    </div>
+                    <span class="f-mono" style="font-size:11px;letter-spacing:1px;color:var(--forge-accent);">01 / 03</span>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:10px;padding:0 8px;">
+                    <h2 class="f-hero-title">3D Printing,<br />Within Reach.</h2>
+                    <p class="f-subtitle">Find a nearby printer, upload a model, and get it made without owning a machine.</p>
+                  </div>
+                  <div class="f-dots" style="padding:10px 0;"><span class="f-dot active"></span><span class="f-dot"></span><span class="f-dot"></span></div>
+                  <div style="display:flex;flex-direction:column;gap:10px;align-items:center;">
+                    <div class="f-btn primary">Next</div>
+                    <span class="f-link">Create account</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sign In -->
+      <section class="doc-section" id="sign-in">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/(auth)/sign-in.tsx &amp; components/auth.tsx</div>
+            <h2 class="doc-h2">Sign In (Auth Panel)</h2>
+            <p class="doc-lead">Follows the exact <code>Header / Intro / Form Panel</code> structure. The soft blue form container flips from <code>#E0F2FE</code> (Light) to <code>#0C4A6E</code> (Dark).</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div style="display:flex;flex-direction:column;gap:4px;">
+                    <h2 class="f-hero-title">Welcome back.</h2>
+                    <p class="f-subtitle">Sign in to continue creating.</p>
+                  </div>
+                  <div class="f-panel">
+                    <div class="f-input" style="justify-content:center;font-weight:600;">
+                      <span style="color:#4285F4;font-weight:800;">G</span>
+                      <span>Continue with Google</span>
+                    </div>
+                    <div class="f-row" style="gap:10px;">
+                      <div style="flex:1;height:1px;background:var(--forge-border);"></div>
+                      <span class="f-caption">or</span>
+                      <div style="flex:1;height:1px;background:var(--forge-border);"></div>
+                    </div>
+                    <div class="f-field">
+                      <span class="f-field-label">Email</span>
+                      <div class="f-input"><span class="f-input-placeholder">you@example.com</span></div>
+                    </div>
+                    <div class="f-field">
+                      <span class="f-field-label">Password</span>
+                      <div class="f-input"><span class="f-input-placeholder">Enter your password</span><span class="f-caption">👁</span></div>
+                    </div>
+                    <div class="f-row-between">
+                      <div class="f-row" style="gap:8px;">
+                        <div style="width:18px;height:18px;border-radius:6px;background:var(--forge-accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;">✓</div>
+                        <span class="f-caption">Remember me</span>
+                      </div>
+                      <span class="f-link">Forgot password?</span>
+                    </div>
+                    <div class="f-btn primary">Log in</div>
+                  </div>
+                  <div style="text-align:center;font-size:13px;color:var(--forge-muted);">
+                    New to Forge? <span class="f-link">Sign up</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div style="display:flex;flex-direction:column;gap:4px;">
+                    <h2 class="f-hero-title">Welcome back.</h2>
+                    <p class="f-subtitle">Sign in to continue creating.</p>
+                  </div>
+                  <div class="f-panel">
+                    <div class="f-input" style="justify-content:center;font-weight:600;">
+                      <span style="color:#4285F4;font-weight:800;">G</span>
+                      <span>Continue with Google</span>
+                    </div>
+                    <div class="f-row" style="gap:10px;">
+                      <div style="flex:1;height:1px;background:var(--forge-border);"></div>
+                      <span class="f-caption">or</span>
+                      <div style="flex:1;height:1px;background:var(--forge-border);"></div>
+                    </div>
+                    <div class="f-field">
+                      <span class="f-field-label">Email</span>
+                      <div class="f-input"><span class="f-input-placeholder">you@example.com</span></div>
+                    </div>
+                    <div class="f-field">
+                      <span class="f-field-label">Password</span>
+                      <div class="f-input"><span class="f-input-placeholder">Enter your password</span><span class="f-caption">👁</span></div>
+                    </div>
+                    <div class="f-row-between">
+                      <div class="f-row" style="gap:8px;">
+                        <div style="width:18px;height:18px;border-radius:6px;background:var(--forge-accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;">✓</div>
+                        <span class="f-caption">Remember me</span>
+                      </div>
+                      <span class="f-link">Forgot password?</span>
+                    </div>
+                    <div class="f-btn primary">Log in</div>
+                  </div>
+                  <div style="text-align:center;font-size:13px;color:var(--forge-muted);">
+                    New to Forge? <span class="f-link">Sign up</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

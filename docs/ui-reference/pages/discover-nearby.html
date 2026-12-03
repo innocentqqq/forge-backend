@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02. Discover &amp; Nearby — Forge UI Reference</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <script defer src="../theme-switch.js"></script>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="doc-brand">
+      <img src="../assets/forge-logo.png" alt="Forge logo" />
+      <div>
+        <div class="doc-brand-title">Forge UI Design Reference</div>
+        <div class="doc-brand-sub">02 · Discover Home &amp; Nearby Map</div>
+      </div>
+    </div>
+    <nav class="doc-nav" aria-label="Reference pages">
+      <a class="doc-nav-link" href="../index.html">Design System</a>
+      <a class="doc-nav-link" href="onboarding-auth.html">Onboarding &amp; Auth</a>
+      <a class="doc-nav-link active" href="discover-nearby.html">Discover &amp; Nearby</a>
+      <a class="doc-nav-link" href="upload-configure.html">Upload &amp; Configure</a>
+      <a class="doc-nav-link" href="compare-checkout.html">Compare &amp; Checkout</a>
+      <a class="doc-nav-link" href="orders-tracking.html">Orders &amp; Tracking</a>
+      <a class="doc-nav-link" href="profile-settings.html">Profile &amp; Messages</a>
+      <a class="doc-nav-link" href="provider-workspace.html">Provider Workspace</a>
+    </nav>
+    <div class="doc-controls">
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-page-theme="light">Docs: Light</button>
+        <button class="mode-btn" type="button" data-page-theme="dark">Docs: Dark</button>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-compare-mode="split">Split</button>
+        <button class="mode-btn" type="button" data-compare-mode="light">Light</button>
+        <button class="mode-btn" type="button" data-compare-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="doc-sidebar">
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Screens on this page</div>
+        <a class="doc-side-item active" href="#discover"><span>Discover Home</span><span class="doc-side-tag">home</span></a>
+        <a class="doc-side-item" href="#nearby"><span>Nearby Printers &amp; Map</span><span class="doc-side-tag">providers</span></a>
+      </div>
+    </aside>
+
+    <main class="doc-main">
+      <!-- Discover -->
+      <section class="doc-section" id="discover">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/(tabs)/index.tsx</div>
+            <h1 class="doc-h1">Discover Home Tab</h1>
+            <p class="doc-lead">Time-based greeting, bold hero headline, search bar, Upload quick card, Nearby printers list with <code>AVAILABLE</code> status pills, and 5-tab floating bottom navigation.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div>
+                    <p class="f-subtitle">Good afternoon</p>
+                    <h2 class="f-hero-title" style="font-size:27px;line-height:33px;">Turn Your 3D Ideas<br />Into Reality.</h2>
+                  </div>
+                  <div class="f-input"><span style="color:var(--forge-accent);">⌕</span><span class="f-input-placeholder">Search printers, materials, models</span></div>
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile" style="font-size:22px;font-weight:700;">＋</div>
+                    <div style="flex:1;">
+                      <div class="f-section-title">Upload</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">STL, OBJ or 3MF · up to 50 MB</div>
+                    </div>
+                    <span class="f-caption">›</span>
+                  </div>
+                  <div class="f-row-between">
+                    <span class="f-section-title">Nearby printers</span>
+                    <span class="f-link">View list</span>
+                  </div>
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile">⎙</div>
+                    <div style="flex:1;">
+                      <div class="f-card-title">Chula Engineering FabLab</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">1.2 km away · 6 printers</div>
+                    </div>
+                    <span class="f-status success"><span class="f-status-dot done"></span>AVAILABLE</span>
+                  </div>
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile">⎙</div>
+                    <div style="flex:1;">
+                      <div class="f-card-title">KMITL Maker Studio</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">2.4 km away · 4 printers</div>
+                    </div>
+                    <span class="f-status success"><span class="f-status-dot done"></span>AVAILABLE</span>
+                  </div>
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile">⎙</div>
+                    <div style="flex:1;">
+                      <div class="f-card-title">Arthit Prusa Workshop</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">3.1 km away · 2 printers</div>
+                    </div>
+                    <span class="f-status success"><span class="f-status-dot done"></span>AVAILABLE</span>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item active"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div>
+                    <p class="f-subtitle">Good afternoon</p>
+                    <h2 class="f-hero-title" style="font-size:27px;line-height:33px;">Turn Your 3D Ideas<br />Into Reality.</h2>
+                  </div>
+                  <div class="f-input"><span style="color:var(--forge-accent);">⌕</span><span class="f-input-placeholder">Search printers, materials, models</span></div>
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile" style="font-size:22px;font-weight:700;">＋</div>
+                    <div style="flex:1;">
+                      <div class="f-section-title">Upload</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">STL, OBJ or 3MF · up to 50 MB</div>
+                    </div>
+                    <span class="f-caption">›</span>
+                  </div>
+                  <div class="f-row-between">
+                    <span class="f-section-title">Nearby printers</span>
+                    <span class="f-link">View list</span>
+                  </div>
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile">⎙</div>
+                    <div style="flex:1;">
+                      <div class="f-card-title">Chula Engineering FabLab</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">1.2 km away · 6 printers</div>
+                    </div>
+                    <span class="f-status success"><span class="f-status-dot done"></span>AVAILABLE</span>
+                  </div>
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile">⎙</div>
+                    <div style="flex:1;">
+                      <div class="f-card-title">KMITL Maker Studio</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">2.4 km away · 4 printers</div>
+                    </div>
+                    <span class="f-status success"><span class="f-status-dot done"></span>AVAILABLE</span>
+                  </div>
+                  <div class="f-card" style="flex-direction:row;align-items:center;padding:12px;">
+                    <div class="f-icon-tile">⎙</div>
+                    <div style="flex:1;">
+                      <div class="f-card-title">Arthit Prusa Workshop</div>
+                      <div class="f-mono" style="font-size:11px;color:var(--forge-muted);">3.1 km away · 2 printers</div>
+                    </div>
+                    <span class="f-status success"><span class="f-status-dot done"></span>AVAILABLE</span>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item active"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Nearby -->
+      <section class="doc-section" id="nearby">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/nearby.tsx</div>
+            <h2 class="doc-h2">Nearby Printers &amp; Map</h2>
+            <p class="doc-lead">Spec label eyebrow, search field, embedded map panel with <code>My location</code> secondary button and pin markers, horizontal material chips (<code>All</code>, <code>PLA</code>, <code>PETG</code>, <code>ABS</code>, <code>TPU</code>), and maker cards.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div>
+                    <span class="f-spec-label">NEARBY</span>
+                    <h2 class="f-page-title">Printers near you</h2>
+                    <p class="f-caption">Bangkok, Thailand · 5 available printers</p>
+                  </div>
+                  <div class="f-input"><span style="color:var(--forge-accent);">⌕</span><span class="f-input-placeholder">Search a printer or machine</span></div>
+                  <div class="f-card" style="padding:12px;">
+                    <div class="f-row-between">
+                      <span class="f-spec-label">MAP · 5 AVAILABLE PRINTERS</span>
+                      <div class="f-btn secondary sm">My location</div>
+                    </div>
+                    <div class="f-map-box">
+                      <div class="f-map-roads"></div>
+                      <div class="f-map-pin" style="top:28%;left:32%;">1</div>
+                      <div class="f-map-pin" style="top:54%;left:58%;">2</div>
+                      <div class="f-map-pin" style="top:38%;left:74%;">3</div>
+                    </div>
+                  </div>
+                  <div class="f-chip-row">
+                    <span class="f-chip active">All</span>
+                    <span class="f-chip">PLA</span>
+                    <span class="f-chip">PETG</span>
+                    <span class="f-chip">ABS</span>
+                    <span class="f-chip">TPU</span>
+                  </div>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <div>
+                        <div class="f-card-title">Chula Engineering FabLab</div>
+                        <div class="f-caption">Bambu X1 Carbon · PLA, PETG, ABS</div>
+                      </div>
+                      <span class="f-status success"><span class="f-status-dot done"></span>1.2 km</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item active"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll">
+                  <div>
+                    <span class="f-spec-label">NEARBY</span>
+                    <h2 class="f-page-title">Printers near you</h2>
+                    <p class="f-caption">Bangkok, Thailand · 5 available printers</p>
+                  </div>
+                  <div class="f-input"><span style="color:var(--forge-accent);">⌕</span><span class="f-input-placeholder">Search a printer or machine</span></div>
+                  <div class="f-card" style="padding:12px;">
+                    <div class="f-row-between">
+                      <span class="f-spec-label">MAP · 5 AVAILABLE PRINTERS</span>
+                      <div class="f-btn secondary sm">My location</div>
+                    </div>
+                    <div class="f-map-box">
+                      <div class="f-map-roads"></div>
+                      <div class="f-map-pin" style="top:28%;left:32%;">1</div>
+                      <div class="f-map-pin" style="top:54%;left:58%;">2</div>
+                      <div class="f-map-pin" style="top:38%;left:74%;">3</div>
+                    </div>
+                  </div>
+                  <div class="f-chip-row">
+                    <span class="f-chip active">All</span>
+                    <span class="f-chip">PLA</span>
+                    <span class="f-chip">PETG</span>
+                    <span class="f-chip">ABS</span>
+                    <span class="f-chip">TPU</span>
+                  </div>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <div>
+                        <div class="f-card-title">Chula Engineering FabLab</div>
+                        <div class="f-caption">Bambu X1 Carbon · PLA, PETG, ABS</div>
+                      </div>
+                      <span class="f-status success"><span class="f-status-dot done"></span>1.2 km</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="f-bottom-nav-wrap">
+                  <div class="f-bottom-nav">
+                    <div class="f-nav-item"><span>⌂</span><span>Discover</span></div>
+                    <div class="f-nav-item active"><span>⌕</span><span>Nearby</span></div>
+                    <div class="f-nav-item"><span>＋</span><span>Upload</span></div>
+                    <div class="f-nav-item"><span>◫</span><span>Orders</span></div>
+                    <div class="f-nav-item"><span>○</span><span>Profile</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

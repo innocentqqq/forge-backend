@@ -1,13 +1,24 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
-import { AppHeader, Banner, Button, LoadingView, Screen, TextField } from '../components/ui';
+import {
+  AppHeader,
+  Banner,
+  Button,
+  Card,
+  CardTitle,
+  Caption,
+  ForgeAvatar,
+  LoadingView,
+  Screen,
+  SectionHero,
+  TextField,
+} from '../components/ui';
 import { icons } from '../components/icons';
 import { emailDisplayName } from '../lib/account';
 import { api } from '../lib/api';
-import { fonts } from '../lib/fonts';
-import { colors, radius } from '../lib/theme';
+import { layout } from '../lib/theme';
 import type { Profile } from '../lib/types';
 
 export default function EditProfileScreen() {
@@ -69,19 +80,21 @@ export default function EditProfileScreen() {
     <Screen>
       <AppHeader back />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Edit profile</Text>
+        <SectionHero
+          section="profile"
+          title="Edit profile"
+          subtitle="Update the details customers see on your orders."
+        />
 
         <View style={styles.account}>
-          <View style={styles.avatar}>
-            <Text style={styles.initials}>{initials}</Text>
-          </View>
+          <ForgeAvatar initials={initials} />
           <View style={styles.accountCopy}>
-            <Text style={styles.name}>{displayName}</Text>
-            <Text style={styles.email}>{accountLabel}</Text>
+            <CardTitle>{displayName}</CardTitle>
+            <Caption>{accountLabel}</Caption>
           </View>
         </View>
 
-        <View style={styles.card}>
+        <Card>
           <TextField
             label="Full name"
             icon={icons.user}
@@ -107,7 +120,7 @@ export default function EditProfileScreen() {
             autoComplete="tel"
             placeholder="+66 81 234 5678"
           />
-        </View>
+        </Card>
 
         {error ? <Banner message={error} /> : null}
 
@@ -118,29 +131,7 @@ export default function EditProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32, gap: 16 },
-  title: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text },
-
-  account: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initials: { fontFamily: fonts.extrabold, fontSize: 20, lineHeight: 24.2, color: colors.text },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
+  account: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   accountCopy: { flex: 1, gap: 2 },
-  name: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 19.4, color: colors.text },
-  email: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 15.7, color: colors.muted },
-
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
-    gap: 10,
-  },
 });

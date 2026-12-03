@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { StyleSheet } from '../../lib/themed-style-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNavigation, type BottomNavKey } from '../../components/ui';
-import { colors } from '../../lib/theme';
+import { useTheme } from '../../lib/theme-context';
 
 const ROUTES: Record<BottomNavKey, string> = {
   discover: '/',
@@ -28,7 +28,7 @@ function ForgeTabBar({ state }: BottomTabBarProps) {
   const active = TAB_KEYS[focusedName] ?? 'discover';
 
   return (
-    <View style={[styles.wrapper, { bottom: Math.max(10, insets.bottom) }]}>
+    <View style={[styles.wrapper, { bottom: Math.max(12, insets.bottom) }]}>
       <BottomNavigation
         active={active}
         onPress={(key) => router.navigate(ROUTES[key] as never)}
@@ -38,9 +38,10 @@ function ForgeTabBar({ state }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  const { palette } = useTheme();
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: palette.bg } }}
       tabBar={(props) => <ForgeTabBar {...props} />}
     >
       <Tabs.Screen name="index" options={{ title: 'Discover' }} />
@@ -51,5 +52,5 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { position: 'absolute', left: 16, right: 16 },
+  wrapper: { position: 'absolute', left: 14, right: 14 },
 });

@@ -87,12 +87,12 @@ function OrderCard({ order, onPress }: { order: MarketplaceOrder; onPress: () =>
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 14 },
-  section: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20.8, color: palette.ink },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96, gap: 14 },
+  section: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: palette.ink },
   error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.danger },
   card: {
     padding: 14,
-    gap: 8,
+    gap: 10,
     borderRadius: radius.md,
     backgroundColor: palette.surface,
     borderWidth: 1,
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  provider: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
-  detail: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
-  price: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18.2, color: palette.accent, ...tabularFigures },
+  provider: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  detail: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.muted, ...tabularFigures },
+  price: { fontFamily: fonts.monoBold, fontSize: 14, lineHeight: 19, color: palette.accent, ...tabularFigures },
 });

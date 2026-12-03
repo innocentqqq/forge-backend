@@ -52,7 +52,7 @@ export function ProviderTabBar({ state, emitter, navigateToTab }: BottomTabBarPr
                 size={22}
                 color={focused ? palette.accent : colors.muted}
               />
-              <Text style={[styles.label, focused && { color: palette.accent, fontFamily: fonts.bold }]}>
+              <Text style={[styles.label, focused && styles.labelActive]}>
                 {tab.label}
               </Text>
             </Pressable>
@@ -66,19 +66,18 @@ export function ProviderTabBar({ state, emitter, navigateToTab }: BottomTabBarPr
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: 15,
-    right: 15,
+    left: 14,
+    right: 14,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 6,
-    gap: 2,
+    paddingHorizontal: 6,
+    minHeight: 56,
+    justifyContent: 'center',
   },
-  tabs: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  label: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
-  labelActive: { fontFamily: fonts.bold, color: colors.text },
+  label: { fontFamily: fonts.regular, fontSize: 10, lineHeight: 13, color: colors.muted },
+  labelActive: { fontFamily: fonts.semibold, color: colors.accent },
 });

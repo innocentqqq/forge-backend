@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { StyleSheet } from '../../lib/themed-style-sheet';
-import { Banner, Button, Screen } from '../../components/ui';
+import { Banner, Button, PageTitle, Screen } from '../../components/ui';
 import {
   clearOAuthIntent,
   isNewOAuthUser,
@@ -11,7 +11,6 @@ import {
   signOutLocally,
 } from '../../lib/oauth';
 import { supabase } from '../../lib/supabase';
-import { fonts } from '../../lib/fonts';
 import { colors } from '../../lib/theme';
 
 export default function AuthCallbackScreen() {
@@ -104,17 +103,22 @@ export default function AuthCallbackScreen() {
   return (
     <Screen>
       <View style={styles.content}>
-        <Text style={styles.title}>
-          {error ? (intent ? 'Sign-in failed' : 'Confirmation failed') : 'Finishing sign-in'}
-        </Text>
+        <View style={styles.titleWrap}>
+          <PageTitle>
+            {error ? (intent ? 'Sign-in failed' : 'Confirmation failed') : 'Finishing sign-in'}
+          </PageTitle>
+        </View>
         {error ? <Banner message={error} /> : <ActivityIndicator size="large" color={colors.accent} />}
-        {finished && error ? <Button title="Back to sign in" onPress={() => router.replace('/sign-in')} /> : null}
+        {finished && error ? (
+          <Button title="Back to sign in" onPress={() => router.replace('/sign-in')} style={styles.action} />
+        ) : null}
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, padding: 24, justifyContent: 'center', gap: 16 },
-  title: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 29, color: colors.text, textAlign: 'center' },
+  content: { flex: 1, padding: 24, justifyContent: 'center', gap: 14 },
+  titleWrap: { alignItems: 'center' },
+  action: { alignSelf: 'stretch' },
 });

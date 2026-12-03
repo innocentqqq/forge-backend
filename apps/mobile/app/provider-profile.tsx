@@ -1,15 +1,18 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import {
   AppHeader,
   Badge,
   Button,
+  Card,
+  CardTitle,
   EmptyView,
   ErrorView,
   ForgeAvatar,
   LoadingView,
+  MonoText,
   Screen,
   SettingRow,
   SpecLabel,
@@ -19,9 +22,8 @@ import { accountDisplayName } from '../lib/account';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatMoney } from '../lib/format';
-import { fonts } from '../lib/fonts';
 import type { ProviderProfile } from '../lib/provider-onboarding';
-import { colors, radius } from '../lib/theme';
+import { colors, layout } from '../lib/theme';
 import type { MarketplaceOrder } from '../lib/marketplace-types';
 
 export default function ProviderProfileScreen() {
@@ -98,33 +100,33 @@ export default function ProviderProfileScreen() {
     <Screen>
       <AppHeader back section="shop" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.identity}>
-          <ForgeAvatar initials={initials} size={64} />
+        <Card style={styles.identity}>
+          <ForgeAvatar initials={initials} />
           <View style={styles.identityCopy}>
-            <Text style={styles.name} numberOfLines={2}>{accountName}</Text>
-            <Text style={styles.subtitle} numberOfLines={2}>
+            <CardTitle>{accountName}</CardTitle>
+            <MonoText style={styles.subtitle}>
               {provider.displayName} · {provider.verification.isVerified ? 'Verified' : 'Unverified'} ·{' '}
               {provider.pickupArea} · {activePrinters} printers
-            </Text>
+            </MonoText>
           </View>
-        </View>
+        </Card>
 
         <View style={styles.statsRow}>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{completed}</Text>
-            <Text style={styles.statLabel}>COMPLETED</Text>
-          </View>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{activePrinters}</Text>
-            <Text style={styles.statLabel}>PRINTERS</Text>
-          </View>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{formatMoney(revenue)}</Text>
-            <Text style={styles.statLabel}>REVENUE</Text>
-          </View>
+          <Card style={styles.stat}>
+            <MonoText style={styles.statValue}>{completed}</MonoText>
+            <SpecLabel>COMPLETED</SpecLabel>
+          </Card>
+          <Card style={styles.stat}>
+            <MonoText style={styles.statValue}>{activePrinters}</MonoText>
+            <SpecLabel>PRINTERS</SpecLabel>
+          </Card>
+          <Card style={styles.stat}>
+            <MonoText style={styles.statValue}>{formatMoney(revenue)}</MonoText>
+            <SpecLabel>REVENUE</SpecLabel>
+          </Card>
         </View>
 
-        <View style={styles.sectionCard}>
+        <Card>
           <View style={styles.sectionHead}>
             <SpecLabel>SHOP DETAILS</SpecLabel>
             <Badge label={provider.status === 'active' ? 'LIVE' : provider.status.toUpperCase()} tone="success" />
@@ -150,9 +152,9 @@ export default function ProviderProfileScreen() {
             accent={colors.accent}
             onPress={() => router.push('/provider-shop/printers' as never)}
           />
-        </View>
+        </Card>
 
-        <View style={styles.sectionCard}>
+        <Card>
           <SpecLabel>WORKSPACE</SpecLabel>
           <SettingRow
             icon={icons.briefcase}
@@ -168,59 +170,31 @@ export default function ProviderProfileScreen() {
             accent={colors.accent}
             onPress={() => router.replace('/(tabs)' as never)}
           />
-        </View>
+        </Card>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open full provider setup"
+        <Button
+          title="Open full provider setup"
+          variant="ghost"
+          size="sm"
+          style={styles.setupButton}
           onPress={() => router.push('/provider-onboarding' as never)}
-          hitSlop={8}
-        >
-          <Text style={styles.link}>Open full provider setup</Text>
-        </Pressable>
-        <View style={{ height: 32 }} />
+        />
+        <View style={{ height: 24 }} />
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
-  identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 14,
-  },
-  identityCopy: { flex: 1, gap: 5 },
-  name: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 27, color: colors.text },
-  subtitle: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: colors.muted },
+  content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
+  identity: { flexDirection: 'row', alignItems: 'center' },
+  identityCopy: { flex: 1, gap: 4 },
+  subtitle: { fontSize: 11, lineHeight: 16 },
 
-  statsRow: { flexDirection: 'row', gap: 8 },
-  stat: {
-    flex: 1,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 12,
-    gap: 5,
-  },
-  statValue: { fontFamily: fonts.monoBold, fontSize: 18, lineHeight: 23, color: colors.text },
-  statLabel: { fontFamily: fonts.mono, fontSize: 9, lineHeight: 12, letterSpacing: 0.6, color: colors.muted },
+  statsRow: { flexDirection: 'row', gap: 10 },
+  stat: { flex: 1, gap: 4 },
+  statValue: { fontSize: 18, lineHeight: 23 },
 
-  sectionCard: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 14,
-    gap: 10,
-  },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.accent, textAlign: 'center' },
+  setupButton: { width: '100%' },
 });

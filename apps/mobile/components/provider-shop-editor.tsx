@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import { LocationPicker, parseCoordinate } from './location-picker';
 import {
@@ -8,11 +8,15 @@ import {
   Badge,
   Banner,
   Button,
+  Caption,
   Card,
+  CardTitle,
   Chip,
   ErrorView,
   FilledField,
+  Label,
   LoadingView,
+  Row,
   ScreenScroll,
   SectionHero,
   SectionTitle,
@@ -20,7 +24,6 @@ import {
   Toggle,
 } from './ui';
 import { api } from '../lib/api';
-import { fonts } from '../lib/fonts';
 import {
   DAY_LABELS,
   emptyHours,
@@ -111,8 +114,8 @@ export default function ProviderShopEditor({ section }: { section: ProviderShopS
         <ErrorView message={error} onRetry={() => void load()} />
       ) : !provider ? (
         <Card>
-          <Text style={styles.cardTitle}>No provider profile yet</Text>
-          <Text style={styles.cardDetail}>Finish provider setup before using quick settings.</Text>
+          <CardTitle>No provider profile yet</CardTitle>
+          <Caption>Finish provider setup before using quick settings.</Caption>
         </Card>
       ) : (
         <>
@@ -400,15 +403,15 @@ function LocationForm({ provider, onSaved, onError }: FormProps) {
           />
         )}
 
-        <Text style={styles.finePrint}>
+        <Caption>
           {isIndividual
             ? 'The public search point is set automatically from the private pin.'
             : 'The public pickup point is set from the map.'}
-        </Text>
+        </Caption>
 
         {isIndividual ? (
           <>
-            <Text style={styles.finePrint}>Private exact coordinates are never shown in search.</Text>
+            <Caption>Private exact coordinates are never shown in search.</Caption>
             <View style={styles.row}>
               <View style={styles.flex}>
                 <FilledField
@@ -492,26 +495,26 @@ function HoursForm({ provider, onSaved, onError }: FormProps) {
   return (
     <View style={styles.stack}>
       <Card>
-        <View style={styles.headerRow}>
-          <Text style={styles.cardTitle}>Weekly pickup schedule</Text>
+        <Row style={styles.headerRow}>
+          <CardTitle>Weekly pickup schedule</CardTitle>
           <Button title="Weekdays 9–5" variant="secondary" onPress={applyWeekdays} />
-        </View>
-        <Text style={styles.finePrint}>
+        </Row>
+        <Caption>
           Closed days stay hidden from customers. Times are used for pickup only.
-        </Text>
+        </Caption>
 
         {PICKUP_DAYS.map((day) => {
           const range = hours[day];
           return (
             <View key={day} style={styles.dayBlock}>
-              <View style={styles.toggleRow}>
-                <Text style={styles.dayLabel}>{DAY_LABELS[day]}</Text>
+              <Row style={styles.toggleRow}>
+                <Label>{DAY_LABELS[day]}</Label>
                 <Toggle
                   value={Boolean(range)}
                   onValueChange={(enabled) => toggleDay(day, enabled)}
                   accessibilityLabel={`Open for pickup on ${DAY_LABELS[day]}`}
                 />
-              </View>
+              </Row>
               {range ? (
                 <View style={styles.row}>
                   <View style={styles.flex}>
@@ -532,7 +535,7 @@ function HoursForm({ provider, onSaved, onError }: FormProps) {
                   </View>
                 </View>
               ) : (
-                <Text style={styles.closedText}>Closed</Text>
+                <Caption>Closed</Caption>
               )}
             </View>
           );
@@ -585,8 +588,8 @@ function PrintersForm({ provider, onSaved, onError }: FormProps) {
     <View style={styles.stack}>
       {rows.length === 0 ? (
         <Card>
-          <Text style={styles.cardTitle}>No printers yet</Text>
-          <Text style={styles.cardDetail}>Add a machine to start receiving print jobs.</Text>
+          <CardTitle>No printers yet</CardTitle>
+          <Caption>Add a machine to start receiving print jobs.</Caption>
         </Card>
       ) : null}
 
@@ -601,10 +604,10 @@ function PrintersForm({ provider, onSaved, onError }: FormProps) {
       ))}
 
       <Button title="Add printer" variant="secondary" onPress={addPrinter} />
-      <Text style={styles.finePrint}>
+      <Caption>
         Material prices are still managed in the full setup wizard. Quick edits here change the
         machine, materials, and active state.
-      </Text>
+      </Caption>
     </View>
   );
 }
@@ -680,10 +683,10 @@ function PrinterEditorCard({
 
   return (
     <Card>
-      <View style={styles.headerRow}>
-        <Text style={styles.cardTitle}>{printer ? 'Edit printer' : 'New printer'}</Text>
+      <Row style={styles.headerRow}>
+        <CardTitle>{printer ? 'Edit printer' : 'New printer'}</CardTitle>
         <Button title="Remove" variant="ghost" onPress={onRemove} />
-      </View>
+      </Row>
 
       <TextField
         label="Printer name"
@@ -698,7 +701,7 @@ function PrinterEditorCard({
         placeholder="X1 Carbon"
       />
 
-      <Text style={styles.fieldLabel}>Build volume (mm)</Text>
+      <Label>Build volume (mm)</Label>
       <View style={styles.row}>
         <View style={styles.flex}>
           <FilledField label="X" value={form.x} onChangeText={(value) => patch({ x: value })} keyboardType="number-pad" />
@@ -711,7 +714,7 @@ function PrinterEditorCard({
         </View>
       </View>
 
-      <Text style={styles.fieldLabel}>Materials</Text>
+      <Label>Materials</Label>
       <View style={styles.chipRow}>
         {MATERIALS.map((material) => (
           <Chip
@@ -723,14 +726,14 @@ function PrinterEditorCard({
         ))}
       </View>
 
-      <View style={styles.toggleRow}>
-        <Text style={styles.cardDetail}>Available for orders</Text>
+      <Row style={styles.toggleRow}>
+        <Caption>Available for orders</Caption>
         <Toggle
           value={form.isActive}
           onValueChange={(value) => patch({ isActive: value })}
           accessibilityLabel="Available for orders"
         />
-      </View>
+      </Row>
 
       <Button title={printer ? 'Save printer' : 'Add printer'} onPress={() => void save()} loading={saving} />
     </Card>
@@ -742,28 +745,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 10 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
-  cardDetail: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  fieldLabel: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
-  finePrint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
+  headerRow: { justifyContent: 'space-between', gap: 12 },
+  toggleRow: { justifyContent: 'space-between', gap: 12 },
   dayBlock: {
     gap: 8,
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: colors.surfaceSubtle,
   },
-  dayLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
-  closedText: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
 });

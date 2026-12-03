@@ -26,5 +26,5 @@ export default function UploadScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 },
 });

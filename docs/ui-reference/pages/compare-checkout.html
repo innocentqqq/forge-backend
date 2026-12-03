@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04. Compare &amp; Checkout — Forge UI Reference</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <script defer src="../theme-switch.js"></script>
+</head>
+<body>
+  <header class="doc-topbar">
+    <div class="doc-brand">
+      <img src="../assets/forge-logo.png" alt="Forge logo" />
+      <div>
+        <div class="doc-brand-title">Forge UI Design Reference</div>
+        <div class="doc-brand-sub">04 · Compare Providers, Checkout &amp; Confirmation</div>
+      </div>
+    </div>
+    <nav class="doc-nav" aria-label="Reference pages">
+      <a class="doc-nav-link" href="../index.html">Design System</a>
+      <a class="doc-nav-link" href="onboarding-auth.html">Onboarding &amp; Auth</a>
+      <a class="doc-nav-link" href="discover-nearby.html">Discover &amp; Nearby</a>
+      <a class="doc-nav-link" href="upload-configure.html">Upload &amp; Configure</a>
+      <a class="doc-nav-link active" href="compare-checkout.html">Compare &amp; Checkout</a>
+      <a class="doc-nav-link" href="orders-tracking.html">Orders &amp; Tracking</a>
+      <a class="doc-nav-link" href="profile-settings.html">Profile &amp; Messages</a>
+      <a class="doc-nav-link" href="provider-workspace.html">Provider Workspace</a>
+    </nav>
+    <div class="doc-controls">
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-page-theme="light">Docs: Light</button>
+        <button class="mode-btn" type="button" data-page-theme="dark">Docs: Dark</button>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" type="button" data-compare-mode="split">Split</button>
+        <button class="mode-btn" type="button" data-compare-mode="light">Light</button>
+        <button class="mode-btn" type="button" data-compare-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <aside class="doc-sidebar">
+      <div class="doc-side-group">
+        <div class="doc-side-heading">Screens on this page</div>
+        <a class="doc-side-item active" href="#compare"><span>Step 03 · Compare Providers</span><span class="doc-side-tag">printers.tsx</span></a>
+        <a class="doc-side-item" href="#checkout"><span>Step 04 · Review &amp; Payment</span><span class="doc-side-tag">checkout.tsx</span></a>
+        <a class="doc-side-item" href="#confirmation"><span>Order Confirmation</span><span class="doc-side-tag">confirmation</span></a>
+      </div>
+    </aside>
+
+    <main class="doc-main">
+      <!-- Compare Providers -->
+      <section class="doc-section" id="compare">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/printers.tsx &amp; components/provider-card.tsx</div>
+            <h1 class="doc-h1">Step 03 · Compare Providers</h1>
+            <p class="doc-lead">Sort chips (<code>Nearest</code>, <code>Cheapest</code>, <code>Fastest</code>), material filter, selected state highlight, individual privacy note, and disabled <code>Model doesn't fit</code> build-volume warning.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <span class="f-spec-label">STEP 03 · COMPARE</span>
+                    <h2 class="f-page-title">Compare providers</h2>
+                    <p class="f-caption">Sort by lowest price, nearest, or fastest</p>
+                  </div>
+                  <span class="f-badge success">3 found</span>
+                  <div class="f-chip-row">
+                    <span class="f-chip active">Nearest</span>
+                    <span class="f-chip">Cheapest</span>
+                    <span class="f-chip">Fastest</span>
+                  </div>
+
+                  <div class="f-card selected">
+                    <div class="f-row">
+                      <div class="f-avatar sm">C</div>
+                      <div style="flex:1;">
+                        <div class="f-row" style="gap:6px;"><span class="f-card-title">Chula Maker Lab</span><span class="f-badge success">Verified</span></div>
+                        <div class="f-caption">Lab / makerspace</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div class="f-caption">from</div>
+                        <div class="f-mono" style="font-weight:700;font-size:15px;">฿140.00</div>
+                      </div>
+                    </div>
+                    <div class="f-mono" style="font-size:11.5px;color:var(--forge-muted);">1.2 km away · 18 hr estimate</div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row">
+                      <div class="f-avatar sm">A</div>
+                      <div style="flex:1;">
+                        <div class="f-card-title">Arthit Workshop</div>
+                        <div class="f-caption">Individual maker</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div class="f-caption">from</div>
+                        <div class="f-mono" style="font-weight:700;font-size:15px;">฿128.00</div>
+                      </div>
+                    </div>
+                    <div class="f-mono" style="font-size:11.5px;color:var(--forge-muted);">2.6 km away · 24 hr estimate</div>
+                    <div class="f-caption" style="color:var(--forge-link);">Exact address is shared after the provider accepts.</div>
+                  </div>
+
+                  <div class="f-card disabled">
+                    <div class="f-row">
+                      <div class="f-avatar sm">M</div>
+                      <div style="flex:1;">
+                        <div class="f-card-title">Mini Desk Prints</div>
+                        <div class="f-caption">Individual maker</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div class="f-caption">from</div>
+                        <div class="f-mono" style="font-weight:700;font-size:15px;">฿95.00</div>
+                      </div>
+                    </div>
+                    <div class="f-mono" style="font-size:11.5px;font-weight:600;color:var(--forge-danger);">Model doesn’t fit this printer’s 100 × 100 × 100 mm build volume.</div>
+                  </div>
+
+                  <div class="f-btn primary">Place Order · ฿140.00</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <span class="f-spec-label">STEP 03 · COMPARE</span>
+                    <h2 class="f-page-title">Compare providers</h2>
+                    <p class="f-caption">Sort by lowest price, nearest, or fastest</p>
+                  </div>
+                  <span class="f-badge success">3 found</span>
+                  <div class="f-chip-row">
+                    <span class="f-chip active">Nearest</span>
+                    <span class="f-chip">Cheapest</span>
+                    <span class="f-chip">Fastest</span>
+                  </div>
+
+                  <div class="f-card selected">
+                    <div class="f-row">
+                      <div class="f-avatar sm">C</div>
+                      <div style="flex:1;">
+                        <div class="f-row" style="gap:6px;"><span class="f-card-title">Chula Maker Lab</span><span class="f-badge success">Verified</span></div>
+                        <div class="f-caption">Lab / makerspace</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div class="f-caption">from</div>
+                        <div class="f-mono" style="font-weight:700;font-size:15px;">฿140.00</div>
+                      </div>
+                    </div>
+                    <div class="f-mono" style="font-size:11.5px;color:var(--forge-muted);">1.2 km away · 18 hr estimate</div>
+                  </div>
+
+                  <div class="f-card">
+                    <div class="f-row">
+                      <div class="f-avatar sm">A</div>
+                      <div style="flex:1;">
+                        <div class="f-card-title">Arthit Workshop</div>
+                        <div class="f-caption">Individual maker</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div class="f-caption">from</div>
+                        <div class="f-mono" style="font-weight:700;font-size:15px;">฿128.00</div>
+                      </div>
+                    </div>
+                    <div class="f-mono" style="font-size:11.5px;color:var(--forge-muted);">2.6 km away · 24 hr estimate</div>
+                    <div class="f-caption" style="color:var(--forge-link);">Exact address is shared after the provider accepts.</div>
+                  </div>
+
+                  <div class="f-card disabled">
+                    <div class="f-row">
+                      <div class="f-avatar sm">M</div>
+                      <div style="flex:1;">
+                        <div class="f-card-title">Mini Desk Prints</div>
+                        <div class="f-caption">Individual maker</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div class="f-caption">from</div>
+                        <div class="f-mono" style="font-weight:700;font-size:15px;">฿95.00</div>
+                      </div>
+                    </div>
+                    <div class="f-mono" style="font-size:11.5px;font-weight:600;color:var(--forge-danger);">Model doesn’t fit this printer’s 100 × 100 × 100 mm build volume.</div>
+                  </div>
+
+                  <div class="f-btn primary">Place Order · ฿140.00</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Checkout & Confirmation -->
+      <section class="doc-section" id="checkout">
+        <div class="doc-section-header">
+          <div>
+            <div class="doc-eyebrow">apps/mobile/app/checkout.tsx &amp; order-confirmation.tsx</div>
+            <h2 class="doc-h2">Step 04 · Review Checkout &amp; Confirmation</h2>
+            <p class="doc-lead">Summary specification card, <code>accentSoft</code> breakdown quote card with <code>EstimateRow</code> tabular alignment, radio payment selector, and Order Confirmation screen.</p>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="phone-column" data-phone-mode="light">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#FFFFFF;border:1px solid #000000;"></span>Light Mode · Checkout</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-light">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side">‹</div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar">
+                  <div>
+                    <span class="f-spec-label">STEP 04 · REVIEW</span>
+                    <h2 class="f-page-title">Review request</h2>
+                    <p class="f-mono" style="font-size:12px;color:var(--forge-muted);">Lamp Shade v4.stl · ฿140.00 estimate</p>
+                  </div>
+                  <div class="f-card">
+                    <div class="f-row"><span style="color:var(--forge-accent);">◰</span><span class="f-card-title">Lamp Shade v4.stl</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Material</span><span class="f-estimate-value">PLA</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Color</span><span class="f-estimate-value">White</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Quality</span><span class="f-estimate-value">Standard · 0.15 mm</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Quantity</span><span class="f-estimate-value">2</span></div>
+                  </div>
+                  <div class="f-card soft">
+                    <div class="f-estimate-row"><span class="f-estimate-label">Print cost</span><span class="f-estimate-value">฿140.00</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Service fee</span><span class="f-estimate-value">฿2.00</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label strong">Total estimate</span><span class="f-estimate-value strong">฿142.00</span></div>
+                  </div>
+                  <span class="f-section-title">Payment</span>
+                  <div class="f-card">
+                    <div class="f-row-between">
+                      <div class="f-row"><span class="f-radio selected"></span><span class="f-card-title">Campus card</span></div>
+                      <span class="f-mono f-caption">•••• 4021</span>
+                    </div>
+                    <div class="f-divider"></div>
+                    <div class="f-row"><span class="f-radio empty"></span><span class="f-link">Add payment method</span></div>
+                  </div>
+                  <div class="f-btn primary">Place Print Request</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-column" data-phone-mode="dark" id="confirmation">
+            <div class="phone-mode-tag"><span class="phone-mode-dot" style="background:#000000;border:1px solid #FFFFFF;"></span>Dark Mode · Confirmation</div>
+            <div class="phone-frame">
+              <div class="phone-screen theme-dark">
+                <div class="phone-statusbar"><span>9:41</span><span>5G · 100%</span></div>
+                <div class="f-header">
+                  <div class="f-header-side"></div>
+                  <div class="f-logo-plate"><img src="../assets/forge-logo.png" alt="Forge" /></div>
+                  <div class="f-header-side right"></div>
+                </div>
+                <div class="f-scroll no-tabbar" style="justify-content:center;gap:18px;">
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
+                    <div style="width:76px;height:76px;border-radius:999px;border:1px solid var(--forge-success);background:var(--forge-success-surface);color:var(--forge-success);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;">✓</div>
+                    <span class="f-spec-label">REQUEST SENT</span>
+                    <h2 class="f-hero-title" style="font-size:26px;line-height:32px;">Waiting for provider</h2>
+                    <span class="f-status" style="align-self:center;"><span class="f-status-dot queued"></span>AWAITING ACCEPTANCE</span>
+                    <p class="f-caption">Order #FG-48291 was sent to Chula Maker Lab.</p>
+                  </div>
+                  <div class="f-card">
+                    <div class="f-estimate-row"><span class="f-estimate-label strong">Order number</span><span class="f-estimate-value strong">#FG-48291</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Provider</span><span class="f-estimate-value">Chula Maker Lab</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label">Estimated ready</span><span class="f-estimate-value">Tomorrow, 16:00</span></div>
+                    <div class="f-estimate-row"><span class="f-estimate-label strong">Final price</span><span class="f-estimate-value strong">฿142.00</span></div>
+                  </div>
+                  <div class="f-btn primary">Track order</div>
+                  <div style="text-align:center;"><span class="f-link">Back to discover</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,14 +1,13 @@
 import * as Location from 'expo-location';
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
-import { fonts } from '../lib/fonts';
 import { colors, radius, touchTarget } from '../lib/theme';
 import { useReducedMotion } from '../lib/use-reduced-motion';
-import { Button } from './ui';
 import { Icon, icons } from './icons';
 import LocationMap from './location-map';
 import type { LocationCoordinate } from './location-map.types';
+import { Banner, Button, CardTitle, Caption, Label, MonoText } from './ui';
 
 const DEFAULT_POINT: LocationCoordinate = { latitude: 13.8708, longitude: 100.6053 };
 
@@ -100,9 +99,13 @@ export function LocationPicker({
           <Icon name={icons.locate} size={20} color={colors.link} />
         </View>
         <View style={styles.flex}>
-          <Text style={styles.launcherTitle}>{title}</Text>
-          <Text style={styles.launcherSummary}>{summary}</Text>
-          <Text style={styles.launcherHint}>{hint}</Text>
+          <Label>{title}</Label>
+          {hasPoint ? (
+            <MonoText style={styles.launcherSummary}>{summary}</MonoText>
+          ) : (
+            <Caption style={styles.launcherSummary}>{summary}</Caption>
+          )}
+          <Caption>{hint}</Caption>
         </View>
         <Icon name={icons.chevronRight} size={18} color={colors.muted} />
       </Pressable>
@@ -116,7 +119,7 @@ export function LocationPicker({
         <View style={styles.modal}>
           <View style={styles.modalHeader}>
             <Button title="Cancel" variant="ghost" onPress={() => setVisible(false)} />
-            <Text style={styles.modalTitle}>{title}</Text>
+            <CardTitle style={styles.modalTitle}>{title}</CardTitle>
             <Button title="Done" onPress={confirm} />
           </View>
 
@@ -130,12 +133,12 @@ export function LocationPicker({
 
           <View style={styles.modalFooter}>
             <View style={styles.coordinateBox}>
-              <Text style={styles.coordinateLabel}>Selected point</Text>
-              <Text style={styles.coordinateValue}>
+              <Caption>Selected point</Caption>
+              <MonoText style={styles.coordinateValue}>
                 {formatCoordinate(coordinate.latitude)}, {formatCoordinate(coordinate.longitude)}
-              </Text>
+              </MonoText>
             </View>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Banner message={error} /> : null}
             <Button
               title="Use my current location"
               variant="secondary"
@@ -166,14 +169,12 @@ const styles = StyleSheet.create({
   iconWell: {
     width: 36,
     height: 36,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceSubtle,
   },
-  launcherTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19.6, color: colors.text },
-  launcherSummary: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.link, marginTop: 2 },
-  launcherHint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted, marginTop: 2 },
+  launcherSummary: { color: colors.link, marginTop: 2 },
   modal: { flex: 1, backgroundColor: colors.bg },
   modalHeader: {
     flexDirection: 'row',
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  modalTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text, flex: 1, textAlign: 'center' },
+  modalTitle: { flex: 1, textAlign: 'center' },
   mapWrap: { flex: 1, margin: 12, borderRadius: radius.md, overflow: 'hidden' },
   modalFooter: {
     gap: 10,
@@ -201,7 +202,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  coordinateLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
-  coordinateValue: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
-  error: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.danger },
+  coordinateValue: { fontSize: 13 },
 });

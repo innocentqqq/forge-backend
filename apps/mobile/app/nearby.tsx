@@ -293,7 +293,7 @@ export default function NearbyScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 8, gap: 14 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96, gap: 14 },
   pressed: { opacity: 0.85 },
   intro: { gap: 5 },
   title: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
@@ -313,8 +313,8 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.text, padding: 0 },
 
   mapPanel: {
-    height: 260,
-    borderRadius: radius.md,
+    height: 320,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -343,17 +343,17 @@ const styles = StyleSheet.create({
 
   filterRow: { gap: 8 },
   filterChip: {
-    minHeight: 40,
-    paddingHorizontal: 14,
+    minHeight: 36,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterChipActive: { backgroundColor: colors.accent },
-  filterChipText: { fontFamily: fonts.mono, fontSize: 11, color: colors.muted },
+  filterChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  filterChipText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: colors.muted },
   filterChipTextActive: { color: colors.onAccent },
 
   printerCard: {
@@ -368,8 +368,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   printerIcon: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceSubtle,
     alignItems: 'center',
@@ -380,5 +380,5 @@ const styles = StyleSheet.create({
   printerMeta: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.muted },
   printerDistance: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.accent },
 
-  navWrap: { position: 'absolute', left: 16, right: 16, bottom: 12 },
+  navWrap: { position: 'absolute', left: 14, right: 14, bottom: 12 },
 });

@@ -1,12 +1,21 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { FlatList, Text, View, type ListRenderItem } from 'react-native';
+import { FlatList, View, type ListRenderItem } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import { api } from '../lib/api';
-import { fonts } from '../lib/fonts';
 import type { OrderMessage, OrderMessageRole } from '../lib/types';
 import { colors, radius } from '../lib/theme';
-import { Banner, Button, EmptyView, LoadingView, TextField } from './ui';
+import {
+  Banner,
+  Body,
+  Button,
+  Card,
+  EmptyView,
+  LoadingView,
+  MonoText,
+  TextField,
+  tabularFigures,
+} from './ui';
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -75,17 +84,17 @@ export function OrderMessages({
     return (
       <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
         <View style={[styles.bubble, mine && styles.bubbleMine]}>
-          <Text style={[styles.bubbleText, mine && styles.bubbleTextMine]}>{item.body}</Text>
-          <Text style={[styles.bubbleTime, mine && styles.bubbleTimeMine]}>
+          <Body style={[styles.bubbleText, mine && styles.bubbleTextMine]}>{item.body}</Body>
+          <MonoText style={[styles.bubbleTime, mine && styles.bubbleTimeMine]}>
             {formatTime(item.createdAt)}
-          </Text>
+          </MonoText>
         </View>
       </View>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <Card style={styles.container}>
       {error ? <Banner message={error} /> : null}
       {loading ? (
         <LoadingView label="Loading messages…" />
@@ -122,35 +131,35 @@ export function OrderMessages({
           size="sm"
         />
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    minHeight: 360,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 12,
-    gap: 10,
-  },
+  container: { minHeight: 360, gap: 10 },
   list: { gap: 8, paddingBottom: 6 },
   bubbleRow: { flexDirection: 'row', justifyContent: 'flex-start' },
   bubbleRowMine: { justifyContent: 'flex-end' },
   bubble: {
     maxWidth: '82%',
     backgroundColor: colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: 12,
     paddingVertical: 9,
+    gap: 3,
   },
-  bubbleMine: { backgroundColor: colors.accentSoft },
-  bubbleText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text },
-  bubbleTextMine: { color: colors.text },
-  bubbleTime: { fontFamily: fonts.regular, fontSize: 10, color: colors.muted, marginTop: 4 },
-  bubbleTimeMine: { color: colors.muted },
+  bubbleMine: { backgroundColor: colors.accent, borderColor: colors.accent },
+  bubbleText: { fontSize: 13, lineHeight: 18, color: colors.text },
+  bubbleTextMine: { color: colors.onAccent },
+  bubbleTime: {
+    fontSize: 10,
+    lineHeight: 14,
+    color: colors.muted,
+    ...tabularFigures,
+  },
+  bubbleTimeMine: { color: colors.onAccent, opacity: 0.8 },
   composer: { gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 },
   input: { minHeight: 64, textAlignVertical: 'top' },
 });

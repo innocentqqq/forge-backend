@@ -5,6 +5,7 @@ import { StyleSheet } from '../lib/themed-style-sheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, icons, type IconName } from './icons';
 import { fonts } from '../lib/fonts';
+import { useTheme } from '../lib/theme-context';
 import {
   colors,
   layout,
@@ -17,14 +18,20 @@ import {
 
 const logo = require('../assets/forge-logo.png');
 
-/** One logo size is shared by every screen so the mark never jumps around. */
-export const LOGO_SIZE = { width: 69, height: 70 } as const;
+/** Header logo fits the 56px plate from the reference. */
+export const LOGO_SIZE = { width: 52, height: 52 } as const;
+
+/** The splash art uses the larger standalone mark from the reference. */
+export const SPLASH_LOGO_SIZE = { width: 69, height: 70 } as const;
 
 export function ForgeLogo({ style }: { style?: ImageStyle }) {
+  const { mode, palette } = useTheme();
   return (
     <Image
       source={logo}
-      style={[styles.logo, style]}
+      // The source mark is dark ink on transparency. The reference flips it to
+      // white in dark mode so it keeps the same contrast as body text.
+      style={[styles.logo, mode === 'dark' && { tintColor: palette.tertiary }, style]}
       resizeMode="contain"
       accessibilityLabel="Forge logo"
     />
@@ -48,8 +55,9 @@ export function Screen({
   style?: ViewStyle;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
 }) {
+  const { palette } = useTheme();
   return (
-    <SafeAreaView style={[styles.screen, style]} edges={edges}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: palette.bg }, style]} edges={edges}>
       {children}
     </SafeAreaView>
   );
@@ -66,6 +74,7 @@ export function ScreenScroll({
   onRefresh?: () => void;
   contentStyle?: ViewStyle;
 }) {
+  const { palette } = useTheme();
   return (
     <Screen>
       <ScrollView
@@ -77,7 +86,7 @@ export function ScreenScroll({
             <RefreshControl
               refreshing={Boolean(refreshing)}
               onRefresh={onRefresh}
-              tintColor={colors.accent}
+              tintColor={palette.accent}
             />
           ) : undefined
         }
@@ -134,6 +143,7 @@ export function AppHeader({
 }
 
 export function BackButton({ onPress }: { onPress?: () => void }) {
+  const { palette } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -143,7 +153,7 @@ export function BackButton({ onPress }: { onPress?: () => void }) {
       hitSlop={spacing.sm}
       style={({ pressed }) => [styles.back, pressed && styles.pressed]}
     >
-      <Icon name={icons.chevronBack} size={24} color={colors.text} />
+      <Icon name={icons.chevronBack} size={24} color={palette.text} />
     </Pressable>
   );
 }
@@ -172,8 +182,8 @@ export function H2({ children }: { children: React.ReactNode }) {
   return <Text style={styles.cardTitle}>{children}</Text>;
 }
 
-export function CardTitle({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.cardTitle}>{children}</Text>;
+export function CardTitle({ children, style }: { children: React.ReactNode; style?: object }) {
+  return <Text style={[styles.cardTitle, style]}>{children}</Text>;
 }
 
 export function Subtitle({ children, style }: { children: React.ReactNode; style?: object }) {
@@ -542,18 +552,27 @@ export function Radio({
 
 type StatusTone = 'active' | 'queued' | 'done' | 'info' | 'danger';
 
-const dotColors: Record<StatusTone, string> = {
-  active: colors.printing,
-  queued: colors.queued,
-  done: colors.success,
-  info: colors.link,
-  danger: colors.danger,
-};
+/* These are resolved during render, not at module load, so a theme flip can
+ * never leave a badge or status dot holding the previous palette's colour. */
+function dotColor(tone: StatusTone): string {
+  switch (tone) {
+    case 'active':
+      return colors.printing;
+    case 'queued':
+      return colors.queued;
+    case 'done':
+      return colors.success;
+    case 'info':
+      return colors.link;
+    case 'danger':
+      return colors.danger;
+  }
+}
 
 export function StatusPill({ label, tone = 'active' }: { label: string; tone?: StatusTone }) {
   return (
     <View style={[styles.status, tone === 'done' && styles.statusSuccess]}>
-      <View style={[styles.statusDot, { backgroundColor: dotColors[tone] }]} />
+      <View style={[styles.statusDot, { backgroundColor: dotColor(tone) }]} />
       <Text style={[styles.statusText, tone === 'done' && styles.statusTextSuccess]}>{label}</Text>
     </View>
   );
@@ -561,21 +580,29 @@ export function StatusPill({ label, tone = 'active' }: { label: string; tone?: S
 
 type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 
-const badgeStyles: Record<BadgeTone, ViewStyle> = {
-  neutral: { backgroundColor: colors.surfaceSubtle },
-  success: { backgroundColor: colors.successSurface },
-  warning: { backgroundColor: colors.surfaceSubtle },
-  danger: { backgroundColor: colors.dangerSoft },
-  info: { backgroundColor: colors.surfaceSubtle },
-};
+function badgeBackground(tone: BadgeTone): ViewStyle {
+  switch (tone) {
+    case 'success':
+      return { backgroundColor: colors.successSurface };
+    case 'danger':
+      return { backgroundColor: colors.dangerSoft };
+    default:
+      return { backgroundColor: colors.surfaceSubtle };
+  }
+}
 
-const badgeTextColors: Record<BadgeTone, string> = {
-  neutral: colors.muted,
-  success: colors.success,
-  warning: colors.muted,
-  danger: colors.danger,
-  info: colors.link,
-};
+function badgeTextColor(tone: BadgeTone): string {
+  switch (tone) {
+    case 'success':
+      return colors.success;
+    case 'danger':
+      return colors.danger;
+    case 'info':
+      return colors.link;
+    default:
+      return colors.muted;
+  }
+}
 
 export function Badge({
   label,
@@ -587,10 +614,8 @@ export function Badge({
   accent?: string;
 }) {
   return (
-    <View
-      style={[styles.badge, badgeStyles[tone]]}
-    >
-      <Text style={[styles.badgeText, { color: accent ?? badgeTextColors[tone] }]}>
+    <View style={[styles.badge, badgeBackground(tone)]}>
+      <Text style={[styles.badgeText, { color: accent ?? badgeTextColor(tone) }]}>
         {label}
       </Text>
     </View>
@@ -599,7 +624,7 @@ export function Badge({
 
 export function ProgressBar({
   value,
-  height = 6,
+  height = 10,
   accent,
 }: {
   value: number;
@@ -663,6 +688,38 @@ export function SettingRow({
   );
 }
 
+/** Settings row whose trailing control is a switch instead of navigation. */
+export function SettingSwitchRow({
+  icon,
+  title,
+  detail,
+  value,
+  onValueChange,
+}: {
+  icon: IconName;
+  title: string;
+  detail?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  return (
+    <View style={styles.settingRow}>
+      <View style={styles.iconWell}>
+        <Icon name={icon} size={18} color={colors.link} />
+      </View>
+      <View style={styles.settingCopy}>
+        <Text style={styles.settingTitle}>{title}</Text>
+        {detail ? <Text style={styles.settingDetail}>{detail}</Text> : null}
+      </View>
+      <Toggle
+        value={value}
+        onValueChange={onValueChange}
+        accessibilityLabel={title}
+      />
+    </View>
+  );
+}
+
 /* ------------------------------------------------------- Figma primitives */
 
 /** Uppercase mono label used for specifications and section eyebrows. */
@@ -721,7 +778,7 @@ export function TimelineItem({
     <View style={styles.timelineItem}>
       <View style={styles.timelineRail}>
         <View style={[styles.timelineDot, { backgroundColor: color }]}>
-          {state === 'done' ? <Icon name={icons.check} size={12} color={colors.bg} /> : null}
+          {state === 'done' ? <Icon name={icons.check} size={12} color={colors.onAccent} /> : null}
         </View>
         {!last ? <View style={[styles.timelineLine, state === 'done' && styles.timelineLineDone]} /> : null}
       </View>
@@ -778,10 +835,11 @@ export function BottomNavigation({
 }
 
 /** Neutral grey avatar with initials, used by customer and provider profiles. */
-export function ForgeAvatar({ initials, size = 58 }: { initials: string; size?: number }) {
+export function ForgeAvatar({ initials, size = 52 }: { initials: string; size?: number }) {
+  const fontSize = size <= 40 ? 15 : size === 52 ? 18 : Math.max(14, size * 0.34);
   return (
     <View style={[styles.avatar, styles.avatarGrey, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={[styles.avatarInitials, { fontSize: Math.max(14, size * 0.34) }]}>{initials}</Text>
+      <Text style={[styles.avatarInitials, { fontSize }]}>{initials}</Text>
     </View>
   );
 }
@@ -790,9 +848,9 @@ export function Banner({ message, tone = 'danger' }: { message: string; tone?: B
   return (
     <View
       accessibilityRole={tone === 'danger' ? 'alert' : undefined}
-      style={[styles.banner, badgeStyles[tone]]}
+      style={[styles.banner, badgeBackground(tone)]}
     >
-      <Text style={[styles.bannerText, { color: badgeTextColors[tone] }]}>{message}</Text>
+      <Text style={[styles.bannerText, { color: badgeTextColor(tone) }]}>{message}</Text>
     </View>
   );
 }
@@ -846,7 +904,7 @@ export function EmptyView({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  scrollContent: { paddingHorizontal: layout.gutter, paddingTop: 24, paddingBottom: 32, gap: 16 },
+  scrollContent: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
 
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   divider: { height: 1, backgroundColor: colors.surfaceSubtle },
@@ -865,21 +923,23 @@ const styles = StyleSheet.create({
   },
   headerSide: { width: touchTarget, alignItems: 'flex-start' },
   logoPlate: {
-    ...LOGO_SIZE,
+    width: 56,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
   },
   logo: LOGO_SIZE,
+  logoDark: { tintColor: colors.tertiary },
   back: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
 
-  heroTitle: { fontFamily: fonts.displayBold, fontSize: 32, lineHeight: 38, color: colors.text },
+  heroTitle: { fontFamily: fonts.displayBold, fontSize: 30, lineHeight: 36, color: colors.text },
   pageTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
   sectionTitle: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: colors.text },
-  cardTitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.text },
-  subtitle: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24, color: colors.muted },
-  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24, color: colors.text },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  subtitle: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
+  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text },
   muted: { color: colors.muted },
-  caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted },
+  caption: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
   label: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.text },
   link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.link },
   linkTarget: { minHeight: touchTarget },
@@ -902,8 +962,8 @@ const styles = StyleSheet.create({
   panel: {
     backgroundColor: colors.accentSoft,
     borderRadius: radius.md,
-    padding: 20,
-    gap: 16,
+    padding: 18,
+    gap: 14,
   },
 
   button: {
@@ -911,38 +971,38 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.sm,
   },
-  buttonMd: { minHeight: 52, paddingHorizontal: 24 },
-  buttonSm: { minHeight: touchTarget, paddingHorizontal: 12 },
+  buttonMd: { minHeight: 48, paddingHorizontal: 20 },
+  buttonSm: { minHeight: 40, paddingHorizontal: 12 },
   buttonText: { textAlign: 'center' },
-  buttonTextMd: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20.8 },
-  buttonTextSm: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2 },
+  buttonTextMd: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
+  buttonTextSm: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18 },
 
-  field: { gap: 8 },
-  fieldLabel: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.text },
+  field: { gap: 6 },
+  fieldLabel: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.text },
   input: {
-    height: 52,
+    height: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
+    gap: 10,
+    paddingHorizontal: 14,
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   inputMultiline: { height: undefined, minHeight: 96, alignItems: 'flex-start', paddingVertical: 12 },
-  inputText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 24, color: colors.text, padding: 0 },
+  inputText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text, padding: 0 },
   inputTextMultiline: { minHeight: 72, textAlignVertical: 'top' },
-  hint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
+  hint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
 
   filled: { backgroundColor: colors.surfaceSubtle, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-  filledLabel: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
-  filledInput: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24, color: colors.text, padding: 0 },
+  filledLabel: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 15, color: colors.muted },
+  filledInput: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text, padding: 0 },
 
-  chip: { minHeight: touchTarget, paddingHorizontal: 12, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   chipIdle: { backgroundColor: colors.surfaceSubtle, borderWidth: 1, borderColor: colors.border },
-  chipActive: { backgroundColor: colors.accent },
-  chipText: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.muted },
+  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: colors.muted },
   chipTextActive: { color: colors.onAccent },
 
   toggle: { width: 44, height: 26, borderRadius: radius.pill, padding: 2, justifyContent: 'center' },
@@ -969,23 +1029,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 4,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceSubtle,
     alignSelf: 'flex-start',
   },
   statusDot: { width: 8, height: 8, borderRadius: radius.pill },
-  statusText: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.text },
+  statusText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, color: colors.text },
   statusSuccess: { backgroundColor: colors.successSurface },
   statusTextSuccess: { color: colors.success },
 
   badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },
-  badgeText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16.8, ...tabularFigures },
+  badgeText: { fontFamily: fonts.monoBold, fontSize: 11, lineHeight: 15, ...tabularFigures },
 
   progressTrack: { borderRadius: radius.pill, backgroundColor: colors.track, overflow: 'hidden', width: '100%' },
   progressFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.accent },
 
-  settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   iconWell: {
     width: 32,
     height: 32,
@@ -996,11 +1056,11 @@ const styles = StyleSheet.create({
   },
   iconWellDanger: { backgroundColor: colors.dangerSoft },
   settingCopy: { flex: 1, gap: 2 },
-  settingTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.text },
-  settingDetail: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted },
+  settingTitle: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18, color: colors.text },
+  settingDetail: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 16, color: colors.muted },
 
-  banner: { borderRadius: radius.md, padding: 12 },
-  bannerText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2 },
+  banner: { borderRadius: radius.md, paddingVertical: 11, paddingHorizontal: 12 },
+  bannerText: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17 },
 
   specLabel: {
     fontFamily: fonts.mono,
@@ -1017,31 +1077,31 @@ const styles = StyleSheet.create({
   estimateValueStrong: { fontFamily: fonts.monoBold, fontSize: 18, lineHeight: 23, color: colors.accent },
 
   timelineItem: { flexDirection: 'row', gap: 12 },
-  timelineRail: { width: 20, alignItems: 'center' },
+  timelineRail: { width: 18, alignItems: 'center' },
   timelineDot: { width: 18, height: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  timelineLine: { width: 2, flex: 1, minHeight: 22, backgroundColor: colors.border },
+  timelineLine: { width: 2, flex: 1, minHeight: 20, backgroundColor: colors.border },
   timelineLineDone: { backgroundColor: colors.success },
-  timelineCopy: { flex: 1, paddingBottom: 14, gap: 2 },
-  timelineTitle: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted },
+  timelineCopy: { flex: 1, paddingBottom: 12, gap: 2 },
+  timelineTitle: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 18, color: colors.muted },
   timelineTitleActive: { fontFamily: fonts.semibold, color: colors.text },
   timelineDetail: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.accent },
 
   bottomNav: {
     flexDirection: 'row',
-    minHeight: 58,
+    minHeight: 56,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: 6,
   },
-  bottomNavItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 56 },
+  bottomNavItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 52 },
   bottomNavLabel: { fontFamily: fonts.regular, fontSize: 10, lineHeight: 13, color: colors.muted },
   bottomNavLabelActive: { fontFamily: fonts.semibold, color: colors.accent },
 
   avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarGrey: { backgroundColor: colors.muted },
-  avatarInitials: { fontFamily: fonts.displayBold, color: colors.bg },
+  avatarInitials: { fontFamily: fonts.displayBold, color: colors.onAccent },
 
   sectionHero: {
     flexDirection: 'row',
@@ -1053,8 +1113,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   sectionHeroCopy: { flex: 1, gap: 3 },
-  sectionHeroTitle: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24 },
-  sectionHeroSubtitle: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2 },
+  sectionHeroTitle: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 23 },
+  sectionHeroSubtitle: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17 },
   sectionHeroAction: { alignItems: 'flex-end' },
 
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.md },

@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import { fonts } from '../lib/fonts';
 import { colors, radius, touchTarget } from '../lib/theme';
+import { Card, Label, MonoText } from './ui';
 import type { LocationMapProps } from './location-map.types';
 
 /**
@@ -19,11 +20,11 @@ export default function LocationMap({
     : [{ coordinate, title: 'Selected point' }];
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Map preview is available in the mobile app</Text>
-      <Text style={styles.detail}>
+    <Card style={styles.container}>
+      <Label style={styles.title}>Map preview is available in the mobile app</Label>
+      <MonoText style={styles.detail}>
         Center: {coordinate.latitude.toFixed(5)}, {coordinate.longitude.toFixed(5)}
-      </Text>
+      </MonoText>
       <View style={styles.markerList}>
         {points.map((point, index) => (
           <Pressable
@@ -34,29 +35,21 @@ export default function LocationMap({
             onPress={onMarkerPress ? () => onMarkerPress(index) : undefined}
             style={[styles.marker, onMarkerPress && styles.markerPressable]}
           >
-            <Text style={styles.markerText} numberOfLines={1}>
-              {point.title}
-            </Text>
-            <Text style={styles.markerCoordinate}>
+            <Text numberOfLines={1} style={styles.markerTitle}>{point.title}</Text>
+            <MonoText style={styles.markerCoordinate}>
               {point.coordinate.latitude.toFixed(4)}, {point.coordinate.longitude.toFixed(4)}
-            </Text>
+            </MonoText>
           </Pressable>
         ))}
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    gap: 6,
-    padding: 12,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSubtle,
-  },
-  title: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text, textAlign: 'center' },
-  detail: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' },
+  container: { flex: 1, gap: 8 },
+  title: { textAlign: 'center' },
+  detail: { fontSize: 11, lineHeight: 16, textAlign: 'center' },
   markerList: { gap: 6 },
   marker: {
     minHeight: touchTarget,
@@ -65,10 +58,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSubtle,
     justifyContent: 'center',
   },
-  markerPressable: { backgroundColor: colors.surfaceSubtle },
-  markerText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.text },
-  markerCoordinate: { fontFamily: fonts.mono, fontSize: 10, color: colors.muted },
+  markerPressable: { backgroundColor: colors.surface },
+  markerTitle: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.text },
+  markerCoordinate: { fontSize: 10, lineHeight: 14 },
 });

@@ -2,7 +2,9 @@
 import { Canvas } from '@react-three/fiber';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fonts } from '../../lib/fonts';
-import { colors, radius, spacing } from '../../lib/theme';
+import { radius, spacing, type ForgePalette } from '../../lib/theme';
+import { useTheme } from '../../lib/theme-context';
+import { useThemedStyles } from '../../lib/themed-style-sheet';
 import { useViewerControls } from './controls';
 import { DEFAULT_DISTANCE, ViewerScene } from './Scene';
 import type { ModelViewerProps } from './types';
@@ -18,6 +20,8 @@ export function ModelViewer({
   onLoaded,
   onInteractionChange,
 }: ModelViewerProps) {
+  const { palette } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { status, model, error, retry } = useModel({ url, format, onLoaded });
   const { state: controls, handlers, reset } = useViewerControls(DEFAULT_DISTANCE, onInteractionChange);
 
@@ -32,7 +36,7 @@ export function ModelViewer({
           }}
           style={styles.canvas}
         >
-          <color attach="background" args={[colors.bg]} />
+          <color attach="background" args={[palette.bg]} />
           <ViewerScene model={model} progress={progress} buildVolume={buildVolume} controls={controls} />
         </Canvas>
       ) : null}
@@ -57,10 +61,10 @@ export function ModelViewer({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ForgePalette) => StyleSheet.create({
   container: { flex: 1, minHeight: 280, backgroundColor: colors.bg, overflow: 'hidden' },
   canvas: { flex: 1 },
-  gestureLayer: StyleSheet.absoluteFill,
+  gestureLayer: { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0 },
   resetButton: {
     position: 'absolute',
     top: spacing.sm,

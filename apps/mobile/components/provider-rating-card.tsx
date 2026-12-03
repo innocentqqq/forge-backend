@@ -1,18 +1,26 @@
-import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
-import { StyleSheet } from "../lib/themed-style-sheet";
-import { Button, Card, SpecLabel } from "./ui";
-import { Icon, icons } from "./icons";
-import { accountDisplayName } from "../lib/account";
-import { useAuth } from "../lib/auth";
+import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { StyleSheet } from '../lib/themed-style-sheet';
+import { accountDisplayName } from '../lib/account';
+import { useAuth } from '../lib/auth';
 import {
   findRatingForOrder,
   saveProviderRating,
   type StoredProviderRating,
-} from "../lib/provider-ratings";
-import { fonts } from "../lib/fonts";
-import { colors, radius } from "../lib/theme";
+} from '../lib/provider-ratings';
+import { colors, touchTarget } from '../lib/theme';
+import { Icon, icons } from './icons';
+import {
+  Banner,
+  Body,
+  Button,
+  Card,
+  CardTitle,
+  Caption,
+  SpecLabel,
+  TextField,
+} from './ui';
 
 export function ProviderRatingCard({
   providerId,
@@ -26,12 +34,12 @@ export function ProviderRatingCard({
   const { user } = useAuth();
   const router = useRouter();
   const [selected, setSelected] = useState(0);
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState('');
   const [saved, setSaved] = useState<StoredProviderRating | null>(null);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -40,7 +48,7 @@ export function ProviderRatingCard({
         if (!active) return;
         setSaved(rating);
         setSelected(rating?.rating ?? 0);
-        setBody(rating?.body ?? "");
+        setBody(rating?.body ?? '');
         setLoading(false);
       })
       .catch(() => {
@@ -54,11 +62,11 @@ export function ProviderRatingCard({
 
   const submit = async () => {
     if (selected < 1) {
-      setError("Choose a star rating before submitting.");
+      setError('Choose a star rating before submitting.');
       return;
     }
     setSaving(true);
-    setError("");
+    setError('');
     try {
       const rating = await saveProviderRating({
         providerId,
@@ -70,7 +78,7 @@ export function ProviderRatingCard({
       setSaved(rating);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your rating.");
+      setError(err instanceof Error ? err.message : 'Could not save your rating.');
     } finally {
       setSaving(false);
     }
@@ -80,7 +88,7 @@ export function ProviderRatingCard({
     return (
       <Card>
         <SpecLabel>RATE THIS PRINT</SpecLabel>
-        <Text style={styles.muted}>Loading your rating…</Text>
+        <Caption>Loading your rating…</Caption>
       </Card>
     );
   }
@@ -99,10 +107,10 @@ export function ProviderRatingCard({
             />
           ))}
         </View>
-        <Text style={styles.savedCopy}>
+        <Caption>
           Thanks for rating {providerName}. Your review is now visible on their profile.
-        </Text>
-        {saved.body ? <Text style={styles.review}>“{saved.body}”</Text> : null}
+        </Caption>
+        {saved.body ? <Body>“{saved.body}”</Body> : null}
         <Button
           title="View provider profile"
           variant="secondary"
@@ -120,17 +128,17 @@ export function ProviderRatingCard({
   return (
     <Card>
       <SpecLabel>RATE THIS PRINT</SpecLabel>
-      <Text style={styles.prompt}>How was your print with {providerName}?</Text>
+      <CardTitle>How was your print with {providerName}?</CardTitle>
       <View style={styles.stars}>
         {[1, 2, 3, 4, 5].map((star) => (
           <Pressable
             key={star}
             accessibilityRole="button"
-            accessibilityLabel={`${star} star${star === 1 ? "" : "s"}`}
+            accessibilityLabel={`${star} star${star === 1 ? '' : 's'}`}
             accessibilityState={{ selected: star === selected }}
             onPress={() => {
               setSelected(star);
-              setError("");
+              setError('');
             }}
             style={({ pressed }) => [styles.starTarget, pressed && styles.pressed]}
           >
@@ -142,49 +150,33 @@ export function ProviderRatingCard({
           </Pressable>
         ))}
       </View>
-      <TextInput
+      <TextField
+        label="Review details"
         value={body}
         onChangeText={setBody}
         placeholder="Tell other customers about the print (optional)"
-        placeholderTextColor={colors.muted}
         multiline
-        textAlignVertical="top"
         accessibilityLabel="Review details"
-        style={styles.input}
       />
-      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+      {error ? <Banner message={error} /> : null}
       <Button
-        title={saved ? "Update rating" : "Submit rating"}
+        title={saved ? 'Update rating' : 'Submit rating'}
         loading={saving}
         disabled={selected < 1}
         onPress={() => void submit()}
       />
-      <Text style={styles.note}>Saved on this device and included in the provider’s profile rating.</Text>
+      <Caption>Saved on this device and included in the provider’s profile rating.</Caption>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  prompt: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
-  stars: { flexDirection: "row", gap: 4 },
-  starTarget: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
-  pressed: { opacity: 0.7 },
-  input: {
-    minHeight: 76,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.text,
+  stars: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  starTarget: {
+    width: touchTarget,
+    minHeight: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  savedCopy: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  review: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text },
-  note: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 15, color: colors.muted },
-  error: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.danger },
-  muted: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  pressed: { opacity: 0.7 },
 });

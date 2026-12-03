@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import MapView, { Marker, type MapPressEvent } from 'react-native-maps';
-import { colors } from '../lib/theme';
+import { colors, radius } from '../lib/theme';
 import { useReducedMotion } from '../lib/use-reduced-motion';
 import type { LocationMapMarker, LocationMapProps } from './location-map.types';
 import { StyleSheet } from '../lib/themed-style-sheet';
@@ -90,5 +90,12 @@ export default function LocationMap({
 }
 
 const styles = StyleSheet.create({
-  map: { flex: 1, width: '100%' },
+  map: {
+    flex: 1,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+  },
 });

@@ -168,7 +168,7 @@ export default function OrderTrackingScreen() {
             <Text style={styles.progressLabel}>BUILD PROGRESS · {Math.round(progress)}%</Text>
             <Text style={styles.progressValue}>{progress}%</Text>
           </View>
-          <ProgressBar value={progress} height={12} accent={palette.accent} />
+          <ProgressBar value={progress} accent={palette.accent} />
         </View>
 
         <View style={styles.etaCard}>
@@ -246,10 +246,10 @@ export default function OrderTrackingScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 16 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96, gap: 14 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   intro: { gap: 6 },
-  title: { fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.text },
+  title: { fontFamily: fonts.displayBold, fontSize: 27, lineHeight: 33, color: colors.text },
   subtitle: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, color: colors.muted },
   summary: {
     backgroundColor: palette.soft,
@@ -257,15 +257,22 @@ const styles = StyleSheet.create({
     borderColor: palette.border,
     borderRadius: radius.md,
     padding: 14,
-    gap: 5,
+    gap: 8,
   },
-  orderNumber: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.muted, ...tabularFigures },
-  provider: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.text },
-  meta: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18.2, color: colors.text },
-  pollError: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.danger },
-  viewer: { height: 320, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.bg },
-  viewerHint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.muted, textAlign: 'center', marginTop: -8 },
-  timeline: { paddingHorizontal: 10, paddingVertical: 8 },
+  orderNumber: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 15, color: colors.muted, ...tabularFigures },
+  provider: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
+  meta: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.text },
+  pollError: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.danger },
+  viewer: {
+    height: 196,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceSubtle,
+  },
+  viewerHint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, textAlign: 'center', marginTop: -6 },
+  timeline: { paddingHorizontal: 6, paddingVertical: 4 },
   step: { flexDirection: 'row', gap: 14 },
   rail: { width: 24, alignItems: 'center' },
   dot: { width: 23, height: 23, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
@@ -275,10 +282,10 @@ const styles = StyleSheet.create({
   stepTitle: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted },
   stepTitleActive: { fontFamily: fonts.semibold, color: colors.text },
   stepDetail: { marginTop: 3, fontFamily: fonts.regular, fontSize: 12, lineHeight: 16.8, color: colors.link },
-  progressCard: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 14, gap: 10 },
+  progressCard: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 18, gap: 14 },
   progressRow: { flexDirection: 'row', justifyContent: 'space-between' },
   progressLabel: { fontFamily: fonts.mono, fontSize: 12, lineHeight: 17, letterSpacing: 0.5, color: colors.muted },
-  progressValue: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.text, ...tabularFigures },
+  progressValue: { fontFamily: fonts.monoBold, fontSize: 15, lineHeight: 20, color: colors.text, ...tabularFigures },
   etaCard: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
   etaThumb: { minWidth: 88, minHeight: 62, paddingHorizontal: 8, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   etaValue: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.text, textAlign: 'center', ...tabularFigures },
