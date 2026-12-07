@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   estimateNote: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
   pressed: { opacity: 0.85 },
   viewer: {
-    height: 196,
+    height: 340,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,

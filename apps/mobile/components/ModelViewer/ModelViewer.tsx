@@ -66,7 +66,7 @@ export function ModelViewer({
 const createStyles = (colors: ForgePalette) => StyleSheet.create({
   container: {
     flex: 1,
-    minHeight: 280,
+    minHeight: 360,
     backgroundColor: colors.bg,
     overflow: 'hidden',
   },

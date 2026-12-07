@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   meta: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.text },
   pollError: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.danger },
   viewer: {
-    height: 196,
+    height: 340,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,

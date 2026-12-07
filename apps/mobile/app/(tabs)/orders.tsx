@@ -43,7 +43,6 @@ export default function OrdersScreen() {
         <SectionHero
           section="orders"
           title="My orders"
-          subtitle="Every print, from queued to ready for pickup."
           action={<Badge label={`${active.length} active`} accent={palette.accent} />}
         />
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
