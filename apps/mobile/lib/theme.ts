@@ -47,47 +47,47 @@ export interface ForgePalette {
 }
 
 export const LIGHT_PALETTE: ForgePalette = {
-  bg: '#FFFFFF',
-  secondary: '#0284C7',
-  tertiary: '#000000',
+  bg: '#F6FAFF',
+  secondary: '#0B57D0',
+  tertiary: '#0B1F33',
   surface: '#FFFFFF',
-  border: '#D4D4D8',
-  text: '#000000',
-  muted: '#52525B',
-  accent: '#0284C7',
-  accentSoft: '#E0F2FE',
-  surfaceSubtle: '#F4F4F5',
-  link: '#0284C7',
+  border: '#C5D7EE',
+  text: '#0B1F33',
+  muted: '#4E647D',
+  accent: '#0B57D0',
+  accentSoft: '#DCEBFF',
+  surfaceSubtle: '#EDF4FF',
+  link: '#0B57D0',
   onAccent: '#FFFFFF',
-  track: '#D4D4D8',
+  track: '#C5D7EE',
   danger: '#DC2626',
   dangerSoft: '#FEE2E2',
   success: '#15803D',
   successSurface: '#DCFCE7',
-  queued: '#52525B',
-  printing: '#0284C7',
+  queued: '#4E647D',
+  printing: '#0B57D0',
 };
 
 export const DARK_PALETTE: ForgePalette = {
-  bg: '#000000',
-  secondary: '#0284C7',
-  tertiary: '#FFFFFF',
-  surface: '#000000',
-  border: '#3F3F46',
-  text: '#FFFFFF',
-  muted: '#A1A1AA',
-  accent: '#0284C7',
-  accentSoft: '#0C4A6E',
-  surfaceSubtle: '#18181B',
-  link: '#0284C7',
-  onAccent: '#FFFFFF',
-  track: '#3F3F46',
+  bg: '#07131F',
+  secondary: '#A8C7FA',
+  tertiary: '#F4F8FF',
+  surface: '#0D1E30',
+  border: '#23415F',
+  text: '#F4F8FF',
+  muted: '#A8C0D8',
+  accent: '#A8C7FA',
+  accentSoft: '#123457',
+  surfaceSubtle: '#10263D',
+  link: '#A8C7FA',
+  onAccent: '#07131F',
+  track: '#23415F',
   danger: '#F87171',
   dangerSoft: '#450A0A',
   success: '#4ADE80',
   successSurface: '#052E16',
-  queued: '#A1A1AA',
-  printing: '#0284C7',
+  queued: '#A8C0D8',
+  printing: '#A8C7FA',
 };
 
 const PALETTE_KEYS = Object.keys(LIGHT_PALETTE) as (keyof ForgePalette)[];
@@ -128,11 +128,10 @@ export function applyThemeMode(mode: ThemeMode): void {
   brand.secondary = colors.secondary;
   brand.tertiary = colors.tertiary;
 
-  SECTION_VALUES.accent = colors.accent;
-  SECTION_VALUES.soft = colors.surfaceSubtle;
-  SECTION_VALUES.ink = colors.text;
-  SECTION_VALUES.surface = colors.surface;
-  SECTION_VALUES.border = colors.border;
+  const nextSections = sectionPalettesFor(mode);
+  for (const key of SECTION_KEYS) {
+    Object.assign(sectionPalettes[key], nextSections[key]);
+  }
 }
 
 export type AppSection =
@@ -168,17 +167,46 @@ const SECTION_KEYS: AppSection[] = [
   'messages',
 ];
 
-const SECTION_VALUES: SectionPalette = {
-  accent: colors.accent,
-  soft: colors.surfaceSubtle,
-  ink: colors.text,
-  surface: colors.surface,
-  border: colors.border,
+/** Requested brand ramp used to distinguish sections while staying cohesive. */
+export const brandRamp = {
+  deep: '#0B57D0',
+  mid: '#A8C7FA',
+  dark: '#004A77',
+} as const;
+
+const LIGHT_SECTION_PALETTES: Record<AppSection, SectionPalette> = {
+  home: { accent: brandRamp.deep, soft: '#E8F1FF', ink: brandRamp.dark, surface: '#FFFFFF', border: '#B9D3F7' },
+  orders: { accent: brandRamp.dark, soft: '#E3EEF8', ink: brandRamp.dark, surface: '#FFFFFF', border: '#A8C7E3' },
+  profile: { accent: brandRamp.deep, soft: '#EDF4FF', ink: '#0B1F33', surface: '#FFFFFF', border: '#C5D7EE' },
+  dashboard: { accent: brandRamp.dark, soft: '#DDEBFA', ink: brandRamp.dark, surface: '#FFFFFF', border: '#A8C7E3' },
+  jobs: { accent: brandRamp.deep, soft: '#E8F1FF', ink: brandRamp.dark, surface: '#FFFFFF', border: '#B9D3F7' },
+  shop: { accent: '#2F7AE5', soft: '#EAF2FF', ink: brandRamp.dark, surface: '#FFFFFF', border: '#BFD6F6' },
+  providers: { accent: brandRamp.deep, soft: '#E6F0FF', ink: brandRamp.dark, surface: '#FFFFFF', border: '#AFCBF2' },
+  configure: { accent: '#2F7AE5', soft: '#EEF5FF', ink: brandRamp.dark, surface: '#FFFFFF', border: '#C7DAF5' },
+  checkout: { accent: brandRamp.dark, soft: '#E1EDF9', ink: brandRamp.dark, surface: '#FFFFFF', border: '#9FC0E0' },
+  messages: { accent: brandRamp.deep, soft: '#EAF2FF', ink: brandRamp.dark, surface: '#FFFFFF', border: '#B9D3F7' },
 };
+
+const DARK_SECTION_PALETTES: Record<AppSection, SectionPalette> = {
+  home: { accent: brandRamp.mid, soft: '#102A45', ink: '#EAF2FF', surface: '#0D1E30', border: '#2A527A' },
+  orders: { accent: '#8FB8EE', soft: '#0F243B', ink: '#EAF2FF', surface: '#0D1E30', border: '#2E5A86' },
+  profile: { accent: brandRamp.mid, soft: '#112C49', ink: '#F4F8FF', surface: '#0D1E30', border: '#2A527A' },
+  dashboard: { accent: '#8FB8EE', soft: '#0E2238', ink: '#EAF2FF', surface: '#0D1E30', border: '#2E5A86' },
+  jobs: { accent: brandRamp.mid, soft: '#102A45', ink: '#EAF2FF', surface: '#0D1E30', border: '#2A527A' },
+  shop: { accent: '#B8D4FB', soft: '#122E4B', ink: '#F4F8FF', surface: '#0D1E30', border: '#345F89' },
+  providers: { accent: brandRamp.mid, soft: '#102843', ink: '#EAF2FF', surface: '#0D1E30', border: '#2A527A' },
+  configure: { accent: '#B8D4FB', soft: '#122D4A', ink: '#F4F8FF', surface: '#0D1E30', border: '#345F89' },
+  checkout: { accent: '#8FB8EE', soft: '#0F243B', ink: '#EAF2FF', surface: '#0D1E30', border: '#2E5A86' },
+  messages: { accent: brandRamp.mid, soft: '#102A45', ink: '#EAF2FF', surface: '#0D1E30', border: '#2A527A' },
+};
+
+function sectionPalettesFor(mode: ThemeMode): Record<AppSection, SectionPalette> {
+  return mode === 'dark' ? DARK_SECTION_PALETTES : LIGHT_SECTION_PALETTES;
+}
 
 export const sectionPalettes = SECTION_KEYS.reduce(
   (result, section) => {
-    result[section] = SECTION_VALUES;
+    result[section] = { ...LIGHT_SECTION_PALETTES[section] };
     return result;
   },
   {} as Record<AppSection, SectionPalette>,

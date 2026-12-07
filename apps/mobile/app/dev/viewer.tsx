@@ -90,7 +90,7 @@ export default function ViewerDevScreen() {
 const styles = StyleSheet.create({
   content: { flex: 1, paddingHorizontal: 24, paddingBottom: 32, gap: 12 },
   picker: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  viewerCard: { height: 380, padding: 0, overflow: 'hidden' },
+  viewerCard: { height: 440, padding: 0, overflow: 'hidden' },
   track: {
     height: 30,
     justifyContent: 'center',

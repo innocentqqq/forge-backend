@@ -62,7 +62,7 @@ export function ModelViewer({
 }
 
 const createStyles = (colors: ForgePalette) => StyleSheet.create({
-  container: { flex: 1, minHeight: 280, backgroundColor: colors.bg, overflow: 'hidden' },
+  container: { flex: 1, minHeight: 360, backgroundColor: colors.bg, overflow: 'hidden' },
   canvas: { flex: 1 },
   gestureLayer: { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0 },
   resetButton: {

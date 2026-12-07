@@ -955,12 +955,15 @@ const styles = StyleSheet.create({
   },
   cardSoft: {
     backgroundColor: colors.accentSoft,
-    borderWidth: 0,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   cardPlain: { borderWidth: 0, padding: 0 },
 
   panel: {
     backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.md,
     padding: 18,
     gap: 14,
@@ -1032,14 +1035,23 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignSelf: 'flex-start',
   },
   statusDot: { width: 8, height: 8, borderRadius: radius.pill },
   statusText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, color: colors.text },
-  statusSuccess: { backgroundColor: colors.successSurface },
+  statusSuccess: { backgroundColor: colors.successSurface, borderColor: colors.success },
   statusTextSuccess: { color: colors.success },
 
-  badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },
+  badge: {
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   badgeText: { fontFamily: fonts.monoBold, fontSize: 11, lineHeight: 15, ...tabularFigures },
 
   progressTrack: { borderRadius: radius.pill, backgroundColor: colors.track, overflow: 'hidden', width: '100%' },
