@@ -31,12 +31,22 @@ export interface ProviderResult {
 
 type Sort = 'nearest' | 'cheapest' | 'fastest';
 
+const queryBoolean = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+  .transform((v) => v === true || v === 'true' || v === '1')
+  .optional();
+
 export const providerSearchSchema = z.object({
   modelId: z.string().uuid('modelId must be a UUID'),
   material: z.enum(MATERIALS).optional(),
   sort: z.enum(['nearest', 'cheapest', 'fastest']).default('nearest'),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
+  fitsOnly: queryBoolean,
+  verifiedOnly: queryBoolean,
+  maxDistanceKm: z.coerce.number().positive().max(10_000).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  offset: z.coerce.number().int().min(0).default(0),
 });
 
 interface PrinterRow {
@@ -146,6 +156,12 @@ function candidateRate(printer: PrinterRow, material: Material): number {
   return asNumber(printer.price_per_cm3) ?? MATERIAL_RATES[material];
 }
 
+function candidateMinimumOrder(printer: PrinterRow, material: Material): number {
+  const configured = publicPrinterRates(printer).find((rate) => rate.material === material);
+  const materialMin = asNumber(configured?.minimum_order);
+  return Math.max(0, materialMin ?? 0);
+}
+
 function compareNullable(a: number | null, b: number | null): number {
   if (a === null) return b === null ? 0 : 1;
   if (b === null) return -1;
@@ -212,9 +228,13 @@ export async function searchProviders(query: unknown): Promise<ProviderResult[]>
       const fits = fitsBuildVolume(boundingBox, buildVolume);
       const material = candidateMaterial(printer, input.material);
       const rate = candidateRate(printer, material);
-      const estimate =
-        estimatePrice({ material, volumeCm3, quantity: 1, quality: 'STANDARD' }) *
-        (rate / MATERIAL_RATES[material]);
+      const minOrder = candidateMinimumOrder(printer, material);
+      const rawEstimate =
+        volumeCm3 > 0
+          ? estimatePrice({ material, volumeCm3, quantity: 1, quality: 'STANDARD' }) *
+            (rate / MATERIAL_RATES[material])
+          : 0;
+      const estimate = Math.max(rawEstimate, minOrder);
       return {
         printer,
         buildVolume,
@@ -260,12 +280,27 @@ export async function searchProviders(query: unknown): Promise<ProviderResult[]>
     });
   }
 
+  const filtered = results.filter((item) => {
+    if (input.fitsOnly && !item.fits) return false;
+    if (input.verifiedOnly && !item.isVerified) return false;
+    if (
+      input.maxDistanceKm !== undefined &&
+      (item.distanceKm === null || item.distanceKm > input.maxDistanceKm)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
   const sort: Sort = input.sort;
-  results.sort((a, b) => {
+  filtered.sort((a, b) => {
     if (sort === 'cheapest') return compareNullable(a.estimate, b.estimate);
     if (sort === 'fastest') return compareNullable(a.etaHours, b.etaHours);
     return compareNullable(a.distanceKm, b.distanceKm);
   });
 
-  return results;
+  if (input.limit !== undefined) {
+    return filtered.slice(input.offset, input.offset + input.limit);
+  }
+  return input.offset > 0 ? filtered.slice(input.offset) : filtered;
 }

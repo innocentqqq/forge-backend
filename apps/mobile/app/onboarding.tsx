@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -6,6 +7,8 @@ import { Button, Caption, HeroTitle, MonoText, Screen, Subtitle } from '../compo
 import { Icon, icons } from '../components/icons';
 import { fonts } from '../lib/fonts';
 import { colors, radius, spacing, touchTarget } from '../lib/theme';
+
+export const ONBOARDING_SEEN_KEY = 'forge.onboarding-seen.v1';
 
 const SLIDES = [
   {
@@ -34,8 +37,13 @@ export default function OnboardingScreen() {
   const slide = SLIDES[index];
   const last = index === SLIDES.length - 1;
 
+  const finish = (target: '/sign-in' | '/sign-up') => {
+    void AsyncStorage.setItem(ONBOARDING_SEEN_KEY, '1').catch(() => undefined);
+    router.replace(target);
+  };
+
   const next = () => {
-    if (last) router.replace('/sign-in');
+    if (last) finish('/sign-in');
     else setIndex((current) => current + 1);
   };
 
@@ -45,7 +53,7 @@ export default function OnboardingScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Skip onboarding"
-          onPress={() => router.replace('/sign-in')}
+          onPress={() => finish('/sign-in')}
           hitSlop={spacing.sm}
         >
           <Caption>Skip</Caption>
@@ -85,7 +93,7 @@ export default function OnboardingScreen() {
         <Pressable
           accessibilityRole="link"
           accessibilityLabel="Create an account"
-          onPress={() => router.replace('/sign-up')}
+          onPress={() => finish('/sign-up')}
           hitSlop={spacing.sm}
           style={styles.createTarget}
         >

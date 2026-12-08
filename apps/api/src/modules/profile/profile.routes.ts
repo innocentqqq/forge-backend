@@ -13,3 +13,6 @@ profileRouter.get('/stats', profileController.getProfileStats);
 profileRouter.get('/saved-providers', profileController.listSavedProviders);
 profileRouter.post('/saved-providers', profileController.saveProvider);
 profileRouter.delete('/saved-providers/:id', profileController.deleteSavedProvider);
+
+profileRouter.post('/push-token', profileController.registerPushToken);
+profileRouter.delete('/push-token', profileController.deletePushToken);

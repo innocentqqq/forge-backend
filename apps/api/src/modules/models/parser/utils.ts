@@ -1,6 +1,9 @@
 import type { ModelFormat } from '@forge/types';
 import type { ParsedModel, Triangle } from './types.ts';
 
+/** Upper bound on mesh triangles to prevent memory/CPU exhaustion on crafted uploads. */
+export const MAX_TRIANGLES = 500_000;
+
 /**
  * Rounds a floating-point number to specified decimal places.
  */
@@ -35,6 +38,9 @@ export function edgeKey(k1: string, k2: string): string {
 export function computeMeshMetrics(triangles: Triangle[], format: ModelFormat): ParsedModel {
   if (!triangles || triangles.length === 0) {
     throw new Error('Mesh contains no triangles');
+  }
+  if (triangles.length > MAX_TRIANGLES) {
+    throw new Error(`Mesh exceeds maximum supported triangle count (${MAX_TRIANGLES})`);
   }
 
   let minX = Number.POSITIVE_INFINITY;

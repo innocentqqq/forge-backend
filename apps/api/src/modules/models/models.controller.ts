@@ -1,16 +1,19 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { AppError } from '../../middleware/error';
-import { createUploadUrl, getModelById, processAndSaveModel } from './models.service';
+import {
+  createUploadUrl,
+  deleteModel,
+  getModelById,
+  listModels,
+  processAndSaveModel,
+} from './models.service';
 
 export const uploadUrlSchema = z.object({
   fileName: z
     .string()
     .min(1, 'File name is required')
-    .refine(
-      (name) => /\.(stl|obj|3mf)$/i.test(name),
-      'Only .stl, .obj, and .3mf files are supported',
-    ),
+    .refine((name) => /\.(stl|obj)$/i.test(name), 'Only .stl and .obj files are supported'),
   sizeBytes: z
     .number()
     .int('File size must be an integer')
@@ -46,6 +49,16 @@ export async function createModel(req: Request, res: Response): Promise<void> {
   res.status(201).json(metadata);
 }
 
+export async function listUserModels(req: Request, res: Response): Promise<void> {
+  const userId = req.user?.id;
+  if (!userId) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const models = await listModels(userId);
+  res.status(200).json({ models });
+}
+
 export async function getModel(req: Request, res: Response): Promise<void> {
   const userId = req.user?.id;
   if (!userId) {
@@ -59,4 +72,19 @@ export async function getModel(req: Request, res: Response): Promise<void> {
 
   const model = await getModelById(userId, id);
   res.status(200).json(model);
+}
+
+export async function deleteUserModel(req: Request, res: Response): Promise<void> {
+  const userId = req.user?.id;
+  if (!userId) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const { id } = req.params;
+  if (!id) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Model ID is required');
+  }
+
+  const result = await deleteModel(userId, id);
+  res.status(200).json(result);
 }

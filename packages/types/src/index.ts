@@ -226,6 +226,42 @@ export interface Provider {
   updatedAt: string;
 }
 
+export interface PublicProviderPrinter {
+  id: string;
+  name: string;
+  modelName: string | null;
+  buildVolume: BoundingBox;
+  materials: Material[];
+  bestQuality: Quality;
+  isActive: boolean;
+  rates: Partial<
+    Record<
+      Material,
+      {
+        ratePerCm3: number;
+        minimumOrder: number;
+        colors: string[];
+      }
+    >
+  >;
+}
+
+export interface ProviderReview {
+  id: string;
+  orderId: string;
+  providerId: string;
+  customerId: string;
+  customerName: string | null;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface CreateOrderReviewInput {
+  rating: number;
+  comment?: string;
+}
+
 /** A provider as shown in public listings and search results. */
 export interface PublicProvider {
   id: string;
@@ -236,6 +272,19 @@ export interface PublicProvider {
   isVerified: boolean;
   availability: ProviderAvailability;
   createdAt: string;
+}
+
+/** Rich public maker detail returned by `GET /providers/:id`. */
+export interface PublicProviderDetail extends PublicProvider {
+  description: string | null;
+  photoUrl: string | null;
+  distanceKm: number | null;
+  turnaroundDays: number | null;
+  rating: number | null;
+  reviewCount: number;
+  completedJobs: number;
+  printers: PublicProviderPrinter[];
+  reviews: ProviderReview[];
 }
 
 export interface SavedProvider {
@@ -284,6 +333,7 @@ export interface ProfileStats {
   printsCompleted: number;
   totalOrders: number;
   savedProviders: number;
+  uploadedModels?: number;
 }
 
 export interface UpdateProfileInput {

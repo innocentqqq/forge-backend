@@ -9,8 +9,10 @@ This document outlines the API endpoints for Forge. Every authenticated request 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/profile` | Get the authenticated user's profile |
-| `PATCH` | `/profile` | Update `fullName`, `avatarUrl`, `phone`, notification flags, or preferences |
-| `GET` | `/profile/stats` | Get print/order counts |
+| `PATCH` | `/profile` | Update `fullName`, `avatarUrl`, `phone`, notification flags, or preferences (`material`, `quality`, `color`) |
+| `GET` | `/profile/stats` | Get print, order, uploaded model, and saved provider counts |
+| `POST` | `/profile/push-token` | Register an Expo push token (`{ token, platform }`) |
+| `DELETE` | `/profile/push-token` | Remove a registered Expo push token (`{ token }`) |
 
 `phone` is optional (`3`–`32` characters, or `null`) and is only returned to its owner. It is
 included as `customer.phone` on that user's order responses so the provider can contact them for
@@ -41,7 +43,7 @@ Requests a signed upload URL to upload a 3D model directly to the private Supaba
 ```
 
 **Validation:**
-- `fileName` (string, required): Must end with `.stl`, `.obj`, or `.3mf`.
+- `fileName` (string, required): Must end with `.stl` or `.obj` (`.3mf` is rejected early with `UNSUPPORTED_FORMAT`).
 - `sizeBytes` (integer, required): Must be positive and not exceed 52,428,800 bytes (50 MB).
 
 **Response:** `200 OK`
@@ -89,10 +91,14 @@ Instructs the API to download the uploaded model from storage, parse its geometr
 
 ---
 
-### 3. Get Model Metadata and View URL
+### 3. List User Models & Delete Model
+- `GET /models` — returns `{ models: ModelMetadata[] }` for the authenticated user, newest first.
+- `DELETE /models/:id` — deletes a model owned by the caller (and its Storage file) unless referenced by an active order (`409 MODEL_IN_USE`).
+
+### 4. Get Model Metadata and View URL
 `GET /models/:id` (or `/api/v1/models/:id`)
 
-Fetches model metadata along with a time-limited signed download URL (`viewUrl`) for rendering in the 3D viewer.
+Fetches model metadata along with a time-limited signed download URL (`viewUrl`) for rendering in the 3D viewer. Access is restricted to the model owner or the assigned provider of an order referencing that model (`403 FORBIDDEN` otherwise).
 
 **Parameters:**
 - `id` (path parameter, UUID): Model ID.
@@ -403,13 +409,15 @@ and `PATCH /orders/:id/progress` return `403 FORBIDDEN` if the caller tries the 
 | `POST` | `/orders/:id/demo/start` | Dev helper: accept if needed and start a 60-second print demo |
 | `GET` | `/orders/:id/messages` | List the order's customer/provider message thread |
 | `POST` | `/orders/:id/messages` | Send a message on the order (body: `{ body }`) |
+| `POST` | `/orders/:id/review` | Customer submits a verified 1–5 star review after `PICKED_UP` or `COMPLETED` |
+| `GET` | `/providers/:id` | Public maker detail with printers, rates, average rating, completed jobs, and reviews (optional `lat`/`lng`) |
 
 Order creation rejects a provider ordering their own model with
-`403 CANNOT_ORDER_OWN_MODEL`. The price snapshot uses the selected printer's configured
-material rate when present and falls back to the global `MATERIAL_RATES` otherwise.
-For individual providers, the exact pickup address is only returned on order responses
+`403 CANNOT_ORDER_OWN_MODEL`, validates printer availability/fit/material, and enforces `minimum_order`.
+The price snapshot uses the selected printer's configured material rate when present and falls back to the global `MATERIAL_RATES` otherwise.
+For individual providers, both the exact pickup address and private contact phone (`provider.phone`) are only returned on order responses
 once the status is `CONFIRMED` or later; `PENDING_ACCEPTANCE`, `DECLINED` and `CANCELLED`
-orders hide it (labs continue to show their public pickup address).
+orders hide both (labs continue to show their public pickup address and phone).
 
 Order responses include limited contact details for the two parties only:
 `provider.phone` comes from `provider_private.contact_phone`, and
@@ -427,8 +435,8 @@ Both routes require authentication and accept only the order's customer or the p
 the order's printer. Everyone else receives `403 FORBIDDEN`. Responses use
 `{ messages: OrderMessage[] }` and `{ message: OrderMessage }`; each message carries
 `id`, `orderId`, `senderId`, `senderRole` (`CUSTOMER` or `PROVIDER`), `body`, and `createdAt`.
-Messages are listed by `created_at` ascending. The mobile thread polls every five seconds while
-the conversation screen is focused.
+Messages are listed by `created_at` ascending. The mobile thread subscribes to Supabase Realtime
+(`order_messages` & `orders`) for live updates with a resilient polling fallback.
 
 For the demo endpoint, `GET /orders/:id` derives `progress` and `status` from
 `demo_started_at` so both customer and provider screens advance without a background timer.

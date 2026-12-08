@@ -95,7 +95,9 @@ export default function ProfileScreen() {
     .slice(0, 2)
     .join("")
     .toUpperCase();
-  const prints = stats?.printsCompleted ?? 0;
+  const totalOrders = stats?.totalOrders ?? 0;
+  const uploadedModels = stats?.uploadedModels ?? 0;
+  const savedProviders = stats?.savedProviders ?? 0;
 
   return (
     <Screen>
@@ -127,7 +129,7 @@ export default function ProfileScreen() {
             <Text style={styles.name}>{name}</Text>
             <Text style={styles.email}>{profile.email}</Text>
             <Text style={styles.plan}>
-              {prints} requests · 8 uploaded models · 3 saved printers
+              {totalOrders} {totalOrders === 1 ? "order" : "orders"} · {uploadedModels} {uploadedModels === 1 ? "model" : "models"} · {savedProviders} saved
             </Text>
           </View>
         </View>
@@ -144,8 +146,8 @@ export default function ProfileScreen() {
             {
               icon: icons.printer,
               title: "Printers & lab",
-              detail: "Find a printer for your model",
-              to: "/upload",
+              detail: "Browse nearby printers and makers",
+              to: "/nearby",
             },
           ]}
         />
@@ -155,7 +157,7 @@ export default function ProfileScreen() {
           switchRow={{
             icon: icons.moon,
             title: "Dark mode",
-            detail: mode === "dark" ? "Black background, white text" : "White background, black text",
+            detail: mode === "dark" ? "Dark navy theme active" : "Light theme active",
             value: mode === "dark",
             onValueChange: (value) => setMode(value ? "dark" : "light"),
           }}

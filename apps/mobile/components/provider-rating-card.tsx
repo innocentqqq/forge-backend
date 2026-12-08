@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import { accountDisplayName } from '../lib/account';
+import { api, ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import {
   findRatingForOrder,
@@ -68,6 +69,17 @@ export function ProviderRatingCard({
     setSaving(true);
     setError('');
     try {
+      try {
+        await api.submitOrderReview(orderId, {
+          rating: selected,
+          comment: body.trim(),
+        });
+      } catch (apiErr) {
+        // Ignore duplicate review conflicts so local state still syncs cleanly.
+        if (!(apiErr instanceof ApiError && apiErr.code === 'ALREADY_REVIEWED')) {
+          throw apiErr;
+        }
+      }
       const rating = await saveProviderRating({
         providerId,
         orderId,
@@ -165,7 +177,7 @@ export function ProviderRatingCard({
         disabled={selected < 1}
         onPress={() => void submit()}
       />
-      <Caption>Saved on this device and included in the provider’s profile rating.</Caption>
+      <Caption>Your rating is saved with this order and included in the provider’s public profile.</Caption>
     </Card>
   );
 }

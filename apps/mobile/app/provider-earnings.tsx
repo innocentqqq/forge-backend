@@ -28,14 +28,7 @@ import { fonts } from '../lib/fonts';
 import { colors, radius } from '../lib/theme';
 import type { MarketplaceOrder } from '../lib/marketplace-types';
 
-const CHART = [
-  { month: 'JUN', height: 0.42 },
-  { month: 'JUL', height: 0.55 },
-  { month: 'AUG', height: 0.5 },
-  { month: 'SEP', height: 0.72 },
-  { month: 'OCT', height: 0.68 },
-  { month: 'NOV', height: 1 },
-];
+const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 export default function ProviderEarningsScreen() {
   const router = useRouter();
@@ -65,19 +58,55 @@ export default function ProviderEarningsScreen() {
     const billable = orders.filter(
       (order) => order.status !== 'DECLINED' && order.status !== 'CANCELLED',
     );
-    const thisMonth = billable.filter((order) => {
-      const created = new Date(order.created_at);
-      return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
-    });
+    const sameMonth = (date: Date, year: number, month: number) =>
+      date.getFullYear() === year && date.getMonth() === month;
+
+    const thisMonth = billable.filter((order) =>
+      sameMonth(new Date(order.created_at), now.getFullYear(), now.getMonth()),
+    );
+    const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevMonth = billable.filter((order) =>
+      sameMonth(new Date(order.created_at), prevDate.getFullYear(), prevDate.getMonth()),
+    );
     const available = billable.filter((order) =>
       ['READY_FOR_PICKUP', 'PICKED_UP', 'COMPLETED'].includes(order.status),
     );
+    const pendingClearance = billable.filter((order) =>
+      ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(order.status),
+    );
     const sum = (items: MarketplaceOrder[]) =>
       items.reduce((total, order) => total + Number(order.price_snapshot ?? 0), 0);
+
+    const monthlyTotal = sum(thisMonth);
+    const prevMonthTotal = sum(prevMonth);
+    const growthPct =
+      prevMonthTotal > 0 ? ((monthlyTotal - prevMonthTotal) / prevMonthTotal) * 100 : null;
+
+    const months = Array.from({ length: 6 }, (_, idx) => {
+      const target = new Date(now.getFullYear(), now.getMonth() - (5 - idx), 1);
+      const amount = sum(
+        billable.filter((order) =>
+          sameMonth(new Date(order.created_at), target.getFullYear(), target.getMonth()),
+        ),
+      );
+      return { month: MONTH_NAMES[target.getMonth()], amount };
+    });
+    const maxAmount = Math.max(...months.map((m) => m.amount), 1);
+    const chart = months.map((m) => ({
+      month: m.month,
+      height: m.amount > 0 ? Math.max(0.12, m.amount / maxAmount) : 0.04,
+    }));
+
     return {
-      monthly: sum(thisMonth),
+      monthly: monthlyTotal,
       available: sum(available),
+      pending: sum(pendingClearance),
       count: thisMonth.length,
+      completedCount: billable.filter(
+        (order) => order.status === 'PICKED_UP' || order.status === 'COMPLETED',
+      ).length,
+      growthPct,
+      chart,
     };
   }, [orders]);
 
@@ -122,12 +151,17 @@ export default function ProviderEarningsScreen() {
           <Card>
             <Row style={styles.between}>
               <SpecLabel>MONTHLY REVENUE</SpecLabel>
-              <Badge label="↗ +18.4%" tone="success" />
+              {summary.growthPct !== null ? (
+                <Badge
+                  label={`${summary.growthPct >= 0 ? '↗ +' : '↘ '}${summary.growthPct.toFixed(1)}%`}
+                  tone={summary.growthPct >= 0 ? 'success' : 'warning'}
+                />
+              ) : null}
             </Row>
             <MonoText style={styles.revenueValue}>{formatMoney(summary.monthly)}</MonoText>
             <Caption>{summary.count} billable orders this month</Caption>
             <View style={styles.chart}>
-              {CHART.map((bar) => (
+              {summary.chart.map((bar) => (
                 <View key={bar.month} style={styles.chartColumn}>
                   <View style={styles.chartTrack}>
                     <View style={[styles.chartBar, { height: `${bar.height * 100}%` }]} />
@@ -140,8 +174,8 @@ export default function ProviderEarningsScreen() {
 
           <Card>
             <EstimateRow label="Available payout" value={formatMoney(summary.available)} />
-            <EstimateRow label="Pending clearance" value={formatMoney(Math.max(0, summary.monthly - summary.available))} />
-            <EstimateRow label="Completed jobs" value={String(orders.filter((order) => order.status === 'COMPLETED').length)} emphasis />
+            <EstimateRow label="Pending clearance" value={formatMoney(summary.pending)} />
+            <EstimateRow label="Completed jobs" value={String(summary.completedCount)} emphasis />
           </Card>
 
           <Button title="Request payout" onPress={requestPayout} disabled={summary.available <= 0} />

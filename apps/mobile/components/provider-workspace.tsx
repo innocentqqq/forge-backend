@@ -198,12 +198,13 @@ export default function ProviderWorkspace({ section }: { section: ProviderSectio
   const palette = sectionPalettes[SECTION_PALETTES[section]];
   const activePrinters = provider?.printers.filter((printer) => printer.isActive).length ?? 0;
   const activeOrders = orders.filter((order) =>
-    ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(order.status),
+    ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_QUEUE', 'PRINTING', 'READY_FOR_PICKUP'].includes(
+      order.status,
+    ),
   ).length;
-  const earnings = orders.reduce(
-    (total, order) => total + Number(order.price_snapshot ?? 0),
-    0,
-  );
+  const earnings = orders
+    .filter((order) => order.status !== 'DECLINED' && order.status !== 'CANCELLED')
+    .reduce((total, order) => total + Number(order.price_snapshot ?? 0), 0);
   const heroSubtitle =
     section === 'dashboard'
       ? `${formatMoney(earnings)} earnings · ${activeOrders} active orders · ${activePrinters} printers`
@@ -460,7 +461,7 @@ function OrdersSection({
         return orders.filter((order) => order.status === 'PENDING_ACCEPTANCE');
       case 'active':
         return orders.filter((order) =>
-          ['CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(order.status),
+          ['CONFIRMED', 'IN_QUEUE', 'PRINTING', 'READY_FOR_PICKUP'].includes(order.status),
         );
       case 'done':
         return orders.filter((order) =>

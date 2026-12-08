@@ -54,3 +54,6 @@ providersRouter.get('/me/orders', requireAuth, requireProvider, providerControll
 
 providersRouter.get('/me', requireAuth, requireProvider, providerController.getMyProvider);
 providersRouter.patch('/me', requireAuth, requireProvider, providerController.updateMyProvider);
+
+// Public maker profile detail (registered after /me routes so '/me' never matches ':id').
+providersRouter.get('/:id', providerController.getPublicProviderHandler);

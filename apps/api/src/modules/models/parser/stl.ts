@@ -1,5 +1,5 @@
 import type { ParsedModel, Triangle } from './types.ts';
-import { computeMeshMetrics } from './utils.ts';
+import { computeMeshMetrics, MAX_TRIANGLES } from './utils.ts';
 
 /**
  * Parses an STL file (binary or ASCII) and calculates triangle count,
@@ -104,6 +104,12 @@ function parseBinaryStl(bytes: Uint8Array): Triangle[] {
     throw new Error('Binary STL contains 0 triangles');
   }
 
+  if (triangleCount > MAX_TRIANGLES) {
+    throw new Error(
+      `Binary STL exceeds maximum supported triangle count (${triangleCount} > ${MAX_TRIANGLES})`,
+    );
+  }
+
   const triangles: Triangle[] = new Array(triangleCount);
 
   for (let i = 0; i < triangleCount; i++) {
@@ -164,6 +170,9 @@ function parseAsciiStl(bytes: Uint8Array): Triangle[] {
     }
 
     vertices.push([x, y, z]);
+    if (vertices.length > MAX_TRIANGLES * 3) {
+      throw new Error(`ASCII STL exceeds maximum supported triangle count (${MAX_TRIANGLES})`);
+    }
   }
 
   if (vertices.length === 0) {

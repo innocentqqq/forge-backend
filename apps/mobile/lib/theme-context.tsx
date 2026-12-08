@@ -8,6 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { Appearance } from "react-native";
 import {
   applyThemeMode,
   colors,
@@ -30,24 +31,30 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 /** Owns the in-app appearance setting and keeps the shared palette in sync. */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>("light");
+  const systemInitial: ThemeMode =
+    Appearance.getColorScheme() === "dark" ? "dark" : "light";
+  const [mode, setModeState] = useState<ThemeMode>(() => {
+    applyThemeMode(systemInitial);
+    return systemInitial;
+  });
 
   useEffect(() => {
     let mounted = true;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((stored) => {
         if (!mounted) return;
-        const restored: ThemeMode = stored === "dark" ? "dark" : "light";
+        const restored: ThemeMode =
+          stored === "dark" || stored === "light" ? stored : systemInitial;
         applyThemeMode(restored);
         setModeState(restored);
       })
       .catch(() => {
-        // A storage failure simply keeps the default light palette.
+        // A storage failure simply keeps the current palette.
       });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [systemInitial]);
 
   const setMode = useCallback((next: ThemeMode) => {
     applyThemeMode(next);

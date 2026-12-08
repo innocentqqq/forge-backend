@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, View } from 'react-native';
 import { StyleSheet } from '../../lib/themed-style-sheet';
 import { OrderMessages } from '../../components/order-messages';
 import {
@@ -84,42 +84,48 @@ export default function OrderMessagesScreen() {
   return (
     <Screen>
       <AppHeader back section="messages" />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <SectionHero
-          section="messages"
-          title="Messages"
-          subtitle={`Order ${order?.order_number ?? orderId}`}
-        />
-
-        {error ? <Banner message={error} /> : null}
-
-        <Card style={styles.contactCard}>
-          <View style={styles.contactCopy}>
-            <Caption>{contact.detail}</Caption>
-            <CardTitle>{contact.name}</CardTitle>
-            <Caption style={styles.contactPhone}>
-              {contact.phone ?? 'No phone number added yet'}
-            </Caption>
-          </View>
-          <Button
-            title="Call"
-            variant="secondary"
-            size="sm"
-            disabled={!contact.phone}
-            onPress={() => void call()}
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <SectionHero
+            section="messages"
+            title="Messages"
+            subtitle={`Order ${order?.order_number ?? orderId}`}
           />
-        </Card>
 
-        <OrderMessages orderId={orderId} viewerRole={viewerRole} />
-        <Caption>
-          Messages are stored with this order so both sides can refer back to pickup details.
-        </Caption>
-      </ScrollView>
+          {error ? <Banner message={error} /> : null}
+
+          <Card style={styles.contactCard}>
+            <View style={styles.contactCopy}>
+              <Caption>{contact.detail}</Caption>
+              <CardTitle>{contact.name}</CardTitle>
+              <Caption style={styles.contactPhone}>
+                {contact.phone ?? 'No phone number added yet'}
+              </Caption>
+            </View>
+            <Button
+              title="Call"
+              variant="secondary"
+              size="sm"
+              disabled={!contact.phone}
+              onPress={() => void call()}
+            />
+          </Card>
+
+          <OrderMessages orderId={orderId} viewerRole={viewerRole} />
+          <Caption>
+            Messages are stored with this order so both sides can refer back to pickup details.
+          </Caption>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   content: { paddingHorizontal: layout.gutter, paddingTop: 16, paddingBottom: 96, gap: 14 },
   contactCard: { flexDirection: 'row', alignItems: 'center' },
   contactCopy: { flex: 1, gap: 2 },

@@ -1,4 +1,10 @@
-import type { Material } from '@forge/types';
+import type {
+  Material,
+  ProviderReview,
+  PublicProviderDetail,
+  PublicProviderPrinter,
+  Quality,
+} from '@forge/types';
 import type { AuthUser } from '../../middleware/auth';
 import { AppError } from '../../middleware/error';
 import { supabaseAdmin } from '../../config/supabase';
@@ -11,7 +17,8 @@ import type {
   PrinterUpdateInput,
   UpdateProviderInput,
 } from './providers.schemas';
-import { fuzzPublicPoint } from './providers.privacy';
+import { fuzzPublicPoint, publicSearchPoint } from './providers.privacy';
+import { haversineKm } from './providers.search';
 import {
   defaultAgreements,
   missingSetupMessage,
@@ -109,8 +116,11 @@ async function writeRow(
   name: string,
   values: Record<string, unknown>,
   code: string,
+  options?: { onConflict?: string },
 ): Promise<void> {
-  const { error } = await table<unknown>(name).upsert(values);
+  const { error } = options
+    ? await table<unknown>(name).upsert(values, options)
+    : await table<unknown>(name).upsert(values);
   if (error) {
     if (isMissingRelationError(error)) return;
     throw databaseError(code, `Could not save ${name}`);
@@ -153,6 +163,138 @@ export async function getProviderIdentity(userId: string): Promise<ProviderIdent
 export async function getPublicProviderById(providerId: string): Promise<PublicProvider | null> {
   const row = await fetchProviderRow('id', providerId);
   return row ? toPublicProvider(row) : null;
+}
+
+interface ReviewRow {
+  id: string;
+  order_id: string;
+  provider_id: string;
+  customer_id: string;
+  rating: number | string;
+  comment: string | null;
+  created_at: string;
+}
+
+export async function getPublicProviderDetail(
+  providerId: string,
+  origin?: { lat?: number; lng?: number },
+): Promise<PublicProviderDetail> {
+  const row = await fetchProviderRow('id', providerId);
+  if (!row || row.status === 'draft') {
+    throw new AppError(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
+  }
+
+  const [privateRow, printerRows, reviewRows] = await Promise.all([
+    selectMaybe<ProviderPrivateRow>('provider_private', 'exact_latitude, exact_longitude', [
+      ['provider_id', row.id],
+    ]),
+    selectMany<PrinterRow>(
+      'printers',
+      '*, printer_materials(*)',
+      [['provider_id', row.id]],
+      'created_at',
+    ),
+    selectMany<ReviewRow>('provider_reviews', '*', [['provider_id', row.id]], 'created_at'),
+  ]);
+
+  const activePrinters = printerRows.filter((p) => p.is_active !== false);
+  const printerIds = printerRows.map((p) => p.id);
+
+  let completedJobs = 0;
+  if (printerIds.length > 0) {
+    const ordersRes = await table<{ id: string; status: string }>('orders')
+      .select('id, status')
+      .in('printer_id', printerIds);
+    if (!ordersRes.error && ordersRes.data) {
+      completedJobs = (ordersRes.data as unknown as Array<{ status: string }>).filter(
+        (order) => order.status === 'PICKED_UP' || order.status === 'COMPLETED',
+      ).length;
+    }
+  }
+
+  const customerNames = new Map<string, string | null>();
+  const customerIds = [...new Set(reviewRows.map((r) => r.customer_id))];
+  if (customerIds.length > 0) {
+    const profilesRes = await table<{ id: string; full_name: string | null }>('profiles')
+      .select('id, full_name')
+      .in('id', customerIds);
+    if (!profilesRes.error && profilesRes.data) {
+      for (const p of profilesRes.data as unknown as Array<{
+        id: string;
+        full_name: string | null;
+      }>) {
+        customerNames.set(p.id, p.full_name ?? null);
+      }
+    }
+  }
+
+  const reviews: ProviderReview[] = [...reviewRows].reverse().map((r) => ({
+    id: r.id,
+    orderId: r.order_id,
+    providerId: r.provider_id,
+    customerId: r.customer_id,
+    customerName: customerNames.get(r.customer_id) ?? null,
+    rating: Number(r.rating),
+    comment: r.comment ?? '',
+    createdAt: r.created_at,
+  }));
+
+  const rating =
+    reviews.length > 0
+      ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(2))
+      : null;
+
+  const publicPoint = publicSearchPoint({
+    id: row.id,
+    userId: row.user_id,
+    type: row.type,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    exactLatitude: privateRow?.exact_latitude,
+    exactLongitude: privateRow?.exact_longitude,
+  });
+
+  const distanceKm =
+    publicPoint && origin?.lat !== undefined && origin?.lng !== undefined
+      ? Number(haversineKm(origin.lat, origin.lng, publicPoint.lat, publicPoint.lng).toFixed(2))
+      : null;
+
+  const printers: PublicProviderPrinter[] = activePrinters.map((printer) => {
+    const rates: PublicProviderPrinter['rates'] = {};
+    for (const rate of printer.printer_materials ?? []) {
+      const rateNum = Number(rate.rate_per_cm3);
+      if (!Number.isFinite(rateNum) || rateNum <= 0) continue;
+      rates[rate.material] = {
+        ratePerCm3: rateNum,
+        minimumOrder: Number(rate.minimum_order ?? 0),
+        colors: rate.colors ?? [],
+      };
+    }
+    return {
+      id: printer.id,
+      name: printer.name,
+      modelName: printer.model_name ?? printer.name,
+      buildVolume: printer.build_volume ?? { x: 220, y: 220, z: 250 },
+      materials: (printer.materials ?? []) as Material[],
+      bestQuality: (printer.best_quality ?? 'STANDARD') as Quality,
+      isActive: printer.is_active !== false,
+      rates,
+    };
+  });
+
+  const pub = toPublicProvider(row);
+  return {
+    ...pub,
+    description: row.description ?? row.bio ?? null,
+    photoUrl: row.photo_url ?? null,
+    distanceKm,
+    turnaroundDays: row.turnaround_days ?? null,
+    rating,
+    reviewCount: reviews.length,
+    completedJobs,
+    printers,
+    reviews,
+  };
 }
 
 interface PreparedRate {
@@ -263,6 +405,7 @@ async function savePrinters(
           colors: rate.colors,
         },
         'PRINTER_RATE_SAVE_FAILED',
+        { onConflict: 'printer_id,material' },
       );
     }
   }
@@ -450,11 +593,8 @@ export async function updateMyProvider(
     throw new AppError(404, 'PROVIDER_NOT_FOUND', 'Provider profile not found');
   }
 
-  if (input.status === 'active') {
-    const before = await getMyProvider(userId);
-    assertCanActivate(before);
-  }
-
+  const effectiveType = input.type ?? current.type;
+  const wantsActivation = input.status === 'active';
   const updates: Record<string, unknown> = { updated_at: now() };
   if (input.type !== undefined) updates.type = input.type;
   if (input.displayName !== undefined) updates.display_name = input.displayName;
@@ -466,9 +606,27 @@ export async function updateMyProvider(
   if (input.photoUrl !== undefined) updates.photo_url = input.photoUrl;
   if (input.pickupArea !== undefined) updates.pickup_area = input.pickupArea;
   if (input.pickupAddress !== undefined) updates.pickup_address = input.pickupAddress;
-  if (input.latitude !== undefined) updates.latitude = input.latitude;
-  if (input.longitude !== undefined) updates.longitude = input.longitude;
-  if (input.status !== undefined) updates.status = input.status;
+
+  // Individual providers always publish fuzzed public coordinates derived from exact coords.
+  if (
+    effectiveType === 'INDIVIDUAL' &&
+    input.exactLatitude !== undefined &&
+    input.exactLongitude !== undefined
+  ) {
+    if (input.exactLatitude !== null && input.exactLongitude !== null) {
+      const fuzzed = fuzzPublicPoint(userId, input.exactLatitude, input.exactLongitude);
+      updates.latitude = fuzzed.lat;
+      updates.longitude = fuzzed.lng;
+    } else {
+      updates.latitude = null;
+      updates.longitude = null;
+    }
+  } else if (effectiveType === 'LAB') {
+    if (input.latitude !== undefined) updates.latitude = input.latitude;
+    if (input.longitude !== undefined) updates.longitude = input.longitude;
+  }
+
+  if (input.status !== undefined && !wantsActivation) updates.status = input.status;
   if (input.turnaroundDays !== undefined) updates.turnaround_days = input.turnaroundDays;
   if (input.maxActiveOrders !== undefined) updates.max_active_orders = input.maxActiveOrders;
 
@@ -538,6 +696,7 @@ export async function updateMyProvider(
             colors: rate.colors,
           },
           'PRINTER_RATE_SAVE_FAILED',
+          { onConflict: 'printer_id,material' },
         );
       }
     }
@@ -551,7 +710,22 @@ export async function updateMyProvider(
   if (updated.error || !updated.data) {
     throw databaseError('PROVIDER_UPDATE_FAILED', 'Could not update provider');
   }
-  return getMyProvider(userId);
+
+  const refreshed = await getMyProvider(userId);
+  if (wantsActivation) {
+    assertCanActivate(refreshed);
+    const activated = await table<ProviderRow>('providers')
+      .update({ status: 'active', updated_at: now() })
+      .eq('user_id', userId)
+      .select('*')
+      .single();
+    if (activated.error || !activated.data) {
+      throw databaseError('PROVIDER_UPDATE_FAILED', 'Could not activate provider');
+    }
+    return getMyProvider(userId);
+  }
+
+  return refreshed;
 }
 
 async function requireOwnedProvider(userId: string): Promise<ProviderRow> {
@@ -648,6 +822,7 @@ export async function updateMyPrinter(
         'printer_materials',
         { printer_id: printerId, ...row },
         'PRINTER_RATE_SAVE_FAILED',
+        { onConflict: 'printer_id,material' },
       );
     }
   }
@@ -675,12 +850,18 @@ export async function deleteMyPrinter(
     );
   }
 
+  if (orders.length > 0) {
+    // Preserve FK integrity for historical declined/cancelled orders by soft-deactivating.
+    const { error } = await table<PrinterRow>('printers')
+      .update({ is_active: false })
+      .eq('id', printerId)
+      .select('id');
+    if (error) throw databaseError('PRINTER_DELETE_FAILED', 'Could not archive printer');
+    return { success: true };
+  }
+
   const { error } = await table<PrinterRow>('printers').delete().eq('id', printerId).select('id');
   if (error) throw databaseError('PRINTER_DELETE_FAILED', 'Could not delete printer');
-  await table<PrinterMaterialRow>('printer_materials')
-    .delete()
-    .eq('printer_id', printerId)
-    .select('printer_id');
   return { success: true };
 }
 
@@ -707,6 +888,7 @@ export async function setPrinterMaterials(
         colors: rate.colors,
       },
       'PRINTER_RATE_SAVE_FAILED',
+      { onConflict: 'printer_id,material' },
     );
   }
   await table<PrinterMaterialRow>('printer_materials')

@@ -25,11 +25,20 @@ function RootNavigator() {
     const path: string[] = segments;
     const inAuthGroup = path[0] === '(auth)';
     const isLaunchRoute = path[0] === 'splash' || path[0] === 'onboarding';
+    const isDevRoute = path[0] === 'dev';
+    const isLegalRoute = path[0] === 'legal';
     const isPublicAuthRoute =
       path[0] === 'auth' &&
       (path[1] === 'callback' || path[1] === 'reset-password' || path[1] === 'success');
 
-    if (!session && !inAuthGroup && !isPublicAuthRoute && !isLaunchRoute) {
+    if (
+      !session &&
+      !inAuthGroup &&
+      !isPublicAuthRoute &&
+      !isLaunchRoute &&
+      !isDevRoute &&
+      !isLegalRoute
+    ) {
       router.replace('/splash' as never);
     } else if (session && (inAuthGroup || isLaunchRoute)) {
       router.replace(consumeNextRoute() ?? '/');
@@ -50,6 +59,7 @@ function RootNavigator() {
     >
       <Stack.Screen name="splash" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="legal" options={{ headerShown: false }} />
       <Stack.Screen name="nearby" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="auth/callback" options={{ headerShown: false }} />

@@ -11,7 +11,7 @@ export const MAX_MODEL_TRIANGLES = 250_000;
 
 type ParsableFormat = Exclude<ModelFormat, '3mf'>;
 
-async function readBytes(url: string): Promise<ArrayBuffer> {
+async function readBytes(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   if (url.startsWith('data:')) {
     const comma = url.indexOf(',');
     if (comma < 0) throw new Error('Malformed data URL for model.');
@@ -19,7 +19,7 @@ async function readBytes(url: string): Promise<ArrayBuffer> {
     return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   }
 
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`Could not download the model (HTTP ${response.status}).`);
   }
@@ -72,12 +72,16 @@ function parseGeometry(bytes: ArrayBuffer, format: ParsableFormat): BufferGeomet
 }
 
 /** Download and parse a model, returning geometry plus its original mm dimensions. */
-export async function loadModel(url: string, format: ModelFormat): Promise<LoadedModel> {
+export async function loadModel(
+  url: string,
+  format: ModelFormat,
+  signal?: AbortSignal,
+): Promise<LoadedModel> {
   if (format === '3mf') {
     throw new Error('3MF previews are not supported yet. Please upload an STL or OBJ file.');
   }
 
-  const bytes = await readBytes(url);
+  const bytes = await readBytes(url, signal);
   if (bytes.byteLength > MAX_MODEL_BYTES) throw new Error(formatSizeError(bytes.byteLength));
 
   let geometry: BufferGeometry;
@@ -89,9 +93,13 @@ export async function loadModel(url: string, format: ModelFormat): Promise<Loade
   }
 
   const position = geometry.getAttribute('position');
-  if (!position || position.count === 0) throw new Error('The model contains no triangles.');
+  if (!position || position.count === 0) {
+    geometry.dispose();
+    throw new Error('The model contains no triangles.');
+  }
   const triangleCount = position.count / 3;
   if (triangleCount > MAX_MODEL_TRIANGLES) {
+    geometry.dispose();
     throw new Error(
       `Model has ${Math.round(triangleCount).toLocaleString()} triangles; the viewer supports up to ${MAX_MODEL_TRIANGLES.toLocaleString()}.`,
     );
@@ -99,7 +107,10 @@ export async function loadModel(url: string, format: ModelFormat): Promise<Loade
 
   geometry.computeBoundingBox();
   const box = geometry.boundingBox;
-  if (!box) throw new Error('Could not measure the model.');
+  if (!box) {
+    geometry.dispose();
+    throw new Error('Could not measure the model.');
+  }
   const size = box.getSize(new Vector3());
   if (!Number.isFinite(size.x) || !Number.isFinite(size.y) || !Number.isFinite(size.z)) {
     geometry.dispose();

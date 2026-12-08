@@ -98,15 +98,19 @@ Migrations live in `apps/api/supabase/migrations/`.
 
 | Table | Purpose |
 |---|---|
-| `profiles` | One row per auth user (created by the `handle_new_user` trigger), settings, provider identity link |
-| `printers` | Physical printers offered by providers |
-| `orders` | Print orders, price snapshot, status, progress, ETA |
+| `profiles` | One row per auth user (created by the `handle_new_user` trigger), settings, default preferences, provider identity link |
+| `models` | Uploaded STL/OBJ 3D models with parsed dimensions, volume, triangle count, watertightness, and private storage path |
+| `providers` | Provider profiles (lab or individual), public/fuzzed location, turnaround, and availability settings |
+| `provider_private` | Exact pickup addresses, coordinates, instructions, and private contact phones (revealed only after order acceptance) |
+| `provider_agreements` | Provider onboarding policy acceptance records |
+| `printers` | Physical FDM printers offered by providers (build volume, supported materials, active status) |
+| `printer_materials` | Per-printer, per-material pricing rates, minimum orders, and available colors |
+| `orders` | Print orders, price snapshot, status, progress, ETA, and optional completion proof photo (Realtime-enabled) |
 | `order_status_events` | Timeline entries for an order |
-| `order_messages` | Customer/provider messages scoped to one order |
-| `providers` | Provider profiles (lab or individual) and pickup/availability settings |
+| `order_messages` | Customer/provider messages scoped to one order (Realtime-enabled) |
+| `provider_reviews` | Verified 1–5 star customer reviews tied 1:1 to picked-up/completed orders |
 | `saved_providers` | User's saved providers |
-| `model_files` | Uploaded 3D models (order creation needs a model id) |
-| `pricing_rules` | Material/quality pricing inputs used by `pricing.service.ts` |
+| `expo_push_tokens` | Per-user Expo push notification device tokens |
 
 Deleting an auth user cascades to `profiles`.
 

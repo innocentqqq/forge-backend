@@ -35,7 +35,8 @@ export function useModel({
 
   useEffect(() => {
     let active = true;
-    loadModel(url, format)
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    loadModel(url, format, controller?.signal)
       .then((loaded) => {
         if (!active) {
           loaded.geometry.dispose();
@@ -47,13 +48,14 @@ export function useModel({
         onLoadedRef.current?.({ boundingBox: loaded.boundingBox });
       })
       .catch((loadError: unknown) => {
-        if (active) {
+        if (active && !(loadError instanceof Error && loadError.name === 'AbortError')) {
           setResult({ key, error: loadError instanceof Error ? loadError.message : 'Could not load this model.' });
         }
       });
 
     return () => {
       active = false;
+      controller?.abort();
     };
   }, [format, key, url]);
 

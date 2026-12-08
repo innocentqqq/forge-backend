@@ -76,6 +76,13 @@ export default function PrinterDetailScreen() {
     );
   }
 
+  const parsedRouteDistance = Number(firstParam(routeDistanceKm));
+  const resolvedDistanceKm =
+    printer.distance_km ??
+    (Number.isFinite(parsedRouteDistance) && firstParam(routeDistanceKm).trim() !== ''
+      ? parsedRouteDistance
+      : null);
+
   return (
     <Screen>
       <AppHeader back />
@@ -88,13 +95,13 @@ export default function PrinterDetailScreen() {
           </View>
           <MonoText style={styles.subtitle}>
             {printer.model_name ?? 'FDM printer'} · FDM ·{' '}
-            {formatDistanceAway(printer.distance_km)}
+            {formatDistanceAway(resolvedDistanceKm)}
           </MonoText>
           <Caption>{printer.location_details ?? 'Pickup details unavailable'}</Caption>
         </View>
 
         <Card variant="soft" style={styles.summary}>
-          <Stat label="Distance" value={formatDistanceKm(printer.distance_km)} />
+          <Stat label="Distance" value={formatDistanceKm(resolvedDistanceKm)} />
           <Stat label="ETA" value={`${Number(printer.est_completion_hours_per_unit).toFixed(1)} h`} />
           <Stat label="Printers" value={String(printer.printer_count)} />
         </Card>

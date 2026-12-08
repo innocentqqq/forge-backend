@@ -1,6 +1,12 @@
 import { getAuthUser } from '../../middleware/auth';
 import { asyncHandler } from '../../middleware/error';
-import { saveProviderSchema, savedProviderIdSchema, updateProfileSchema } from './profile.schemas';
+import {
+  deletePushTokenSchema,
+  pushTokenSchema,
+  saveProviderSchema,
+  savedProviderIdSchema,
+  updateProfileSchema,
+} from './profile.schemas';
 import * as profileService from './profile.service';
 
 export const getProfile = asyncHandler(async (req, res) => {
@@ -40,4 +46,16 @@ export const deleteSavedProvider = asyncHandler(async (req, res) => {
   const providerId = savedProviderIdSchema.parse(req.params.id);
   await profileService.deleteSavedProvider(user.id, providerId);
   res.status(200).json({ success: true });
+});
+
+export const registerPushToken = asyncHandler(async (req, res) => {
+  const user = getAuthUser(req);
+  const input = pushTokenSchema.parse(req.body);
+  res.status(200).json(await profileService.registerPushToken(user.id, input));
+});
+
+export const deletePushToken = asyncHandler(async (req, res) => {
+  const user = getAuthUser(req);
+  const { token } = deletePushTokenSchema.parse(req.body);
+  res.status(200).json(await profileService.removePushToken(user.id, token));
 });

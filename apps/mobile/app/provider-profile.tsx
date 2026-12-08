@@ -87,8 +87,12 @@ export default function ProviderProfileScreen() {
   }
 
   const activePrinters = provider.printers.filter((printer) => printer.isActive).length;
-  const completed = orders.filter((order) => order.status === 'COMPLETED').length;
-  const revenue = orders.reduce((total, order) => total + Number(order.price_snapshot ?? 0), 0);
+  const completed = orders.filter(
+    (order) => order.status === 'PICKED_UP' || order.status === 'COMPLETED',
+  ).length;
+  const revenue = orders
+    .filter((order) => order.status !== 'DECLINED' && order.status !== 'CANCELLED')
+    .reduce((total, order) => total + Number(order.price_snapshot ?? 0), 0);
   const accountName = accountDisplayName(user, provider.displayName);
   const initials = accountName
     .split(/\s+/)

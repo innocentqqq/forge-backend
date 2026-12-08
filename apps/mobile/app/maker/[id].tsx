@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from '../../lib/themed-style-sheet';
 import {
   AppHeader,
@@ -99,6 +100,7 @@ export default function PublicMakerProfileScreen() {
     distanceKm?: string;
   }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [provider, setProvider] = useState<PublicProviderSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -312,7 +314,7 @@ export default function PublicMakerProfileScreen() {
             <View style={styles.axisRow}>
               {AXES.map((axis) => (
                 <View key={axis.key} style={styles.axis}>
-                  <Caption>{axis.label} · {axis.key}</Caption>
+                  <Caption>{axis.label}</Caption>
                   <MonoText style={styles.axisValue}>{volume[axis.key]}</MonoText>
                 </View>
               ))}
@@ -348,7 +350,7 @@ export default function PublicMakerProfileScreen() {
               </View>
             ))}
             <Caption>
-              Sample reviews are shown in mock mode; your saved ratings are included here.
+              Verified ratings from completed Forge print orders.
             </Caption>
           </Card>
         ) : null}
@@ -368,13 +370,13 @@ export default function PublicMakerProfileScreen() {
           }
         />
         <Caption style={styles.actionNote}>
-          Upload a model, review this provider’s final price, then place the order directly.
+          Upload a model, review an estimated price, then place the order directly.
         </Caption>
 
         <View style={{ height: 92 }} />
       </ScrollView>
 
-      <View style={styles.navWrap}>
+      <View style={[styles.navWrap, { bottom: Math.max(12, insets.bottom + 8) }]}>
         <BottomNavigation
           active="nearby"
           onPress={(key) => router.navigate(CUSTOMER_ROUTES[key] as never)}
