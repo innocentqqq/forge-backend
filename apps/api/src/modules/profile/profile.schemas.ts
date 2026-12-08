@@ -17,6 +17,7 @@ export const preferenceSettingsSchema = z
   .object({
     material: materialSchema.optional(),
     quality: qualitySchema.optional(),
+    color: z.string().trim().min(1).max(60).nullable().optional(),
   })
   .strict();
 
@@ -62,5 +63,19 @@ export const saveProviderSchema = z
 
 export const savedProviderIdSchema = z.string().uuid('Provider id must be a valid UUID');
 
+export const pushTokenSchema = z
+  .object({
+    token: z.string().trim().min(10).max(255),
+    platform: z.enum(['ios', 'android', 'web']),
+  })
+  .strict();
+
+export const deletePushTokenSchema = z
+  .object({
+    token: z.string().trim().min(10).max(255),
+  })
+  .strict();
+
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type SaveProviderInput = z.infer<typeof saveProviderSchema>;
+export type PushTokenInput = z.infer<typeof pushTokenSchema>;

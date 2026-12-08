@@ -21,7 +21,7 @@ const db = createClient(supabaseUrl, serviceRoleKey, {
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
 };
 
 type AuthUser = Pick<User, 'id' | 'email' | 'email_confirmed_at' | 'phone_confirmed_at'>;
@@ -927,7 +927,50 @@ async function changeOrderStatus(
     .eq('id', orderId);
   if (error) fail(500, 'ORDER_UPDATE_FAILED', 'Could not update order');
   await db.from('order_status_events').insert({ order_id: orderId, status: nextStatus, notes });
-  return formatOrderForClient(await loadOrder(orderId));
+  const updated = await formatOrderForClient(await loadOrder(orderId));
+  if (!isCustomer) {
+    void sendEdgePush(
+      typeof current.user_id === 'string' ? current.user_id : null,
+      `Order #${String(current.order_number ?? '')} updated`,
+      `Status is now ${nextStatus.replace(/_/g, ' ').toLowerCase()}.`,
+      { orderId, status: nextStatus, type: 'order_status' },
+      'order',
+    );
+  }
+  return updated;
+}
+
+async function sendEdgePush(
+  userId: string | null | undefined,
+  title: string,
+  body: string,
+  data: Record<string, unknown>,
+  category: 'order' | 'message' = 'order',
+): Promise<void> {
+  if (!userId) return;
+  try {
+    const [{ data: profile }, { data: tokens }] = await Promise.all([
+      db
+        .from('profiles')
+        .select('notify_push, notify_order_updates')
+        .eq('id', userId)
+        .maybeSingle(),
+      db.from('expo_push_tokens').select('token').eq('user_id', userId),
+    ]);
+    if (profile && profile.notify_push === false) return;
+    if (category === 'order' && profile && profile.notify_order_updates === false) return;
+    const recipients = ((tokens ?? []) as Array<{ token: string }>)
+      .map((row) => row.token)
+      .filter((t) => t.startsWith('ExponentPushToken[') || t.startsWith('ExpoPushToken['));
+    if (recipients.length === 0) return;
+    await fetch('https://exp.host/--/api/v2/push/send', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(recipients.map((to) => ({ to, sound: 'default', title, body, data }))),
+    });
+  } catch {
+    // Best-effort push notification delivery.
+  }
 }
 
 async function formatOrderForClient(row: JsonObject): Promise<JsonObject> {
@@ -979,6 +1022,10 @@ async function orderWithAddressPrivacy(row: JsonObject): Promise<JsonObject> {
           provider.pickup_address ??
           null)
         : null;
+  const providerPhone =
+    provider.type === 'LAB' || CONFIRMED_OR_LATER.includes(status)
+      ? ((privateResult.data as JsonObject | null)?.contact_phone ?? null)
+      : null;
   return {
     ...row,
     ...(customer
@@ -996,7 +1043,7 @@ async function orderWithAddressPrivacy(row: JsonObject): Promise<JsonObject> {
       displayName: provider.display_name,
       pickupArea: provider.pickup_area,
       pickupAddress,
-      phone: (privateResult.data as JsonObject | null)?.contact_phone ?? null,
+      phone: providerPhone,
     },
   };
 }
@@ -1399,6 +1446,12 @@ async function route(request: Request): Promise<Response> {
 
     const demoMatch = /^\/orders\/([^/]+)\/demo\/start$/.exec(path);
     if (method === 'POST' && demoMatch) {
+      if (
+        Deno.env.get('FORGE_ENV') === 'production' &&
+        Deno.env.get('ENABLE_DEMO_ENDPOINTS') !== 'true'
+      ) {
+        fail(403, 'DEMO_DISABLED', 'Demo print endpoints are disabled in production');
+      }
       const orderId = decodeURIComponent(demoMatch[1]);
       let current = await loadOrder(orderId);
       await assertProviderOwnsOrder(current, user.id);
@@ -1453,6 +1506,14 @@ async function route(request: Request): Promise<Response> {
         assertStatusForRole(false, nextStatus);
         const visibleStatus = String(projectDemoOrder(current).status ?? current.status);
         assertTransition(visibleStatus, nextStatus);
+      } else if (
+        !['CONFIRMED', 'IN_QUEUE', 'PRINTING', 'READY_FOR_PICKUP'].includes(String(current.status))
+      ) {
+        fail(
+          409,
+          'INVALID_STATUS_TRANSITION',
+          `Cannot update progress while order is ${String(current.status)}`,
+        );
       }
       const { error } = await db
         .from('orders')
@@ -1505,6 +1566,65 @@ async function route(request: Request): Promise<Response> {
       );
     }
 
+    const reviewMatch = /^\/orders\/([^/]+)\/review$/.exec(path);
+    if (method === 'POST' && reviewMatch) {
+      const orderId = decodeURIComponent(reviewMatch[1]);
+      const order = await loadOrder(orderId);
+      if (order.user_id !== user.id) {
+        fail(403, 'FORBIDDEN', 'Only the customer who placed this order can review it');
+      }
+      const status = String(order.status ?? '');
+      if (status !== 'PICKED_UP' && status !== 'COMPLETED') {
+        fail(409, 'ORDER_NOT_REVIEWABLE', 'Orders can only be reviewed after pickup or completion');
+      }
+      const body = await bodyOf(request);
+      const rating = Number(body.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        fail(400, 'VALIDATION_ERROR', 'rating must be an integer between 1 and 5');
+      }
+      const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 1000) : '';
+      const formatted = await formatOrderForClient(order);
+      const providerId =
+        (formatted.provider as JsonObject | undefined)?.id ??
+        (order.printers as JsonObject | undefined)?.provider_id;
+      if (!providerId) fail(404, 'PROVIDER_NOT_FOUND', 'Provider not found for this order');
+      const { data: inserted, error: insertError } = await db
+        .from('provider_reviews')
+        .insert({
+          order_id: orderId,
+          provider_id: providerId,
+          customer_id: user.id,
+          rating,
+          comment,
+        })
+        .select('id, order_id, provider_id, customer_id, rating, comment, created_at')
+        .single();
+      if (insertError?.code === '23505') {
+        fail(409, 'ALREADY_REVIEWED', 'You have already reviewed this order');
+      }
+      if (insertError || !inserted) fail(500, 'REVIEW_CREATE_FAILED', 'Could not save the review');
+      const { data: reviewer } = await db
+        .from('profiles')
+        .select('full_name')
+        .eq('id', user.id)
+        .maybeSingle();
+      return json(
+        {
+          review: {
+            id: inserted.id,
+            orderId: inserted.order_id,
+            providerId: inserted.provider_id,
+            customerId: inserted.customer_id,
+            customerName: reviewer?.full_name ?? null,
+            rating: Number(inserted.rating),
+            comment: String(inserted.comment ?? ''),
+            createdAt: inserted.created_at,
+          },
+        },
+        201,
+      );
+    }
+
     const orderMatch = /^\/orders\/([^/]+)$/.exec(path);
     if (method === 'GET' && orderMatch) {
       const orderId = decodeURIComponent(orderMatch[1]);
@@ -1515,7 +1635,7 @@ async function route(request: Request): Promise<Response> {
   }
 
   if (method === 'POST' && path === '/pricing/estimate') {
-    await requireUser(request);
+    const user = await requireUser(request);
     const body = await bodyOf(request);
     const modelId = requireString(body.modelId, 'modelId');
     const material = requireEnum(body.material, MATERIALS, 'material');
@@ -1526,11 +1646,15 @@ async function route(request: Request): Promise<Response> {
     }
     const { data: model, error } = await db
       .from('models')
-      .select('volume_cm3')
+      .select('user_id, owner, volume_cm3')
       .eq('id', modelId)
       .maybeSingle();
     if (error) fail(500, 'MODEL_FETCH_FAILED', 'Could not load the model');
     if (!model) fail(404, 'MODEL_NOT_FOUND', 'Model not found');
+    const ownerId = (model.owner as string | null) ?? (model.user_id as string | null);
+    if (ownerId && ownerId !== user.id) {
+      fail(403, 'FORBIDDEN', 'This model belongs to another user');
+    }
     const volumeCm3 = Number(model.volume_cm3 ?? 0);
     if (!Number.isFinite(volumeCm3) || volumeCm3 <= 0) {
       fail(422, 'INVALID_MODEL', 'The model has no usable volume');
@@ -1578,6 +1702,12 @@ async function route(request: Request): Promise<Response> {
           fail(400, 'VALIDATION_ERROR', 'Invalid quality preference');
         updates.preferred_material = preferences.material ?? current.preferences.material;
         updates.preferred_quality = preferences.quality ?? current.preferences.quality;
+        if ('color' in preferences) {
+          updates.preferred_color =
+            typeof preferences.color === 'string' && preferences.color.trim()
+              ? preferences.color.trim().slice(0, 60)
+              : null;
+        }
       }
       const { error } = await db.from('profiles').update(updates).eq('id', user.id);
       if (error) fail(500, 'PROFILE_UPDATE_FAILED', 'Could not update profile');
@@ -1585,7 +1715,7 @@ async function route(request: Request): Promise<Response> {
     }
 
     if (method === 'GET' && path === '/profile/stats') {
-      const [saved, total, completed] = await Promise.all([
+      const [saved, total, completed, uploaded] = await Promise.all([
         db
           .from('saved_providers')
           .select('id', { count: 'exact', head: true })
@@ -1595,7 +1725,11 @@ async function route(request: Request): Promise<Response> {
           .from('orders')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id)
-          .in('status', ['COMPLETED']),
+          .in('status', ['PICKED_UP', 'COMPLETED']),
+        db
+          .from('models')
+          .select('id', { count: 'exact', head: true })
+          .or(`user_id.eq.${user.id},owner.eq.${user.id}`),
       ]);
       if (saved.error || total.error || completed.error)
         fail(500, 'PROFILE_STATS_FAILED', 'Could not load profile statistics');
@@ -1603,7 +1737,40 @@ async function route(request: Request): Promise<Response> {
         printsCompleted: completed.count ?? 0,
         totalOrders: total.count ?? 0,
         savedProviders: saved.count ?? 0,
+        uploadedModels: uploaded.error ? 0 : (uploaded.count ?? 0),
       });
+    }
+
+    if (method === 'POST' && path === '/profile/push-token') {
+      const body = await bodyOf(request);
+      const token = requireString(body.token, 'token').trim();
+      const platform = requireEnum(body.platform, ['ios', 'android', 'web'], 'platform');
+      if (token.length < 10 || token.length > 255) {
+        fail(400, 'VALIDATION_ERROR', 'Invalid push token');
+      }
+      const { error } = await db.from('expo_push_tokens').upsert(
+        {
+          user_id: user.id,
+          token,
+          platform,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'token' },
+      );
+      if (error) fail(500, 'PUSH_TOKEN_SAVE_FAILED', 'Could not register push token');
+      return json({ success: true });
+    }
+
+    if (method === 'DELETE' && path === '/profile/push-token') {
+      const body = await bodyOf(request);
+      const token = requireString(body.token, 'token').trim();
+      const { error } = await db
+        .from('expo_push_tokens')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('token', token);
+      if (error) fail(500, 'PUSH_TOKEN_DELETE_FAILED', 'Could not remove push token');
+      return json({ success: true });
     }
 
     if (method === 'GET' && path === '/profile/saved-providers') {
@@ -1684,6 +1851,136 @@ async function route(request: Request): Promise<Response> {
     return json(await publicProviderSearch(url));
   }
 
+  const publicProviderMatch = /^\/providers\/([0-9a-f-]{36})$/i.exec(path);
+  if (method === 'GET' && publicProviderMatch) {
+    const providerId = publicProviderMatch[1];
+    const { data: row, error: rowError } = await db
+      .from('providers')
+      .select('*')
+      .eq('id', providerId)
+      .maybeSingle();
+    if (rowError) fail(500, 'PROVIDER_FETCH_FAILED', 'Could not load provider');
+    if (!row || row.status === 'draft') fail(404, 'PROVIDER_NOT_FOUND', 'Provider not found');
+
+    const [privRes, printersRes, reviewsRes] = await Promise.all([
+      db
+        .from('provider_private')
+        .select('exact_latitude, exact_longitude')
+        .eq('provider_id', providerId)
+        .maybeSingle(),
+      db
+        .from('printers')
+        .select('*, printer_materials(*)')
+        .eq('provider_id', providerId)
+        .order('created_at', { ascending: true }),
+      db
+        .from('provider_reviews')
+        .select('*')
+        .eq('provider_id', providerId)
+        .order('created_at', { ascending: false }),
+    ]);
+
+    const allPrinters = (printersRes.data as JsonObject[] | null) ?? [];
+    const activePrinters = allPrinters.filter((p) => p.is_active !== false);
+    const printerIds = allPrinters.map((p) => String(p.id));
+    let completedJobs = 0;
+    if (printerIds.length > 0) {
+      const { data: doneOrders } = await db
+        .from('orders')
+        .select('id')
+        .in('printer_id', printerIds)
+        .in('status', ['PICKED_UP', 'COMPLETED']);
+      completedJobs = doneOrders?.length ?? 0;
+    }
+
+    const reviewRows = reviewsRes.error ? [] : ((reviewsRes.data as JsonObject[] | null) ?? []);
+    const customerIds = [...new Set(reviewRows.map((r) => String(r.customer_id)))];
+    const customerNames = new Map<string, string | null>();
+    if (customerIds.length > 0) {
+      const { data: profilesData } = await db
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', customerIds);
+      for (const p of (profilesData as JsonObject[] | null) ?? []) {
+        customerNames.set(String(p.id), (p.full_name as string | null) ?? null);
+      }
+    }
+
+    const reviews = reviewRows.map((r) => ({
+      id: r.id,
+      orderId: r.order_id,
+      providerId: r.provider_id,
+      customerId: r.customer_id,
+      customerName: customerNames.get(String(r.customer_id)) ?? null,
+      rating: Number(r.rating),
+      comment: String(r.comment ?? ''),
+      createdAt: r.created_at,
+    }));
+    const rating =
+      reviews.length > 0
+        ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(2))
+        : null;
+
+    const latParam = url.searchParams.get('lat');
+    const lngParam = url.searchParams.get('lng');
+    const originLat = latParam !== null ? Number(latParam) : NaN;
+    const originLng = lngParam !== null ? Number(lngParam) : NaN;
+    const priv = privRes.data as JsonObject | null;
+    const point =
+      row.type === 'INDIVIDUAL' && priv?.exact_latitude != null && priv?.exact_longitude != null
+        ? fuzzPublicPoint(
+            String(row.user_id ?? row.id),
+            Number(priv.exact_latitude),
+            Number(priv.exact_longitude),
+          )
+        : row.latitude != null && row.longitude != null
+          ? { lat: Number(row.latitude), lng: Number(row.longitude) }
+          : null;
+    const distanceKm =
+      point && Number.isFinite(originLat) && Number.isFinite(originLng)
+        ? Number(haversineKm(originLat, originLng, point.lat, point.lng).toFixed(2))
+        : null;
+
+    const printers = activePrinters.map((p) => {
+      const rates: Record<string, { ratePerCm3: number; minimumOrder: number; colors: string[] }> =
+        {};
+      for (const m of (p.printer_materials as JsonObject[] | null) ?? []) {
+        const rateNum = Number(m.rate_per_cm3);
+        if (!Number.isFinite(rateNum) || rateNum <= 0) continue;
+        rates[String(m.material)] = {
+          ratePerCm3: rateNum,
+          minimumOrder: Number(m.minimum_order ?? 0),
+          colors: (m.colors as string[] | null) ?? [],
+        };
+      }
+      return {
+        id: p.id,
+        name: p.name,
+        modelName: p.model_name ?? p.name,
+        buildVolume: p.build_volume ?? { x: 220, y: 220, z: 250 },
+        materials: p.materials ?? [],
+        bestQuality: p.best_quality ?? 'STANDARD',
+        isActive: p.is_active !== false,
+        rates,
+      };
+    });
+
+    return json({
+      provider: {
+        ...toPublicProvider(row as unknown as JsonObject),
+        description: row.description ?? row.bio ?? null,
+        photoUrl: row.photo_url ?? null,
+        distanceKm,
+        turnaroundDays: row.turnaround_days ?? null,
+        rating,
+        reviewCount: reviews.length,
+        completedJobs,
+        printers,
+        reviews,
+      },
+    });
+  }
+
   if (path.startsWith('/providers')) {
     const user = await requireUser(request);
 
@@ -1731,14 +2028,30 @@ async function route(request: Request): Promise<Response> {
           : availability.pickupHours !== undefined
             ? validateHours(availability.pickupHours)
             : {};
-      const exactLat = body.exactLatitude === undefined ? null : Number(body.exactLatitude);
-      const exactLng = body.exactLongitude === undefined ? null : Number(body.exactLongitude);
+      const exactLat =
+        body.exactLatitude === undefined || body.exactLatitude === null
+          ? null
+          : Number(body.exactLatitude);
+      const exactLng =
+        body.exactLongitude === undefined || body.exactLongitude === null
+          ? null
+          : Number(body.exactLongitude);
       const publicPoint =
-        type === 'INDIVIDUAL' && Number.isFinite(exactLat) && Number.isFinite(exactLng)
+        type === 'INDIVIDUAL' &&
+        exactLat !== null &&
+        exactLng !== null &&
+        Number.isFinite(exactLat) &&
+        Number.isFinite(exactLng)
           ? fuzzPublicPoint(user.id, exactLat, exactLng)
           : {
-              lat: body.latitude === undefined ? null : Number(body.latitude),
-              lng: body.longitude === undefined ? null : Number(body.longitude),
+              lat:
+                body.latitude === undefined || body.latitude === null
+                  ? null
+                  : Number(body.latitude),
+              lng:
+                body.longitude === undefined || body.longitude === null
+                  ? null
+                  : Number(body.longitude),
             };
       const description = body.description ?? body.bio ?? null;
 
@@ -1990,16 +2303,8 @@ async function route(request: Request): Promise<Response> {
         'exactLatitude',
         'exactLongitude',
       ]);
-      if (body.status === 'active') {
-        const profile = await extendedProvider(provider);
-        if (profile.setup.missing.length > 0) {
-          fail(
-            422,
-            'PROVIDER_SETUP_INCOMPLETE',
-            `Complete your setup before activation: ${profile.setup.missing.join(', ')}`,
-          );
-        }
-      }
+      const wantsActivation = body.status === 'active';
+      const effectiveType = body.type ?? provider.type;
       const updates: JsonObject = { updated_at: new Date().toISOString() };
       if (body.displayName !== undefined) updates.display_name = body.displayName;
       if (body.bio !== undefined) updates.bio = body.bio;
@@ -2009,11 +2314,30 @@ async function route(request: Request): Promise<Response> {
       }
       if (body.photoUrl !== undefined) updates.photo_url = body.photoUrl;
       if (body.type !== undefined) updates.type = body.type;
-      if (body.status !== undefined) updates.status = body.status;
+      if (body.status !== undefined && !wantsActivation) updates.status = body.status;
       if (body.pickupArea !== undefined) updates.pickup_area = body.pickupArea;
       if (body.pickupAddress !== undefined) updates.pickup_address = body.pickupAddress;
-      if (body.latitude !== undefined) updates.latitude = body.latitude;
-      if (body.longitude !== undefined) updates.longitude = body.longitude;
+      if (
+        effectiveType === 'INDIVIDUAL' &&
+        body.exactLatitude !== undefined &&
+        body.exactLongitude !== undefined
+      ) {
+        if (body.exactLatitude !== null && body.exactLongitude !== null) {
+          const fuzzed = fuzzPublicPoint(
+            user.id,
+            Number(body.exactLatitude),
+            Number(body.exactLongitude),
+          );
+          updates.latitude = fuzzed.lat;
+          updates.longitude = fuzzed.lng;
+        } else {
+          updates.latitude = null;
+          updates.longitude = null;
+        }
+      } else if (effectiveType === 'LAB') {
+        if (body.latitude !== undefined) updates.latitude = body.latitude;
+        if (body.longitude !== undefined) updates.longitude = body.longitude;
+      }
       if (body.turnaroundDays !== undefined) updates.turnaround_days = body.turnaroundDays;
       if (body.maxActiveOrders !== undefined) updates.max_active_orders = body.maxActiveOrders;
       const availability = isObject(body.availability) ? body.availability : {};
@@ -2099,7 +2423,23 @@ async function route(request: Request): Promise<Response> {
 
       const { error } = await db.from('providers').update(updates).eq('user_id', user.id);
       if (error) fail(500, 'PROVIDER_UPDATE_FAILED', 'Could not update provider profile');
-      return json(await extendedProvider(await ownedProvider()));
+      const refreshed = await extendedProvider(await ownedProvider());
+      if (wantsActivation) {
+        if (refreshed.setup.missing.length > 0) {
+          fail(
+            422,
+            'PROVIDER_SETUP_INCOMPLETE',
+            `Complete your setup before activation: ${refreshed.setup.missing.join(', ')}`,
+          );
+        }
+        const { error: actError } = await db
+          .from('providers')
+          .update({ status: 'active', updated_at: new Date().toISOString() })
+          .eq('user_id', user.id);
+        if (actError) fail(500, 'PROVIDER_UPDATE_FAILED', 'Could not activate provider profile');
+        return json(await extendedProvider(await ownedProvider()));
+      }
+      return json(refreshed);
     }
   }
 
@@ -2126,11 +2466,28 @@ async function route(request: Request): Promise<Response> {
     });
   }
 
+  if (method === 'GET' && path === '/models') {
+    const user = await requireUser(request);
+    const { data, error } = await db
+      .from('models')
+      .select('*')
+      .or(`user_id.eq.${user.id},owner.eq.${user.id}`)
+      .order('created_at', { ascending: false });
+    if (error) fail(500, 'DATABASE_ERROR', 'Could not load uploaded models');
+    return json({
+      models: ((data as JsonObject[] | null) ?? []).map((row) => modelMetadata(row)),
+    });
+  }
+
   if (method === 'POST' && path === '/models') {
     const user = await requireUser(request);
     const body = await bodyOf(request);
     const storagePath = requireString(body.path, 'path');
-    if (!storagePath.startsWith(`${user.id}/`)) {
+    if (
+      !storagePath.startsWith(`${user.id}/`) ||
+      storagePath.includes('..') ||
+      storagePath.includes('\\')
+    ) {
       fail(403, 'FORBIDDEN', 'This upload belongs to another user');
     }
     const format = modelFormatFromName(storagePath);
@@ -2141,10 +2498,21 @@ async function route(request: Request): Promise<Response> {
       fail(404, 'FILE_NOT_FOUND', 'Uploaded file could not be retrieved from storage');
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_MODEL_BYTES) {
+      await db.storage
+        .from(MODEL_BUCKET)
+        .remove([storagePath])
+        .catch(() => undefined);
+      fail(400, 'INVALID_FILE_SIZE', 'File size must be between 1 byte and 50 MB');
+    }
     let parsed;
     try {
       parsed = parseModel(format, bytes);
     } catch (error) {
+      await db.storage
+        .from(MODEL_BUCKET)
+        .remove([storagePath])
+        .catch(() => undefined);
       const message = error instanceof Error ? error.message : 'Could not parse 3D model';
       fail(400, 'PARSE_ERROR', message);
     }
@@ -2173,7 +2541,7 @@ async function route(request: Request): Promise<Response> {
 
   const modelMatch = /^\/models\/([^/]+)$/.exec(path);
   if (method === 'GET' && modelMatch) {
-    await requireUser(request);
+    const user = await requireUser(request);
     const modelId = decodeURIComponent(modelMatch[1]);
     const { data: model, error } = await db
       .from('models')
@@ -2181,6 +2549,35 @@ async function route(request: Request): Promise<Response> {
       .eq('id', modelId)
       .maybeSingle();
     if (error || !model) fail(404, 'NOT_FOUND', 'Model not found');
+    const ownerId = (model.owner as string | null) ?? (model.user_id as string | null);
+    if (ownerId !== user.id) {
+      const { data: prov } = await db
+        .from('providers')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      let providerAllowed = false;
+      if (prov?.id) {
+        const { data: provPrinters } = await db
+          .from('printers')
+          .select('id')
+          .eq('provider_id', prov.id);
+        const ids = (provPrinters ?? []).map((p) => String(p.id));
+        if (ids.length > 0) {
+          const { data: matchingOrder } = await db
+            .from('orders')
+            .select('id')
+            .eq('model_id', modelId)
+            .in('printer_id', ids)
+            .limit(1)
+            .maybeSingle();
+          providerAllowed = Boolean(matchingOrder?.id);
+        }
+      }
+      if (!providerAllowed) {
+        fail(403, 'FORBIDDEN', 'You do not have access to this model');
+      }
+    }
     const { data: signed, error: signedError } = await db.storage
       .from(MODEL_BUCKET)
       .createSignedUrl(String(model.storage_path), 3600);
@@ -2188,6 +2585,39 @@ async function route(request: Request): Promise<Response> {
       fail(500, 'STORAGE_ERROR', signedError?.message ?? 'Could not generate download URL');
     }
     return json({ ...modelMetadata(model as unknown as JsonObject), viewUrl: signed.signedUrl });
+  }
+
+  if (method === 'DELETE' && modelMatch) {
+    const user = await requireUser(request);
+    const modelId = decodeURIComponent(modelMatch[1]);
+    const { data: model, error } = await db
+      .from('models')
+      .select('id, user_id, owner, storage_path')
+      .eq('id', modelId)
+      .maybeSingle();
+    if (error || !model) fail(404, 'NOT_FOUND', 'Model not found');
+    const ownerId = (model.owner as string | null) ?? (model.user_id as string | null);
+    if (ownerId !== user.id) fail(403, 'FORBIDDEN', 'You can only delete your own models');
+    const { data: orders } = await db.from('orders').select('id, status').eq('model_id', modelId);
+    const inUse = (orders ?? []).some(
+      (o) => !['COMPLETED', 'DECLINED', 'CANCELLED'].includes(String(o.status)),
+    );
+    if (inUse) {
+      fail(
+        409,
+        'MODEL_IN_USE',
+        'This model is referenced by an active order and cannot be deleted',
+      );
+    }
+    const { error: deleteError } = await db.from('models').delete().eq('id', modelId);
+    if (deleteError) fail(500, 'DATABASE_ERROR', 'Could not delete model');
+    if (model.storage_path) {
+      await db.storage
+        .from(MODEL_BUCKET)
+        .remove([String(model.storage_path)])
+        .catch(() => undefined);
+    }
+    return json({ success: true });
   }
 
   const processMatch = /^\/models\/([^/]+)\/process$/.exec(path);

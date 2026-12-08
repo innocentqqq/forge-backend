@@ -3,6 +3,7 @@ import type {
   Material,
   ModelMetadata,
   Order,
+  PaymentMethod,
   ProviderType,
   Quality,
   Sort,
@@ -33,6 +34,8 @@ export interface ProviderSearchInput {
   modelId: string;
   material: Material;
   sort: Sort;
+  lat?: number;
+  lng?: number;
 }
 
 export interface EstimateInput {
@@ -51,6 +54,7 @@ export type MarketplaceOrder = Order;
 export interface CreateMarketplaceOrderInput extends EstimateInput {
   providerId: string;
   color?: string;
+  paymentMethod?: PaymentMethod;
 }
 
 /**

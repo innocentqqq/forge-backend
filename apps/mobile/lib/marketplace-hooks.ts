@@ -3,8 +3,11 @@ import { useCallback, useRef, useState } from 'react';
 import { api, USE_MOCK_API } from './api';
 import type { MarketplaceOrder } from './marketplace-types';
 import { ORDER_POLL_COMPLETE_STATUSES } from './order-status';
+import { supabase } from './supabase';
 
-const POLL_INTERVAL_MS = USE_MOCK_API ? 1000 : 3000;
+// Realtime handles live status/progress changes immediately; polling stays as a
+// resilient fallback (and drives stateless 60s demo projection).
+const POLL_INTERVAL_MS = USE_MOCK_API ? 1000 : 5000;
 
 function isOrderComplete(order: MarketplaceOrder) {
   return ORDER_POLL_COMPLETE_STATUSES.includes(order.status);
@@ -41,7 +44,7 @@ export function useMarketplaceOrder(id: string | undefined) {
 
   useFocusEffect(
     useCallback(() => {
-      // `reload()` bumps this token to restart the focus/poll effect immediately.
+      // `reload()` bumps this token to restart the focus/subscription effect immediately.
       void refreshToken;
       let focused = true;
       let timer: ReturnType<typeof setInterval> | undefined;
@@ -68,9 +71,32 @@ export function useMarketplaceOrder(id: string | undefined) {
 
       void refresh(true);
       timer = setInterval(() => { void refresh(false); }, POLL_INTERVAL_MS);
+
+      const channel =
+        !USE_MOCK_API && id
+          ? supabase
+              .channel(`order:${id}`)
+              .on(
+                'postgres_changes',
+                {
+                  event: 'UPDATE',
+                  schema: 'public',
+                  table: 'orders',
+                  filter: `id=eq.${id}`,
+                },
+                () => {
+                  void refresh(false);
+                },
+              )
+              .subscribe()
+          : null;
+
       return () => {
         focused = false;
         if (timer) clearInterval(timer);
+        if (channel) {
+          void supabase.removeChannel(channel);
+        }
       };
     }, [id, refreshToken]),
   );

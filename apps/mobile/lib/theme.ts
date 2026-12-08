@@ -265,13 +265,40 @@ for (const context of ['text', 'background', 'border', 'any'] as const) {
   COLOR_KEY_MAPS[context] = map;
 }
 
-/** Resolve a known palette literal to its canonical token value. */
+type SectionColorField = keyof SectionPalette;
+
+const SECTION_FIELD_PRIORITY: Record<ColorContext, SectionColorField[]> = {
+  text: ['ink', 'accent', 'border', 'soft', 'surface'],
+  background: ['soft', 'surface', 'accent', 'border', 'ink'],
+  border: ['border', 'accent', 'soft', 'surface', 'ink'],
+  any: ['accent', 'soft', 'ink', 'surface', 'border'],
+};
+
+const SECTION_COLOR_MAPS = {} as Record<
+  ColorContext,
+  Map<string, { section: AppSection; field: SectionColorField }>
+>;
+for (const context of ['text', 'background', 'border', 'any'] as const) {
+  const map = new Map<string, { section: AppSection; field: SectionColorField }>();
+  for (const field of SECTION_FIELD_PRIORITY[context]) {
+    for (const section of SECTION_KEYS) {
+      const value = LIGHT_SECTION_PALETTES[section][field];
+      if (!map.has(value)) map.set(value, { section, field });
+    }
+  }
+  SECTION_COLOR_MAPS[context] = map;
+}
+
+/** Resolve a known palette or section-palette literal to its active mode value. */
 export function resolveThemedColor(
   color: string,
   context: ColorContext = 'any',
 ): string | undefined {
   const key = COLOR_KEY_MAPS[context].get(color);
-  return key ? colors[key] : undefined;
+  if (key) return colors[key];
+  const sectionHit = SECTION_COLOR_MAPS[context].get(color);
+  if (sectionHit) return sectionPalettes[sectionHit.section][sectionHit.field];
+  return undefined;
 }
 
 export const spacing = {

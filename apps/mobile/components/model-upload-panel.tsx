@@ -9,7 +9,7 @@ import { colors, radius, sectionPalettes } from '../lib/theme';
 
 const palette = sectionPalettes.configure;
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
-const ALLOWED_FORMATS = ['stl', 'obj', '3mf'] as const;
+const ALLOWED_FORMATS = ['stl', 'obj'] as const;
 
 type ModelFormat = (typeof ALLOWED_FORMATS)[number];
 
@@ -31,7 +31,7 @@ export function ModelUploadPanel({
   onUploaded,
   stepLabel = 'STEP 01 · UPLOAD',
   title = 'Upload a model',
-  subtitle = 'STL, OBJ or 3MF · up to 50 MB',
+  subtitle = 'STL or OBJ · up to 50 MB (3D preview up to 25 MB)',
 }: {
   onUploaded: (model: UploadedModel) => void;
   stepLabel?: string;
@@ -63,7 +63,12 @@ export function ModelUploadPanel({
       return;
     }
     if (!getFormat(file.name)) {
-      setError('Unsupported file type. Choose an STL, OBJ or 3MF model.');
+      const ext = file.name.split('.').pop()?.toLowerCase();
+      setError(
+        ext === '3mf'
+          ? '3MF files are not supported yet. Please export your model as STL or OBJ.'
+          : 'Unsupported file type. Choose an STL or OBJ model.',
+      );
       return;
     }
 

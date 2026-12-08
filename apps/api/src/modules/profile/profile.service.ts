@@ -4,7 +4,7 @@ import { supabaseAdmin } from '../../config/supabase';
 import { getProviderIdentity, getPublicProviderById } from '../providers/providers.service';
 import type { PublicProviderRow, SavedProvider } from '../providers/providers.types';
 import { toPublicProvider } from '../providers/providers.types';
-import type { SaveProviderInput, UpdateProfileInput } from './profile.schemas';
+import type { PushTokenInput, SaveProviderInput, UpdateProfileInput } from './profile.schemas';
 import {
   toProfile,
   toSavedProvider,
@@ -105,6 +105,9 @@ export async function updateProfile(user: AuthUser, input: UpdateProfileInput): 
   if (input.preferences) {
     updates.preferred_material = input.preferences.material ?? current.preferences.material;
     updates.preferred_quality = input.preferences.quality ?? current.preferences.quality;
+    if (input.preferences.color !== undefined) {
+      updates.preferred_color = input.preferences.color;
+    }
   }
 
   const { data, error } = await supabaseAdmin
@@ -122,18 +125,26 @@ export async function updateProfile(user: AuthUser, input: UpdateProfileInput): 
 }
 
 export async function getProfileStats(userId: string): Promise<ProfileStats> {
-  const [savedProvidersResult, totalOrdersResult, completedOrdersResult] = await Promise.all([
-    supabaseAdmin
-      .from('saved_providers')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId),
-    supabaseAdmin.from('orders').select('id', { count: 'exact', head: true }).eq('user_id', userId),
-    supabaseAdmin
-      .from('orders')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .in('status', ['COMPLETED']),
-  ]);
+  const [savedProvidersResult, totalOrdersResult, completedOrdersResult, uploadedModelsResult] =
+    await Promise.all([
+      supabaseAdmin
+        .from('saved_providers')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId),
+      supabaseAdmin
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId),
+      supabaseAdmin
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .in('status', ['PICKED_UP', 'COMPLETED']),
+      supabaseAdmin
+        .from('models')
+        .select('id', { count: 'exact', head: true })
+        .or(`user_id.eq.${userId},owner.eq.${userId}`),
+    ]);
 
   if (savedProvidersResult.error && !isMissingRelationError(savedProvidersResult.error)) {
     throw new AppError(500, 'PROFILE_STATS_FAILED', 'Could not load profile statistics');
@@ -142,11 +153,13 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
   const ordersUnavailable =
     isMissingRelationError(totalOrdersResult.error) ||
     isMissingRelationError(completedOrdersResult.error);
+  const modelsUnavailable = Boolean(uploadedModelsResult.error);
 
   return {
     printsCompleted: ordersUnavailable ? 0 : (completedOrdersResult.count ?? 0),
     totalOrders: ordersUnavailable ? 0 : (totalOrdersResult.count ?? 0),
     savedProviders: savedProvidersResult.count ?? 0,
+    uploadedModels: modelsUnavailable ? 0 : (uploadedModelsResult.count ?? 0),
   };
 }
 
@@ -241,4 +254,35 @@ export async function deleteSavedProvider(userId: string, providerId: string): P
   if (!data || data.length === 0) {
     throw new AppError(404, 'SAVED_PROVIDER_NOT_FOUND', 'Saved provider not found');
   }
+}
+
+export async function registerPushToken(
+  userId: string,
+  input: PushTokenInput,
+): Promise<{ success: true }> {
+  const { error } = await supabaseAdmin.from('expo_push_tokens').upsert(
+    {
+      user_id: userId,
+      token: input.token,
+      platform: input.platform,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'token' },
+  );
+  if (error) {
+    throw new AppError(500, 'PUSH_TOKEN_SAVE_FAILED', 'Could not register push token');
+  }
+  return { success: true };
+}
+
+export async function removePushToken(userId: string, token: string): Promise<{ success: true }> {
+  const { error } = await supabaseAdmin
+    .from('expo_push_tokens')
+    .delete()
+    .eq('user_id', userId)
+    .eq('token', token);
+  if (error) {
+    throw new AppError(500, 'PUSH_TOKEN_DELETE_FAILED', 'Could not remove push token');
+  }
+  return { success: true };
 }

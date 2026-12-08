@@ -1,3 +1,4 @@
+import * as Location from "expo-location";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
@@ -7,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "../lib/themed-style-sheet";
 import {
   AppHeader,
@@ -26,6 +28,7 @@ import {
   MATERIALS,
   QUALITIES,
   type Material,
+  type PaymentMethod,
   type Quality,
   type Sort,
 } from "../lib/types";
@@ -41,6 +44,7 @@ const palette = sectionPalettes.providers;
 
 export default function ProvidersScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     modelId?: string;
     fileName?: string;
@@ -48,10 +52,14 @@ export default function ProvidersScreen() {
     quality?: string;
     color?: string;
     quantity?: string;
+    paymentMethod?: string;
   }>();
   const modelId = params.modelId ?? "";
   const [material, setMaterial] = useState<Material>(
     MATERIALS.find((item) => item === params.material) ?? "PLA",
+  );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    params.paymentMethod === "PROMPTPAY" ? "PROMPTPAY" : "CASH_ON_PICKUP",
   );
   const quality: Quality =
     QUALITIES.find((item) => item === params.quality) ?? "STANDARD";
@@ -79,7 +87,23 @@ export default function ProvidersScreen() {
       else setLoading(true);
       setError("");
       try {
-        setProviders(await api.getProviders({ modelId, material, sort }));
+        let coords: { lat?: number; lng?: number } = {};
+        try {
+          const perm = await Location.getForegroundPermissionsAsync();
+          if (perm.status === "granted") {
+            const pos =
+              (await Location.getLastKnownPositionAsync()) ??
+              (await Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced,
+              }));
+            if (pos) {
+              coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            }
+          }
+        } catch {
+          // Fall back to server default center if location lookup is unavailable.
+        }
+        setProviders(await api.getProviders({ modelId, material, sort, ...coords }));
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Could not load providers.",
@@ -111,6 +135,7 @@ export default function ProvidersScreen() {
         quality,
         quantity,
         color: params.color,
+        paymentMethod,
       });
       if (USE_MOCK_API) {
         // Mock orders are accepted automatically and start printing, so the
@@ -213,6 +238,37 @@ export default function ProvidersScreen() {
                 ))}
               </View>
             </View>
+            <View style={styles.filterCard}>
+              <Text style={styles.filterLabel}>Payment method</Text>
+              <View style={styles.materialRow}>
+                {(
+                  [
+                    { key: "CASH_ON_PICKUP", label: "Cash on pickup" },
+                    { key: "PROMPTPAY", label: "PromptPay" },
+                  ] as const
+                ).map((option) => (
+                  <Pressable
+                    key={option.key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: option.key === paymentMethod }}
+                    onPress={() => setPaymentMethod(option.key)}
+                    style={[
+                      styles.material,
+                      option.key === paymentMethod && styles.materialSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.materialText,
+                        option.key === paymentMethod && styles.materialTextSelected,
+                      ]}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
             {error ? (
               <Text accessibilityRole="alert" style={styles.error}>
                 {error}
@@ -239,7 +295,7 @@ export default function ProvidersScreen() {
             ) : null}
             <View style={{ height: 100 }} />
           </ScrollView>
-          <View style={styles.bottomBar}>
+          <View style={[styles.bottomBar, { bottom: Math.max(12, insets.bottom + 8) }]}>
             <Button
               title={
                 placing

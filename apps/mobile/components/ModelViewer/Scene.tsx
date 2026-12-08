@@ -12,7 +12,7 @@ import {
   Plane,
   Vector3,
 } from 'three';
-import { colors } from '../../lib/theme';
+import { useTheme } from '../../lib/theme-context';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
 import type { ControlState } from './controls';
 import type { BoundingBox, LoadedModel } from './types';
@@ -20,9 +20,6 @@ import type { BoundingBox, LoadedModel } from './types';
 const VIEW_SIZE = 3.4;
 const DEFAULT_DISTANCE = 8;
 
-// A single viewer is on screen at a time. Keeping these outside React lets the
-// render loop animate and follow gestures without re-rendering the scene.
-const CLIP_PLANE = new Plane(new Vector3(0, -1, 0), 0);
 const CAMERA_TARGET = new Vector3();
 const CAMERA_OFFSET = new Vector3();
 
@@ -35,8 +32,10 @@ export interface SceneProps {
 
 /** The 3D contents of the canvas — shared by the native and web wrappers. */
 export function ViewerScene({ model, progress, buildVolume, controls }: SceneProps) {
+  const { palette } = useTheme();
   const reduceMotion = useReducedMotion();
   const cutHeight = useRef<number | null>(null);
+  const clipPlaneRef = useRef<Plane | null>(null);
 
   const { geometry, boundingBox } = model;
   const center = useMemo(() => geometry.boundingBox?.getCenter(new Vector3()) ?? new Vector3(), [geometry]);
@@ -53,23 +52,36 @@ export function ViewerScene({ model, progress, buildVolume, controls }: ScenePro
     ? boundingBox.x > buildVolume.x || boundingBox.y > buildVolume.y || boundingBox.z > buildVolume.z
     : false;
 
-  // Materials are created once: switching sample/progress only swaps which one is used.
+  // Materials are created once per viewer instance and updated reactively on theme changes.
   const [sceneAssets] = useState(() => {
+    const plane = new Plane(new Vector3(0, -1, 0), 0);
     const makeMaterial = (clipped: boolean, warn: boolean) =>
       new MeshStandardMaterial({
-        color: warn ? colors.danger : colors.accent,
+        color: warn ? palette.danger : palette.accent,
         side: DoubleSide,
         metalness: 0.1,
         roughness: 0.65,
-        clippingPlanes: clipped ? [CLIP_PLANE] : [],
+        clippingPlanes: clipped ? [plane] : [],
       });
     return {
+      plane,
       plain: makeMaterial(false, false),
       warning: makeMaterial(false, true),
       clipped: makeMaterial(true, false),
       clippedWarning: makeMaterial(true, true),
     };
   });
+
+  useEffect(() => {
+    clipPlaneRef.current = sceneAssets.plane;
+  }, [sceneAssets]);
+
+  useEffect(() => {
+    sceneAssets.plain.color.set(palette.accent);
+    sceneAssets.clipped.color.set(palette.accent);
+    sceneAssets.warning.color.set(palette.danger);
+    sceneAssets.clippedWarning.color.set(palette.danger);
+  }, [palette.accent, palette.danger, sceneAssets]);
   const modelMaterial =
     progress === undefined || isComplete
       ? exceedsBed
@@ -136,7 +148,9 @@ export function ViewerScene({ model, progress, buildVolume, controls }: ScenePro
       cutHeight.current === null || reduceMotion
         ? cutTarget
         : MathUtils.damp(cutHeight.current, cutTarget, 6, delta);
-    CLIP_PLANE.constant = cutHeight.current;
+    if (clipPlaneRef.current) {
+      clipPlaneRef.current.constant = cutHeight.current;
+    }
     if (isComplete) return;
 
     const halfWidth = (boundingBox.x * scale) / 2;
@@ -152,10 +166,13 @@ export function ViewerScene({ model, progress, buildVolume, controls }: ScenePro
     lineGeometry.computeBoundingSphere();
   });
 
+  const bedHeight = visibleBuildVolume ? visibleBuildVolume.z * scale : 0;
+  const bedOffsetY = visibleBuildVolume ? (bedHeight - modelHeight) / 2 : 0;
+
   return (
     <>
       <ambientLight intensity={0.85} />
-      <hemisphereLight args={[colors.bg, colors.queued, 0.6]} />
+      <hemisphereLight args={[palette.bg, palette.queued, 0.6]} />
       <directionalLight position={[4, 8, 6]} intensity={1.1} />
       <directionalLight position={[-6, -2, -4]} intensity={0.35} />
 
@@ -169,10 +186,10 @@ export function ViewerScene({ model, progress, buildVolume, controls }: ScenePro
       </group>
 
       {bedGeometry && bedEdges ? (
-        <group>
+        <group position={[0, bedOffsetY, 0]}>
           <mesh geometry={bedGeometry}>
             <meshBasicMaterial
-              color={exceedsBed ? colors.danger : colors.link}
+              color={exceedsBed ? palette.danger : palette.link}
               transparent
               opacity={0.06}
               depthWrite={false}
@@ -180,14 +197,14 @@ export function ViewerScene({ model, progress, buildVolume, controls }: ScenePro
             />
           </mesh>
           <lineSegments geometry={bedEdges}>
-            <lineBasicMaterial color={exceedsBed ? colors.danger : colors.link} transparent opacity={0.65} />
+            <lineBasicMaterial color={exceedsBed ? palette.danger : palette.link} transparent opacity={0.65} />
           </lineSegments>
         </group>
       ) : null}
 
       {progress === undefined || isComplete ? null : (
         <lineLoop geometry={lineGeometry}>
-          <lineBasicMaterial color={colors.link} transparent opacity={0.85} depthTest={false} />
+          <lineBasicMaterial color={palette.link} transparent opacity={0.85} depthTest={false} />
         </lineLoop>
       )}
     </>

@@ -19,6 +19,7 @@ import {
   storeOAuthIntent,
   type OAuthIntent,
 } from './oauth';
+import { registerDevicePushToken, unregisterDevicePushToken } from './push-notifications';
 import { supabase, supabaseKey, supabaseUrl } from './supabase';
 
 export type OAuthProvider = 'google';
@@ -145,6 +146,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       appStateSubscription.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (session?.user?.id) {
+      void registerDevicePushToken();
+    }
+  }, [session?.user?.id]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
@@ -280,6 +287,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await unregisterDevicePushToken();
     const { error } = await supabase.auth.signOut();
     if (error) {
       throw new Error(error.message);

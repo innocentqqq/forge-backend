@@ -72,6 +72,8 @@ export function useViewerControls(
   state: RefObject<ControlState>;
   handlers: ViewerTouchHandlers;
   reset: () => void;
+  orbitBy: (dx: number, dy: number) => void;
+  zoomBy: (deltaY: number) => void;
 } {
   const state = useRef<ControlState>({
     azimuth: INITIAL_AZIMUTH,
@@ -185,6 +187,20 @@ export function useViewerControls(
   };
   const claimResponder = () => true;
 
+  const orbitBy = (dx: number, dy: number) => {
+    state.current.azimuth -= dx * ROTATE_SPEED;
+    state.current.polar = MathUtils.clamp(
+      state.current.polar - dy * ROTATE_SPEED,
+      0.25,
+      Math.PI - 0.25,
+    );
+  };
+
+  const zoomBy = (deltaY: number) => {
+    const next = state.current.distance * (1 + Math.sign(deltaY) * 0.08);
+    state.current.distance = MathUtils.clamp(next, MIN_DISTANCE, MAX_DISTANCE);
+  };
+
   return {
     state,
     handlers: {
@@ -196,5 +212,7 @@ export function useViewerControls(
       onMoveShouldSetResponder: claimResponder,
     },
     reset,
+    orbitBy,
+    zoomBy,
   };
 }

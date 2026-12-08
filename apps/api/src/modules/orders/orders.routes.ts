@@ -18,6 +18,7 @@ router.patch('/:id/progress', asyncHandler(controller.updateProgressHandler));
 router.patch('/:id/status', asyncHandler(controller.updateStatusHandler));
 router.get('/:id/messages', asyncHandler(controller.listMessagesHandler));
 router.post('/:id/messages', asyncHandler(controller.createMessageHandler));
+router.post('/:id/review', asyncHandler(controller.createReviewHandler));
 router.get('/:id', asyncHandler(controller.getOrderHandler));
 
 export default router;

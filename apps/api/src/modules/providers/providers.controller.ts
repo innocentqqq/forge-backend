@@ -1,5 +1,6 @@
+import { z } from 'zod';
 import { getAuthUser, type AuthUser } from '../../middleware/auth';
-import { asyncHandler } from '../../middleware/error';
+import { AppError, asyncHandler } from '../../middleware/error';
 import { getRequestProvider } from '../../middleware/provider';
 import {
   createProviderSchema,
@@ -17,9 +18,24 @@ function providerUserId(user: AuthUser): string {
   return user.id;
 }
 
+const providerDetailQuerySchema = z.object({
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+});
+
 export const searchProvidersHandler = asyncHandler(async (req, res) => {
   const providers = await searchProviders(req.query as Record<string, unknown>);
   res.status(200).json({ providers });
+});
+
+export const getPublicProviderHandler = asyncHandler(async (req, res) => {
+  const id = req.params.id;
+  if (!id || !z.string().uuid().safeParse(id).success) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Provider id must be a valid UUID');
+  }
+  const coords = providerDetailQuerySchema.parse(req.query);
+  const provider = await providerService.getPublicProviderDetail(id, coords);
+  res.status(200).json({ provider });
 });
 
 export const onboardProvider = asyncHandler(async (req, res) => {

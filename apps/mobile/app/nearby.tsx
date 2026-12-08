@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import {
   AppHeader,
@@ -43,15 +44,26 @@ const CUSTOMER_ROUTES: Record<BottomNavKey, string> = {
 
 export default function NearbyScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { q } = useLocalSearchParams<{ q?: string }>();
   const [printers, setPrinters] = useState<Printer[]>([]);
-  const [search, setSearch] = useState('');
+  const [prevQ, setPrevQ] = useState(q);
+  const [search, setSearch] = useState(typeof q === 'string' ? q : '');
   const [material, setMaterial] = useState<'ALL' | Material>('ALL');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [center, setCenter] = useState<LocationCoordinate>(DEFAULT_CENTER);
+  const [areaLabel, setAreaLabel] = useState('Bangkok, Thailand');
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+
+  if (q !== prevQ) {
+    setPrevQ(q);
+    if (typeof q === 'string' && q.trim()) {
+      setSearch(q);
+    }
+  }
 
   const load = useCallback(
     async (coordinate: LocationCoordinate = center, refresh = false) => {
@@ -94,6 +106,16 @@ export default function NearbyScreen() {
         longitude: position.coords.longitude,
       };
       setCenter(next);
+      try {
+        const places = await Location.reverseGeocodeAsync(next);
+        const place = places[0];
+        const parts = [place?.district ?? place?.subregion ?? place?.city, place?.country].filter(
+          Boolean,
+        );
+        if (parts.length > 0) setAreaLabel(parts.join(', '));
+      } catch {
+        setAreaLabel('Current location');
+      }
       await load(next, true);
     } catch {
       setLocationError('Could not get your location. You can still browse the printers below.');
@@ -108,7 +130,8 @@ export default function NearbyScreen() {
       const matchesQuery =
         !query ||
         printer.name.toLowerCase().includes(query) ||
-        (printer.model_name ?? '').toLowerCase().includes(query);
+        (printer.model_name ?? '').toLowerCase().includes(query) ||
+        (printer.materials ?? []).some((m) => m.toLowerCase().includes(query));
       const matchesMaterial = material === 'ALL' || (printer.materials ?? []).includes(material);
       return matchesQuery && matchesMaterial;
     });
@@ -140,7 +163,7 @@ export default function NearbyScreen() {
         <View style={styles.intro}>
           <SpecLabel>NEARBY</SpecLabel>
           <Text style={styles.title}>Printers near you</Text>
-          <Text style={styles.subtitle}>Bangkok, Thailand · {printers.length} available printers</Text>
+          <Text style={styles.subtitle}>{areaLabel} · {printers.length} available printers</Text>
         </View>
 
         <View style={styles.searchBox}>
@@ -282,7 +305,7 @@ export default function NearbyScreen() {
         <View style={{ height: 92 }} />
       </ScrollView>
 
-      <View style={styles.navWrap}>
+      <View style={[styles.navWrap, { bottom: Math.max(12, insets.bottom + 8) }]}>
         <BottomNavigation
           active="nearby"
           onPress={(key) => router.navigate(CUSTOMER_ROUTES[key] as never)}

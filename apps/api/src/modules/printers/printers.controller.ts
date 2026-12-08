@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import { supabaseAdmin } from '../../config/supabase';
 
-const supabaseUrl = process.env.SUPABASE_URL || 'http://localhost:54321';
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || 'dummy-key';
-const supabase = createClient(supabaseUrl, supabaseKey);
+const uuidSchema = z.string().uuid();
 
 export function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
@@ -21,29 +19,43 @@ function deg2rad(deg: number): number {
   return deg * (Math.PI / 180);
 }
 
+function parseCoordinate(raw: unknown, min: number, max: number): number | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < min || value > max) return null;
+  return value;
+}
+
+function sanitizePublicPrinter<T extends Record<string, unknown>>(printer: T): T {
+  return {
+    ...printer,
+    contact_info: null,
+  };
+}
+
 export async function getPrinters(req: Request, res: Response) {
   try {
-    const latStr = req.query.lat as string;
-    const lngStr = req.query.lng as string;
     const sort = (req.query.sort as string) || 'nearest';
+    const userLat = parseCoordinate(req.query.lat, -90, 90);
+    const userLng = parseCoordinate(req.query.lng, -180, 180);
 
-    const { data: printers, error } = await supabase.from('printers').select('*');
+    const { data: printers, error } = await supabaseAdmin
+      .from('printers')
+      .select('*')
+      .neq('is_active', false);
     if (error) {
       return res.status(500).json({ error: { code: 'DATABASE_ERROR', message: error.message } });
     }
 
-    const userLat: number | null = latStr ? parseFloat(latStr) : null;
-    const userLng: number | null = lngStr ? parseFloat(lngStr) : null;
-
-    const enrichedPrinters = printers.map((p) => {
-      let distance = null;
-      if (userLat !== null && userLng !== null) {
+    const enrichedPrinters = (printers ?? []).map((p) => {
+      let distance: number | null = null;
+      if (userLat !== null && userLng !== null && p.lat != null && p.lng != null) {
         distance = calculateDistance(userLat, userLng, Number(p.lat), Number(p.lng));
       }
-      return {
+      return sanitizePublicPrinter({
         ...p,
         distance_km: distance,
-      };
+      });
     });
 
     if (sort === 'cheapest') {
@@ -52,10 +64,8 @@ export async function getPrinters(req: Request, res: Response) {
       enrichedPrinters.sort(
         (a, b) => Number(a.est_completion_hours_per_unit) - Number(b.est_completion_hours_per_unit),
       );
-    } else {
-      if (userLat !== null && userLng !== null) {
-        enrichedPrinters.sort((a, b) => (a.distance_km || 0) - (b.distance_km || 0));
-      }
+    } else if (userLat !== null && userLng !== null) {
+      enrichedPrinters.sort((a, b) => (a.distance_km ?? Infinity) - (b.distance_km ?? Infinity));
     }
 
     return res.json({ printers: enrichedPrinters });
@@ -68,7 +78,12 @@ export async function getPrinters(req: Request, res: Response) {
 export async function getPrinterById(req: Request, res: Response) {
   try {
     const { id } = req.params;
-    const { data: printer, error } = await supabase
+    if (!id || !uuidSchema.safeParse(id).success) {
+      return res
+        .status(400)
+        .json({ error: { code: 'VALIDATION_ERROR', message: 'Printer id must be a valid UUID' } });
+    }
+    const { data: printer, error } = await supabaseAdmin
       .from('printers')
       .select('*')
       .eq('id', id)
@@ -76,7 +91,7 @@ export async function getPrinterById(req: Request, res: Response) {
     if (error || !printer) {
       return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Printer not found' } });
     }
-    return res.json({ printer });
+    return res.json({ printer: sanitizePublicPrinter(printer) });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message } });

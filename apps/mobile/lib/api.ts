@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 import type {
   CreateOrderInput,
+  CreateOrderReviewInput,
   Material,
   Order,
   OrderMessage,
@@ -8,7 +9,9 @@ import type {
   Printer,
   Profile,
   ProfileStats,
+  ProviderReview,
   ProviderType,
+  PublicProviderDetail,
   Quality,
   Sort,
   UpdateProfileInput,
@@ -614,6 +617,7 @@ function legacyPrinter(provider: ProviderResult): Printer {
     provider_id: provider.id,
     distance_km: provider.distanceKm,
     build_volume: provider.buildVolume,
+    materials: MOCK_PROVIDER_DISPLAY[provider.id]?.materials ?? ['PLA'],
   };
 }
 
@@ -654,9 +658,10 @@ export const api = {
   },
 
   /**
-   * Customer-facing public maker profile. Uses the printer endpoints so the
-   * profile can show the same distance and pickup details as the nearby list.
-   * Ratings are prototype-only until the shared API exposes a reviews endpoint.
+   * Customer-facing public maker profile. Queries the rich `GET /providers/:id`
+   * endpoint first (which includes bio, verification, ratings, reviews, and
+   * completed jobs) and falls back to `/printers/:id` when navigated via a
+   * legacy printer UUID.
    */
   async getPublicProvider(
     id: string,
@@ -665,10 +670,85 @@ export const api = {
   ): Promise<PublicProviderSummary> {
     if (USE_MOCK_API) return mockPublicProvider(id);
 
+    const detailToSummary = (
+      detail: PublicProviderDetail,
+      printerFallback?: Printer | null,
+    ): PublicProviderSummary => {
+      const primaryPrinter = detail.printers[0];
+      const materials = [
+        ...new Set(detail.printers.flatMap((p) => p.materials)),
+      ];
+      const distanceKm = hasFiniteDistance(fallbackDistanceKm)
+        ? fallbackDistanceKm
+        : hasFiniteDistance(detail.distanceKm)
+          ? detail.distanceKm
+          : hasFiniteDistance(printerFallback?.distance_km)
+            ? printerFallback?.distance_km ?? null
+            : null;
+      const etaHours =
+        detail.turnaroundDays !== null
+          ? detail.turnaroundDays * 24
+          : printerFallback && Number.isFinite(Number(printerFallback.est_completion_hours_per_unit))
+            ? Number(printerFallback.est_completion_hours_per_unit)
+            : null;
+      return {
+        id: detail.id,
+        displayName: detail.displayName,
+        type: detail.type,
+        isVerified: detail.isVerified,
+        description: detail.description ?? detail.bio,
+        photoUrl: detail.photoUrl,
+        pickupArea: detail.pickupArea,
+        distanceKm,
+        availability: detail.availability.isOpen ? 'AVAILABLE' : 'CLOSED',
+        etaHours,
+        buildVolume: primaryPrinter?.buildVolume ?? printerFallback?.build_volume ?? null,
+        materials: materials.length > 0 ? materials : (printerFallback?.materials ?? []),
+        estimate: null,
+        rating: detail.rating,
+        reviewCount: detail.reviewCount,
+        completedJobs: detail.completedJobs,
+        reviews: detail.reviews.map((review) => ({
+          id: review.id,
+          author: review.customerName?.trim() || 'Forge customer',
+          rating: review.rating,
+          body: review.comment,
+          createdAt: review.createdAt,
+        })),
+      };
+    };
+
+    const coordsQuery = new URLSearchParams({
+      lat: String(origin.lat),
+      lng: String(origin.lng),
+    }).toString();
+
+    try {
+      const { provider } = await request<{ provider: PublicProviderDetail }>(
+        `/providers/${encodeURIComponent(id)}?${coordsQuery}`,
+        { auth: false },
+      );
+      return detailToSummary(provider);
+    } catch {
+      // The route ID may be a legacy printer ID; try resolving via `/printers/:id`.
+    }
+
     const { printer } = await request<{ printer: Printer }>(
       `/printers/${encodeURIComponent(id)}`,
       { auth: false },
     );
+
+    if (printer.provider_id) {
+      try {
+        const { provider } = await request<{ provider: PublicProviderDetail }>(
+          `/providers/${encodeURIComponent(printer.provider_id)}?${coordsQuery}`,
+          { auth: false },
+        );
+        return detailToSummary(provider, printer);
+      } catch {
+        // Keep falling back to printer metadata below.
+      }
+    }
 
     let distanceKm = hasFiniteDistance(fallbackDistanceKm)
       ? fallbackDistanceKm
@@ -677,12 +757,9 @@ export const api = {
         : null;
     let pickupArea = printer.location_details?.trim() || null;
 
-    // `/printers/:id` has no distance, so reuse the nearby list response where
-    // the API computes distance from the customer's (or default) location.
     if (!hasFiniteDistance(distanceKm) || !pickupArea) {
       try {
-        const query = new URLSearchParams({ lat: String(origin.lat), lng: String(origin.lng) });
-        const nearby = await request<{ printers: Printer[] }>(`/printers?${query.toString()}`, {
+        const nearby = await request<{ printers: Printer[] }>(`/printers?${coordsQuery}`, {
           auth: false,
         });
         const match = nearby.printers.find((item) => item.id === printer.id);
@@ -701,15 +778,12 @@ export const api = {
     return {
       id: printer.id,
       displayName: printer.name,
-      // The printer endpoint does not expose these fields. Leave them unknown
-      // instead of inventing a provider type or verification state.
       type: null,
       isVerified: null,
       description: null,
       photoUrl: null,
       pickupArea,
       distanceKm,
-      // Nearby cards already treat a listed printer as available.
       availability: 'AVAILABLE',
       etaHours: Number.isFinite(eta) ? eta : null,
       buildVolume: printer.build_volume ?? null,
@@ -722,7 +796,30 @@ export const api = {
     };
   },
 
-  getOrders() {
+  async submitOrderReview(orderId: string, input: CreateOrderReviewInput): Promise<ProviderReview> {
+    if (USE_MOCK_API) {
+      return {
+        id: mockId(),
+        orderId,
+        providerId: mockOrders.get(orderId)?.printer_id ?? 'provider-lab-north',
+        customerId: mockProfile.id,
+        customerName: mockProfile.fullName,
+        rating: input.rating,
+        comment: input.comment?.trim() ?? '',
+        createdAt: new Date().toISOString(),
+      };
+    }
+    const result = await request<{ review: ProviderReview }>(
+      `/orders/${encodeURIComponent(orderId)}/review`,
+      { method: "POST", body: input },
+    );
+    return result.review;
+  },
+
+  async getOrders() {
+    if (USE_MOCK_API) {
+      return { orders: await this.getMarketplaceOrders() };
+    }
     return request<{ orders: Order[] }>("/orders");
   },
 
@@ -960,6 +1057,24 @@ export const api = {
     });
   },
 
+  async getModels() {
+    if (USE_MOCK_API) {
+      return [...mockModels.values()];
+    }
+    const result = await request<{ models: ModelMetadata[] }>("/models");
+    return result.models;
+  },
+
+  async deleteModel(id: string) {
+    if (USE_MOCK_API) {
+      mockModels.delete(id);
+      return { success: true as const };
+    }
+    return request<{ success: true }>(`/models/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+
   async getModel(id: string) {
     if (USE_MOCK_API) {
       const model = mockModels.get(id);
@@ -1030,6 +1145,12 @@ export const api = {
       material: input.material,
       sort: input.sort,
     });
+    if (input.lat !== undefined && Number.isFinite(input.lat)) {
+      query.set("lat", String(input.lat));
+    }
+    if (input.lng !== undefined && Number.isFinite(input.lng)) {
+      query.set("lng", String(input.lng));
+    }
     const result = await request<{ providers: ProviderResult[] }>(
       `/providers?${query.toString()}`,
       { auth: false },
@@ -1053,6 +1174,7 @@ export const api = {
         material: input.material,
         quality: input.quality,
         color: input.color,
+        payment_method: input.paymentMethod ?? "CASH_ON_PICKUP",
         infill: 20,
         quantity: input.quantity,
         price_snapshot: provider.estimate,
@@ -1095,7 +1217,10 @@ export const api = {
     }
     const result = await request<{ order: MarketplaceOrder }>("/orders", {
       method: "POST",
-      body: input,
+      body: {
+        ...input,
+        payment_method: input.paymentMethod ?? "CASH_ON_PICKUP",
+      },
     });
     return result.order;
   },
@@ -1256,6 +1381,22 @@ export const api = {
       return Promise.resolve(mockProfile);
     }
     return request<Profile>("/profile", { method: "PATCH", body: input });
+  },
+
+  registerPushToken(token: string, platform: "ios" | "android" | "web") {
+    if (USE_MOCK_API) return Promise.resolve({ success: true as const });
+    return request<{ success: true }>("/profile/push-token", {
+      method: "POST",
+      body: { token, platform },
+    });
+  },
+
+  unregisterPushToken(token: string) {
+    if (USE_MOCK_API) return Promise.resolve({ success: true as const });
+    return request<{ success: true }>("/profile/push-token", {
+      method: "DELETE",
+      body: { token },
+    });
   },
 
   getProfileStats() {

@@ -62,7 +62,7 @@ export default function OrderConfirmationScreen() {
           value={eta ? formatDate(eta) : "Provider to confirm"}
         />
         {price && Number.isFinite(Number(price)) ? (
-          <EstimateRow label="Final price" value={formatMoney(Number(price))} emphasis />
+          <EstimateRow label="Estimated price" value={formatMoney(Number(price))} emphasis />
         ) : null}
       </View>
 

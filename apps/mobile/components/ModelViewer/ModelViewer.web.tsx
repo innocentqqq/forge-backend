@@ -1,5 +1,6 @@
 /* eslint-disable react/no-unknown-property -- R3F uses three.js props on JSX elements */
 import { Canvas } from '@react-three/fiber';
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fonts } from '../../lib/fonts';
 import { radius, spacing, type ForgePalette } from '../../lib/theme';
@@ -23,7 +24,41 @@ export function ModelViewer({
   const { palette } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { status, model, error, retry } = useModel({ url, format, onLoaded });
-  const { state: controls, handlers, reset } = useViewerControls(DEFAULT_DISTANCE, onInteractionChange);
+  const { state: controls, handlers, reset, orbitBy, zoomBy } = useViewerControls(
+    DEFAULT_DISTANCE,
+    onInteractionChange,
+  );
+  const pointer = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
+
+  const webMouseHandlers = {
+    onPointerDown: (event: { pointerType?: string; clientX: number; clientY: number }) => {
+      if (event.pointerType === 'touch') return;
+      pointer.current = { active: true, x: event.clientX, y: event.clientY };
+      onInteractionChange?.(true);
+    },
+    onPointerMove: (event: { pointerType?: string; clientX: number; clientY: number }) => {
+      if (event.pointerType === 'touch' || !pointer.current.active) return;
+      const dx = event.clientX - pointer.current.x;
+      const dy = event.clientY - pointer.current.y;
+      pointer.current.x = event.clientX;
+      pointer.current.y = event.clientY;
+      orbitBy(dx, dy);
+    },
+    onPointerUp: () => {
+      if (!pointer.current.active) return;
+      pointer.current.active = false;
+      onInteractionChange?.(false);
+    },
+    onPointerLeave: () => {
+      if (!pointer.current.active) return;
+      pointer.current.active = false;
+      onInteractionChange?.(false);
+    },
+    onWheel: (event: { deltaY: number; preventDefault?: () => void }) => {
+      event.preventDefault?.();
+      zoomBy(event.deltaY);
+    },
+  };
 
   return (
     <View style={styles.container}>
@@ -43,7 +78,12 @@ export function ModelViewer({
 
       {status === 'ready' && model ? (
         <>
-          <View collapsable={false} style={styles.gestureLayer} {...handlers} />
+          <View
+            collapsable={false}
+            style={styles.gestureLayer}
+            {...handlers}
+            {...(webMouseHandlers as Record<string, unknown>)}
+          />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Reset 3D view"

@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from '../lib/themed-style-sheet';
-import { AppHeader, Button, Screen, SpecLabel, tabularFigures } from '../components/ui';
+import { AppHeader, Banner, Button, Screen, SpecLabel, tabularFigures } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { ModelViewer } from '../components/ModelViewer';
 import { api, USE_MOCK_API } from '../lib/api';
@@ -12,7 +13,7 @@ import { fonts } from '../lib/fonts';
 import { colors, radius, sectionPalettes } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
 import type { ModelDetails } from '../lib/marketplace-types';
-import { MATERIALS, QUALITIES, type Material, type Quality } from '../lib/types';
+import { MATERIALS, QUALITIES, type Material, type PaymentMethod, type Quality } from '../lib/types';
 
 const palette = sectionPalettes.configure;
 
@@ -67,6 +68,7 @@ function stringParam(value: unknown): string {
 
 export default function PrintSettingsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { mode } = useTheme();
   const params = useLocalSearchParams<{
     modelId?: string;
@@ -86,6 +88,7 @@ export default function PrintSettingsScreen() {
   const [material, setMaterial] = useState<Material>('PLA');
   const [quality, setQuality] = useState<Quality>('STANDARD');
   const [color, setColor] = useState('White');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH_ON_PICKUP');
   const [quantity, setQuantity] = useState(1);
   const [model, setModel] = useState<ModelDetails | null>(null);
   const [modelError, setModelError] = useState('');
@@ -99,6 +102,28 @@ export default function PrintSettingsScreen() {
   const directOrder = Boolean(stringParam(params.providerId));
   const loadingModel = Boolean(params.modelId) && !model && !modelError;
   const preview = model ? resolveViewerSource(model) : null;
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getProfile()
+      .then((profile) => {
+        if (!active) return;
+        if (MATERIALS.includes(profile.preferences.material)) {
+          setMaterial(profile.preferences.material);
+        }
+        if (QUALITIES.includes(profile.preferences.quality)) {
+          setQuality(profile.preferences.quality);
+        }
+        if (profile.preferences.color && COLORS.some((c) => c.name === profile.preferences.color)) {
+          setColor(profile.preferences.color);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -222,6 +247,7 @@ export default function PrintSettingsScreen() {
         quality,
         quantity,
         color,
+        paymentMethod,
       });
       if (USE_MOCK_API) {
         router.replace(`/order/${order.id}`);
@@ -255,6 +281,7 @@ export default function PrintSettingsScreen() {
         quality,
         color,
         quantity: String(quantity),
+        paymentMethod,
         infill: '20',
       },
     });
@@ -288,9 +315,13 @@ export default function PrintSettingsScreen() {
             <ModelViewer
               url={preview.url}
               format={preview.format}
+              buildVolume={hasBuildVolume ? buildVolume : undefined}
               onInteractionChange={setViewerInteracting}
             />
           </View>
+        ) : null}
+        {model && !model.isWatertight ? (
+          <Banner message="This mesh is not watertight (open edges detected). Volume estimates may be approximate and the provider may ask for a repaired file." />
         ) : null}
         {loadingModel ? <Text style={styles.info}>Loading model details…</Text> : null}
         {!params.modelId ? <Text accessibilityRole="alert" style={styles.error}>Upload a model before configuring a print.</Text> : null}
@@ -385,8 +416,39 @@ export default function PrintSettingsScreen() {
           </Pressable>
         </View>
 
+        <Text style={styles.sectionLabel}>Payment</Text>
+        <View style={styles.qualityRow}>
+          {(
+            [
+              { key: 'CASH_ON_PICKUP', title: 'Cash on pickup', detail: 'Pay at handoff' },
+              { key: 'PROMPTPAY', title: 'PromptPay', detail: 'Transfer at pickup' },
+            ] as const
+          ).map((option) => (
+            <Pressable
+              key={option.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: paymentMethod === option.key }}
+              onPress={() => setPaymentMethod(option.key)}
+              style={({ pressed }) => [
+                styles.qualityTile,
+                paymentMethod === option.key && styles.tileActive,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.qualityName, paymentMethod === option.key && styles.tileTextActive]}>
+                {option.title}
+              </Text>
+              <Text
+                style={[styles.qualityLayers, paymentMethod === option.key && styles.tileTextActive]}
+              >
+                {option.detail}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
         <View style={styles.priceCard}>
-          <SpecLabel>{directOrder ? 'FINAL PRICE' : 'ESTIMATE'}</SpecLabel>
+          <SpecLabel>{directOrder ? 'ESTIMATED PRICE' : 'ESTIMATE'}</SpecLabel>
           <Text style={styles.priceValue}>
             {directOrder
               ? finalPrice === null
@@ -430,6 +492,9 @@ export default function PrintSettingsScreen() {
                   <Text style={styles.quoteValue}>{formatMoney(minimumOrder)}</Text>
                 </View>
               ) : null}
+              <Text style={styles.estimateNote}>
+                This is an estimate only; final price is confirmed by the provider.
+              </Text>
             </>
           ) : (
             <Text style={styles.estimateNote}>Final price is confirmed by the provider.</Text>
@@ -442,7 +507,7 @@ export default function PrintSettingsScreen() {
         <View style={{ height: 110 }} />
       </ScrollView>
 
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { bottom: Math.max(12, insets.bottom + 8) }]}>
         <Button
           title={buttonTitle}
           size="sm"

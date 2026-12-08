@@ -5,6 +5,7 @@ import {
   acceptOrder,
   createOrder,
   createOrderMessage,
+  createOrderReview,
   declineOrder,
   getOrder,
   listCustomerOrders,
@@ -17,6 +18,7 @@ import {
 import {
   createMessageSchema,
   createOrderSchema,
+  createReviewSchema,
   progressSchema,
   statusSchema,
 } from './orders.schemas';
@@ -84,4 +86,10 @@ export async function createMessageHandler(req: Request, res: Response): Promise
   const user = getAuthUser(req);
   const input = createMessageSchema.parse(req.body);
   res.status(201).json({ message: await createOrderMessage(user.id, orderId(req), input.body) });
+}
+
+export async function createReviewHandler(req: Request, res: Response): Promise<void> {
+  const user = getAuthUser(req);
+  const input = createReviewSchema.parse(req.body);
+  res.status(201).json({ review: await createOrderReview(user.id, orderId(req), input) });
 }

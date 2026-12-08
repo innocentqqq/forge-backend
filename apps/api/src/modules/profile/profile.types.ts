@@ -36,6 +36,7 @@ export interface ProfileRow {
   notify_promotions: boolean;
   preferred_material: Material;
   preferred_quality: Quality;
+  preferred_color?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -62,6 +63,7 @@ export function toProfile(row: ProfileRow, provider: ProviderIdentity | null = n
     preferences: {
       material: row.preferred_material,
       quality: row.preferred_quality,
+      ...(row.preferred_color ? { color: row.preferred_color } : {}),
     },
     provider,
     createdAt: row.created_at,

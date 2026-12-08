@@ -87,6 +87,10 @@ export interface ProviderForOrder {
   display_name: string;
   pickup_area: string;
   pickup_address: string;
+  status?: string | null;
+  is_open?: boolean;
+  max_queue_size?: number | null;
+  max_active_orders?: number | null;
   exact_address?: string | null;
   contact_phone?: string | null;
 }

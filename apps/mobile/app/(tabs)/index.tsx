@@ -1,3 +1,4 @@
+import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
@@ -24,6 +25,7 @@ const LOCATION = { lat: 13.8708, lng: 100.6053 };
 export default function HomeScreen() {
   const router = useRouter();
   const [printers, setPrinters] = useState<Printer[]>([]);
+  const [origin, setOrigin] = useState(LOCATION);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -34,7 +36,24 @@ export default function HomeScreen() {
     else setLoading(true);
     setError(null);
     try {
-      const result = await api.getPrinters({ ...LOCATION, sort: 'nearest' });
+      let coords = LOCATION;
+      try {
+        const perm = await Location.getForegroundPermissionsAsync();
+        if (perm.status === 'granted') {
+          const pos =
+            (await Location.getLastKnownPositionAsync()) ??
+            (await Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            }));
+          if (pos) {
+            coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            setOrigin(coords);
+          }
+        }
+      } catch {
+        // Fall back to default origin if location is unavailable.
+      }
+      const result = await api.getPrinters({ ...coords, sort: 'nearest' });
       setPrinters(result.printers);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load nearby printers');
@@ -47,8 +66,13 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const chooseDesign = () => router.push('/upload' as never);
+  const query = search.trim().toLowerCase();
   const visible = printers.filter(
-    (p) => !search || p.name.toLowerCase().includes(search.toLowerCase()),
+    (p) =>
+      !query ||
+      p.name.toLowerCase().includes(query) ||
+      (p.model_name ?? '').toLowerCase().includes(query) ||
+      (p.materials ?? []).some((m) => m.toLowerCase().includes(query)),
   );
 
   return (
@@ -83,7 +107,12 @@ export default function HomeScreen() {
             autoComplete="off"
             style={styles.searchInput}
             returnKeyType="search"
-            onSubmitEditing={() => router.push('/nearby' as never)}
+            onSubmitEditing={() =>
+              router.push({
+                pathname: '/nearby',
+                params: search.trim() ? { q: search.trim() } : {},
+              } as never)
+            }
           />
         </View>
 
@@ -96,7 +125,7 @@ export default function HomeScreen() {
           <View style={styles.uploadIcon}><Icon name={icons.plus} size={28} color={colors.accent} /></View>
           <View style={styles.uploadCopy}>
             <Text style={styles.uploadTitle}>Upload</Text>
-            <Text style={styles.uploadMeta}>STL, OBJ or 3MF · up to 50 MB</Text>
+            <Text style={styles.uploadMeta}>STL or OBJ · up to 50 MB</Text>
           </View>
           <Icon name={icons.chevronRight} size={18} color={colors.muted} />
         </Pressable>
@@ -128,7 +157,7 @@ export default function HomeScreen() {
               onPress={() =>
                 router.push({
                   pathname: '/maker/[id]',
-                  params: makerRouteParams(printer, LOCATION),
+                  params: makerRouteParams(printer, origin),
                 } as never)
               }
               style={({ pressed }) => [styles.printerCard, pressed && styles.pressed]}

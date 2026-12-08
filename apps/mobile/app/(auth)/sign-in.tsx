@@ -37,7 +37,6 @@ export default function SignInScreen() {
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(
     reason === 'no-account'
       ? 'No account found for that provider. Create one to sign in.'
@@ -137,18 +136,6 @@ export default function SignInScreen() {
             />
 
             <View style={styles.options}>
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityLabel="Remember me"
-                accessibilityState={{ checked: remember }}
-                onPress={() => setRemember(!remember)}
-                style={styles.remember}
-              >
-                <View style={[styles.checkbox, remember && styles.checkboxOn]}>
-                  {remember ? <Icon name={icons.check} size={12} color={colors.onAccent} /> : null}
-                </View>
-                <Caption>Remember me</Caption>
-              </Pressable>
               <LinkText
                 accessibilityLabel="Forgot password?"
                 onPress={() => router.push('/forgot-password')}
@@ -194,19 +181,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   orLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  options: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  remember: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touchTarget },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: radius.xs,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  options: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: touchTarget },
   footerPrompt: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
 });

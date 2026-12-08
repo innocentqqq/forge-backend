@@ -13,8 +13,11 @@ import type { MarketplaceOrder } from '../../lib/marketplace-types';
 const palette = sectionPalettes.orders;
 
 function pillTone(status: OrderStatus) {
+  if (status === 'DECLINED' || status === 'CANCELLED') return 'danger' as const;
   if (status === 'PRINTING') return 'active' as const;
-  if (status === 'IN_QUEUE' || status === 'PENDING_ACCEPTANCE') return 'queued' as const;
+  if (status === 'IN_QUEUE' || status === 'PENDING_ACCEPTANCE' || status === 'CONFIRMED') {
+    return 'queued' as const;
+  }
   return 'done' as const;
 }
 

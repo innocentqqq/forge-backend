@@ -1,5 +1,5 @@
 import type { ParsedModel, Triangle } from './types.ts';
-import { computeMeshMetrics } from './utils.ts';
+import { computeMeshMetrics, MAX_TRIANGLES } from './utils.ts';
 
 /**
  * Parses a Wavefront OBJ file and calculates triangle count,
@@ -95,6 +95,9 @@ export function parseObj(input: Uint8Array | ArrayBuffer | string): ParsedModel 
         const v2 = vertices[idx2];
         if (!v1 || !v2) continue;
         triangles.push({ v0, v1, v2 });
+        if (triangles.length > MAX_TRIANGLES) {
+          throw new Error(`OBJ mesh exceeds maximum supported triangle count (${MAX_TRIANGLES})`);
+        }
       }
     }
   }

@@ -1,16 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { StyleSheet } from '../../lib/themed-style-sheet';
 import { ModelViewer } from '../../components/ModelViewer';
 import { ProviderRatingCard } from '../../components/provider-rating-card';
-import { AppHeader, Badge, Button, ErrorView, LoadingView, ProgressBar, Screen, SpecLabel, StatusPill, TimelineItem, tabularFigures } from '../../components/ui';
+import { AppHeader, Badge, Banner, Button, ErrorView, LoadingView, ProgressBar, Screen, SpecLabel, StatusPill, TimelineItem, tabularFigures } from '../../components/ui';
 import { Icon, icons } from '../../components/icons';
 import { api } from '../../lib/api';
 import { resolveViewerSource } from '../../lib/model-preview';
 import { useMarketplaceOrder } from '../../lib/marketplace-hooks';
 import type { ModelDetails } from '../../lib/marketplace-types';
 import { formatMoney, STATUS_LABELS } from '../../lib/format';
+import { buildPromptPayPayload } from '../../lib/promptpay';
 import { fonts } from '../../lib/fonts';
 import { ORDER_STAGES, PRINT_COMPLETE_STATUSES } from '../../lib/order-status';
 import { colors, radius, sectionPalettes } from '../../lib/theme';
@@ -40,6 +41,8 @@ export default function OrderTrackingScreen() {
   const [viewerInteracting, setViewerInteracting] = useState(false);
   const [pickupBusy, setPickupBusy] = useState(false);
   const [pickupError, setPickupError] = useState('');
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -56,11 +59,16 @@ export default function OrderTrackingScreen() {
     return <Screen><AppHeader back section="orders" /><LoadingView label="Loading order…" /></Screen>;
   }
   if (error && !order) {
-    return <Screen><AppHeader back section="orders" /><ErrorView message={error} onRetry={() => router.replace(`/order/${id}`)} /></Screen>;
+    return <Screen><AppHeader back section="orders" /><ErrorView message={error} onRetry={() => void reload()} /></Screen>;
   }
   if (!order) return <Screen><AppHeader back section="orders" /><ErrorView message="Order not found." onRetry={() => router.replace('/orders')} /></Screen>;
 
   const currentIndex = ORDER_STAGES.indexOf(order.status);
+  const isTerminated = order.status === 'DECLINED' || order.status === 'CANCELLED';
+  const canCancel = ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(
+    order.status,
+  );
+  const canReview = order.status === 'PICKED_UP' || order.status === 'COMPLETED';
   const progress = PRINT_COMPLETE_STATUSES.includes(order.status)
     ? 100
     : Math.max(0, Math.min(100, order.progress));
@@ -85,14 +93,57 @@ export default function OrderTrackingScreen() {
       setPickupBusy(false);
     }
   };
+  const cancelOrder = async () => {
+    const confirmed = await new Promise<boolean>((resolve) => {
+      Alert.alert(
+        'Cancel this order?',
+        'The provider will be notified and printing will be stopped if not already complete.',
+        [
+          { text: 'Keep order', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Cancel order', style: 'destructive', onPress: () => resolve(true) },
+        ],
+        { onDismiss: () => resolve(false) },
+      );
+    });
+    if (!confirmed) return;
+    setCancelBusy(true);
+    setCancelError('');
+    try {
+      await api.updateMarketplaceStatus(order.id, 'CANCELLED', 'Customer cancelled the order.');
+      reload();
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'Could not cancel this order.');
+    } finally {
+      setCancelBusy(false);
+    }
+  };
   const openDirections = () => {
+    const hasCoords =
+      order.provider?.type === 'LAB' &&
+      typeof order.printers?.lat === 'number' &&
+      typeof order.printers?.lng === 'number';
     const destination =
       order.provider?.pickupAddress ??
+      (hasCoords ? `${order.printers?.lat},${order.printers?.lng}` : null) ??
+      order.provider?.pickupArea ??
       order.printers?.name ??
       '3D printing provider';
     const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`;
     void Linking.openURL(url);
   };
+  const promptPayPayload =
+    order.payment_method === 'PROMPTPAY' && order.provider?.phone
+      ? buildPromptPayPayload(order.provider.phone, Number(order.price_snapshot))
+      : null;
+
+  const sharePromptPay = () => {
+    if (!promptPayPayload) return;
+    void Share.share({
+      title: `PromptPay for Order #${orderNumber(order.order_number)}`,
+      message: `PromptPay transfer to ${order.provider?.displayName ?? 'Forge provider'} (${order.provider?.phone ?? ''}) — ${formatMoney(order.price_snapshot)}\nEMVCo QR payload:\n${promptPayPayload}`,
+    });
+  };
+
   const openMessages = () => {
     router.push(`/messages/${order.id}?role=customer`);
   };
@@ -106,23 +157,41 @@ export default function OrderTrackingScreen() {
         scrollEnabled={!viewerInteracting}
       >
         <View style={styles.statusRow}>
-          <Badge label={`${Math.round(progress)}% complete`} tone="success" />
+          <Badge
+            label={
+              isTerminated
+                ? STATUS_LABELS[order.status] ?? order.status
+                : `${Math.round(progress)}% complete`
+            }
+            tone={isTerminated ? 'danger' : 'success'}
+          />
         </View>
         <View style={styles.intro}>
           <SpecLabel>STEP 05 · TRACK</SpecLabel>
           <Text style={styles.title}>Order #{orderNumber(order.order_number)}</Text>
           <Text style={styles.subtitle}>
-            {STATUS_LABELS[order.status] ?? order.status} · {Math.round(progress)}% · Expected {etaLabel(order.eta)}
+            {isTerminated
+              ? STATUS_LABELS[order.status] ?? order.status
+              : `${STATUS_LABELS[order.status] ?? order.status} · ${Math.round(progress)}% · Expected ${etaLabel(order.eta)}`}
           </Text>
         </View>
+        {isTerminated ? (
+          <Banner
+            message={
+              order.status === 'DECLINED'
+                ? 'The provider declined this request. You can upload or select another provider.'
+                : 'This order was cancelled.'
+            }
+          />
+        ) : null}
         <View style={styles.summary}>
           <Text style={styles.orderNumber}>Order #{orderNumber(order.order_number)}</Text>
           <Text style={styles.provider}>{order.printers?.name ?? 'Your provider'}</Text>
           <StatusPill
             label={STATUS_LABELS[order.status] ?? order.status}
             tone={
-              order.status === 'DECLINED' || order.status === 'CANCELLED'
-                ? 'info'
+              isTerminated
+                ? 'danger'
                 : PRINT_COMPLETE_STATUSES.includes(order.status)
                   ? 'done'
                   : 'queued'
@@ -147,34 +216,59 @@ export default function OrderTrackingScreen() {
         {preview ? <Text style={styles.viewerHint}>Drag to rotate · two fingers to move or zoom</Text> : null}
         {modelError ? <Text accessibilityRole="alert" style={styles.pollError}>{modelError}</Text> : null}
 
-        <View style={styles.timeline}>
-          {ORDER_STAGES.map((stage, index) => {
-            const done = currentIndex > index;
-            const current = currentIndex === index;
-            return (
-              <TimelineItem
-                key={stage}
-                title={STATUS_LABELS[stage]}
-                detail={current ? 'Current status' : undefined}
-                state={done ? 'done' : current ? 'current' : 'upcoming'}
-                last={index === ORDER_STAGES.length - 1}
-              />
-            );
-          })}
-        </View>
-
-        <View style={styles.progressCard}>
-          <View style={styles.progressRow}>
-            <Text style={styles.progressLabel}>BUILD PROGRESS · {Math.round(progress)}%</Text>
-            <Text style={styles.progressValue}>{progress}%</Text>
+        {!isTerminated ? (
+          <View style={styles.timeline}>
+            {ORDER_STAGES.map((stage, index) => {
+              const done = currentIndex > index;
+              const current = currentIndex === index;
+              return (
+                <TimelineItem
+                  key={stage}
+                  title={STATUS_LABELS[stage]}
+                  detail={current ? 'Current status' : undefined}
+                  state={done ? 'done' : current ? 'current' : 'upcoming'}
+                  last={index === ORDER_STAGES.length - 1}
+                />
+              );
+            })}
           </View>
-          <ProgressBar value={progress} accent={palette.accent} />
-        </View>
+        ) : null}
 
-        <View style={styles.etaCard}>
-          <View style={styles.etaThumb}><Text style={styles.etaValue}>{etaLabel(order.eta)}</Text></View>
-          <Text style={styles.etaLabel}>Estimated ready time</Text>
-        </View>
+        {!isTerminated ? (
+          <>
+            <View style={styles.progressCard}>
+              <View style={styles.progressRow}>
+                <Text style={styles.progressLabel}>BUILD PROGRESS · {Math.round(progress)}%</Text>
+                <Text style={styles.progressValue}>{progress}%</Text>
+              </View>
+              <ProgressBar value={progress} accent={palette.accent} />
+            </View>
+
+            <View style={styles.etaCard}>
+              <View style={styles.etaThumb}><Text style={styles.etaValue}>{etaLabel(order.eta)}</Text></View>
+              <Text style={styles.etaLabel}>Estimated ready time</Text>
+            </View>
+          </>
+        ) : null}
+
+        {!isTerminated && order.payment_method === 'PROMPTPAY' ? (
+          <View style={styles.pickupCard}>
+            <Text style={styles.pickupTitle}>PromptPay transfer</Text>
+            <Text style={styles.pickupCopy}>
+              {order.provider?.phone
+                ? `Pay ${formatMoney(order.price_snapshot)} to ${order.provider.displayName} (${order.provider.phone}) at pickup.`
+                : 'PromptPay recipient phone is shared once the provider accepts your order.'}
+            </Text>
+            {promptPayPayload ? (
+              <Button
+                title="Share PromptPay details"
+                size="sm"
+                variant="secondary"
+                onPress={sharePromptPay}
+              />
+            ) : null}
+          </View>
+        ) : null}
 
         {order.status === 'READY_FOR_PICKUP' ? (
           <View style={styles.pickupCard}>
@@ -203,12 +297,25 @@ export default function OrderTrackingScreen() {
           </View>
         ) : null}
 
-        {providerId && PRINT_COMPLETE_STATUSES.includes(order.status) ? (
+        {providerId && canReview ? (
           <ProviderRatingCard
             providerId={providerId}
             orderId={order.id}
             providerName={providerName}
           />
+        ) : null}
+
+        {canCancel ? (
+          <View style={styles.pickupCard}>
+            {cancelError ? <Text accessibilityRole="alert" style={styles.pollError}>{cancelError}</Text> : null}
+            <Button
+              title="Cancel order"
+              variant="danger"
+              size="sm"
+              loading={cancelBusy}
+              onPress={() => void cancelOrder()}
+            />
+          </View>
         ) : null}
 
         <View style={styles.actions}>

@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { Text, View } from "react-native";
@@ -5,13 +6,35 @@ import { StyleSheet } from "../lib/themed-style-sheet";
 import { ForgeLogo, SPLASH_LOGO_SIZE } from "../components/ui";
 import { fonts } from "../lib/fonts";
 import { colors } from "../lib/theme";
+import { ONBOARDING_SEEN_KEY } from "./onboarding";
 
 export default function SplashScreen() {
   const router = useRouter();
 
   useEffect(() => {
-    const timer = setTimeout(() => router.replace("/onboarding" as never), 1800);
-    return () => clearTimeout(timer);
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    AsyncStorage.getItem(ONBOARDING_SEEN_KEY)
+      .then((seen) => {
+        if (!active) return;
+        const target = seen === "1" ? "/sign-in" : "/onboarding";
+        const delay = seen === "1" ? 600 : 1400;
+        timer = setTimeout(() => {
+          if (active) router.replace(target as never);
+        }, delay);
+      })
+      .catch(() => {
+        if (!active) return;
+        timer = setTimeout(() => {
+          if (active) router.replace("/onboarding" as never);
+        }, 1400);
+      });
+
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
   }, [router]);
 
   return (

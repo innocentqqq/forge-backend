@@ -26,7 +26,7 @@ import {
   Toggle,
 } from '../components/ui';
 import { LocationPicker, parseCoordinate } from '../components/location-picker';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, USE_MOCK_API } from '../lib/api';
 import { fonts } from '../lib/fonts';
 import {
   createEmptyDraft,
@@ -389,13 +389,17 @@ function BasicsStep({ draft, patch }: StepProps) {
           placeholder="Bangkok · Ratchaburi campus"
         />
         <TextField
-          label={draft.type === 'INDIVIDUAL' ? 'Private exact address' : 'Public pickup address'}
+          label={draft.type === 'INDIVIDUAL' ? 'Public meeting area / landmark' : 'Public pickup address'}
           value={draft.pickupAddress}
           onChangeText={(value) => patch({ pickupAddress: value })}
-          placeholder="Building 4, Room 204"
+          placeholder={
+            draft.type === 'INDIVIDUAL'
+              ? 'e.g. Near BTS station or campus gate'
+              : 'Building 4, Room 204'
+          }
           hint={
             draft.type === 'INDIVIDUAL'
-              ? 'Shared with the customer only after you accept their order.'
+              ? 'General meeting area shown publicly. Your exact address below stays private until acceptance.'
               : 'Shown to customers before they place an order.'
           }
           multiline
@@ -444,17 +448,19 @@ function BasicsStep({ draft, patch }: StepProps) {
             ? 'The public search point is set automatically from the private pin.'
             : 'The public pickup point is set from the map.'}
         </Caption>
-        <Button
-          title="Use demo location (Bangkok)"
-          variant="ghost"
-          onPress={() =>
-            patch(
-              draft.type === 'INDIVIDUAL'
-                ? privatePointPatch(Number(DEMO_LOCATION.lat), Number(DEMO_LOCATION.lng))
-                : { latitude: String(DEMO_LOCATION.lat), longitude: String(DEMO_LOCATION.lng) },
-            )
-          }
-        />
+        {__DEV__ || USE_MOCK_API ? (
+          <Button
+            title="Use demo location (Bangkok)"
+            variant="ghost"
+            onPress={() =>
+              patch(
+                draft.type === 'INDIVIDUAL'
+                  ? privatePointPatch(Number(DEMO_LOCATION.lat), Number(DEMO_LOCATION.lng))
+                  : { latitude: String(DEMO_LOCATION.lat), longitude: String(DEMO_LOCATION.lng) },
+              )
+            }
+          />
+        ) : null}
         {draft.type === 'INDIVIDUAL' ? (
           <>
             <Caption>
@@ -514,7 +520,7 @@ function PrintersStep({ draft, patch }: StepProps) {
     const nextRates = { ...draft.rates };
     for (const item of materials) {
       if (!nextRates[item]) {
-        nextRates[item] = { ratePerCm3: '2.50', minimumOrder: '0', colors: '' };
+        nextRates[item] = { ratePerCm3: '0.06', minimumOrder: '0', colors: '' };
       }
     }
     patch({ rates: nextRates });
@@ -638,7 +644,7 @@ function RatesStep({ draft, patch }: StepProps) {
       </Caption>
       {materials.map((material) => {
         const rate = draft.rates[material] ?? {
-          ratePerCm3: '2.50',
+          ratePerCm3: '0.06',
           minimumOrder: '0',
           colors: '',
         };
@@ -650,7 +656,7 @@ function RatesStep({ draft, patch }: StepProps) {
               value={rate.ratePerCm3}
               onChangeText={(value) => updateRate(material, { ratePerCm3: value })}
               keyboardType="decimal-pad"
-              placeholder="2.50"
+              placeholder="0.06"
             />
             <FilledField
               label="Minimum order (optional)"
