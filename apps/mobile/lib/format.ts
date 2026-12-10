@@ -1,4 +1,21 @@
-import type { OrderStatus } from './types';
+import type { OrderStatus, PaymentMethod } from './types';
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  CASH_ON_PICKUP: 'Cash on pickup',
+  PROMPTPAY: 'PromptPay',
+};
+
+export function normalizePaymentMethod(
+  method: PaymentMethod | string | null | undefined,
+): PaymentMethod {
+  return method === 'PROMPTPAY' ? 'PROMPTPAY' : 'CASH_ON_PICKUP';
+}
+
+export function formatPaymentMethod(
+  method: PaymentMethod | string | null | undefined,
+): string {
+  return PAYMENT_METHOD_LABELS[normalizePaymentMethod(method)];
+}
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   CONFIRMED: 'Confirmed',

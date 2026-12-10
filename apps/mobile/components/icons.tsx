@@ -42,7 +42,9 @@ export const icons = {
   clock: 'time-outline',
   phone: 'call-outline',
   chat: 'chatbubble-outline',
+  send: 'arrow-up',
   card: 'card-outline',
+  sparkles: 'sparkles-outline',
   device: 'phone-portrait-outline',
   google: 'logo-google',
 } as const satisfies Record<string, IconName>;

@@ -91,10 +91,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    // Ensure background token refresh is active immediately on web and native.
+    void supabase.auth.startAutoRefresh();
+
     supabase.auth
       .getSession()
       .then(async ({ data }) => {
         let restoredSession = data.session;
+
+        // Validate restored sessions against Supabase Auth so an expired or
+        // revoked token is refreshed immediately instead of failing on Orders
+        // and Profile screens. If refresh also fails with an auth error, clear
+        // the stale local session so the user is cleanly sent to Sign In.
+        if (restoredSession) {
+          try {
+            const { data: userData, error: userError } = await supabase.auth.getUser(
+              restoredSession.access_token,
+            );
+
+            if (userError || !userData.user) {
+              const isAuthRejection =
+                !userError ||
+                userError.status === 401 ||
+                userError.status === 403 ||
+                /invalid|expired|jwt|session|revoked|missing/i.test(userError.message);
+
+              if (isAuthRejection) {
+                const { data: refreshed, error: refreshError } =
+                  await supabase.auth.refreshSession();
+                if (!refreshError && refreshed.session) {
+                  restoredSession = refreshed.session;
+                } else {
+                  const isRefreshAuthFailure =
+                    !refreshError ||
+                    refreshError.status === 400 ||
+                    refreshError.status === 401 ||
+                    refreshError.status === 403 ||
+                    /invalid|expired|revoked|not found|refresh token/i.test(refreshError.message);
+                  if (isRefreshAuthFailure) {
+                    await supabase.auth.signOut({ scope: 'local' });
+                    restoredSession = null;
+                  }
+                }
+              }
+            }
+          } catch {
+            // Keep the session if Supabase is temporarily unreachable.
+          }
+        }
 
         // A browser can retain its Supabase session after its account is deleted.
         // Profiles are created with every account and cascade when that account is
@@ -288,7 +332,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await unregisterDevicePushToken();
-    const { error } = await supabase.auth.signOut();
+    // Use local scope so signing out on one device (e.g. during two-device
+    // testing) does not revoke the user's active session on another device.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {
       throw new Error(error.message);
     }

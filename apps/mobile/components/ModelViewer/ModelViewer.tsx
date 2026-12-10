@@ -17,6 +17,7 @@ export function ModelViewer({
   format,
   progress,
   buildVolume,
+  color,
   onLoaded,
   onInteractionChange,
 }: ModelViewerProps) {
@@ -37,7 +38,13 @@ export function ModelViewer({
           style={styles.canvas}
         >
           <color attach="background" args={[palette.bg]} />
-          <ViewerScene model={model} progress={progress} buildVolume={buildVolume} controls={controls} />
+          <ViewerScene
+            model={model}
+            progress={progress}
+            buildVolume={buildVolume}
+            color={color}
+            controls={controls}
+          />
         </Canvas>
       ) : null}
 

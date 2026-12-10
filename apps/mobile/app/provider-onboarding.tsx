@@ -800,7 +800,7 @@ function ReviewStep({
     {
       key: 'paymentTerms',
       title: 'Payment terms',
-      detail: 'I agree to the payment and payout terms for completed orders.',
+      detail: 'I agree to collect payment directly at handoff (cash or PromptPay) according to the confirmed quote.',
     },
     {
       key: 'prohibitedItems',

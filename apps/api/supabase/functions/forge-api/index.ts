@@ -1,4 +1,5 @@
 import { createClient, type User } from 'npm:@supabase/supabase-js@2';
+import { generateAiStlModel } from '../../../src/modules/models/ai/index.ts';
 import { parseModel } from '../../../src/modules/models/parser/index.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -2466,6 +2467,110 @@ async function route(request: Request): Promise<Response> {
     });
   }
 
+  if (method === 'POST' && path === '/models/generate') {
+    const user = await requireUser(request);
+    const body = await bodyOf(request);
+    const prompt = requireString(body.prompt, 'prompt');
+    if (prompt.length < 3 || prompt.length > 600) {
+      fail(400, 'VALIDATION_ERROR', 'Prompt must be between 3 and 600 characters');
+    }
+    let targetSizeMm: number | undefined;
+    if (body.targetSizeMm !== undefined && body.targetSizeMm !== null) {
+      const parsedSize = Number(body.targetSizeMm);
+      if (!Number.isFinite(parsedSize) || parsedSize < 10 || parsedSize > 240) {
+        fail(400, 'VALIDATION_ERROR', 'targetSizeMm must be between 10 and 240 mm');
+      }
+      targetSizeMm = parsedSize;
+    }
+    const previousSpec =
+      body.previousSpec && typeof body.previousSpec === 'object'
+        ? (body.previousSpec as Parameters<typeof generateAiStlModel>[0]['previousSpec'])
+        : undefined;
+
+    let artifact;
+    try {
+      artifact = await generateAiStlModel(
+        { prompt, targetSizeMm, previousSpec },
+        {
+          geminiApiKey: Deno.env.get('GEMINI_API_KEY') ?? undefined,
+          geminiModel: Deno.env.get('GEMINI_MODEL') ?? undefined,
+          groqApiKey: Deno.env.get('GROQ_API_KEY') ?? undefined,
+          groqModel: Deno.env.get('GROQ_MODEL') ?? undefined,
+          openRouterApiKey: Deno.env.get('OPENROUTER_API_KEY') ?? undefined,
+          openRouterModel: Deno.env.get('OPENROUTER_MODEL') ?? undefined,
+        },
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not generate 3D model';
+      fail(400, 'AI_GENERATION_FAILED', message);
+    }
+
+    let parsed;
+    try {
+      parsed = parseModel('stl', artifact.stlBytes);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not validate generated STL';
+      fail(500, 'PARSE_ERROR', message);
+    }
+
+    const cleanName = sanitizeFileName(artifact.fileName);
+    const storagePath = `${user.id}/${crypto.randomUUID()}-${cleanName}`;
+    const { error: uploadError } = await db.storage
+      .from(MODEL_BUCKET)
+      .upload(storagePath, artifact.stlBytes, {
+        contentType: 'model/stl',
+        upsert: false,
+      });
+    if (uploadError) {
+      fail(500, 'STORAGE_ERROR', uploadError.message ?? 'Could not save generated STL file');
+    }
+
+    const { data: inserted, error: insertError } = await db
+      .from('models')
+      .insert({
+        user_id: user.id,
+        owner: user.id,
+        file_name: cleanName,
+        format: 'stl',
+        size_bytes: artifact.stlBytes.byteLength,
+        storage_path: storagePath,
+        triangle_count: parsed.triangleCount,
+        bounding_box: parsed.boundingBox,
+        volume_cm3: parsed.volumeCm3,
+        units: 'mm',
+        is_watertight: parsed.isWatertight,
+      })
+      .select('*')
+      .single();
+    if (insertError || !inserted) {
+      await db.storage
+        .from(MODEL_BUCKET)
+        .remove([storagePath])
+        .catch(() => undefined);
+      fail(500, 'DATABASE_ERROR', insertError?.message ?? 'Could not save generated model');
+    }
+
+    const { data: signed, error: signedError } = await db.storage
+      .from(MODEL_BUCKET)
+      .createSignedUrl(storagePath, 3600);
+    if (signedError || !signed) {
+      fail(500, 'STORAGE_ERROR', signedError?.message ?? 'Could not generate preview URL');
+    }
+
+    return json(
+      {
+        model: {
+          ...modelMetadata(inserted as unknown as JsonObject),
+          viewUrl: signed.signedUrl,
+        },
+        design: artifact.design,
+        engine: artifact.engine,
+        assistantMessage: artifact.assistantMessage,
+      },
+      201,
+    );
+  }
+
   if (method === 'GET' && path === '/models') {
     const user = await requireUser(request);
     const { data, error } = await db
@@ -2474,8 +2579,26 @@ async function route(request: Request): Promise<Response> {
       .or(`user_id.eq.${user.id},owner.eq.${user.id}`)
       .order('created_at', { ascending: false });
     if (error) fail(500, 'DATABASE_ERROR', 'Could not load uploaded models');
+    const rows = (data as JsonObject[] | null) ?? [];
+    const paths = rows
+      .map((row) => (typeof row.storage_path === 'string' ? row.storage_path : ''))
+      .filter(Boolean);
+    const signedByPath = new Map<string, string>();
+    if (paths.length > 0) {
+      const { data: signed } = await db.storage.from(MODEL_BUCKET).createSignedUrls(paths, 3600);
+      for (const item of signed ?? []) {
+        if (item.path && item.signedUrl) {
+          signedByPath.set(item.path, item.signedUrl);
+        }
+      }
+    }
     return json({
-      models: ((data as JsonObject[] | null) ?? []).map((row) => modelMetadata(row)),
+      models: rows.map((row) => {
+        const meta = modelMetadata(row);
+        const viewUrl =
+          typeof row.storage_path === 'string' ? signedByPath.get(row.storage_path) : undefined;
+        return viewUrl ? { ...meta, viewUrl } : meta;
+      }),
     });
   }
 

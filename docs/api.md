@@ -127,6 +127,45 @@ Fetches model metadata along with a time-limited signed download URL (`viewUrl`)
 
 ---
 
+### 5. Generate 3D Model from Text Prompt (AI 3D Designer)
+`POST /models/generate` (or `/api/v1/models/generate`)
+
+Uses an LLM CAD agent (free-tier `GEMINI_API_KEY`, `GROQ_API_KEY`, or `OPENROUTER_API_KEY` configured on the server, with a built-in parametric fallback when no key is set) to design a watertight parametric STL model, upload it to Supabase Storage, parse dimensions/volume, and save it to the caller's model library. Pass `previousSpec` to refine an existing generated model conversationally.
+
+**Request Body:**
+```json
+{
+  "prompt": "Angled desk phone stand with a front lip, 80mm wide",
+  "targetSizeMm": 90,
+  "previousSpec": { "...optional previous AiDesignSpec for iterative refinement..." }
+}
+```
+
+**Response:** `201 Created`
+```json
+{
+  "model": {
+    "id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+    "fileName": "angled-phone-stand.stl",
+    "format": "stl",
+    "sizeBytes": 3484,
+    "storagePath": "user-id/uuid-angled-phone-stand.stl",
+    "triangleCount": 68,
+    "boundingBox": { "x": 76, "y": 82, "z": 89 },
+    "volumeCm3": 148.5,
+    "units": "mm",
+    "isWatertight": true,
+    "createdAt": "2026-12-09T08:40:00.000Z",
+    "viewUrl": "https://<supabase-url>/storage/v1/object/sign/models/..."
+  },
+  "design": { "name": "Angled Phone Stand", "summary": "...", "parts": [] },
+  "engine": "gemini",
+  "assistantMessage": "Ergonomic 76 mm wide desk phone stand..."
+}
+```
+
+---
+
 ## Pricing (Agent 2)
 
 ### `POST /pricing/estimate` (authenticated)

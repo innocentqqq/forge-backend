@@ -18,12 +18,14 @@ import { timeBasedGreeting } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
 import { makerRouteParams } from '../../lib/maker-route';
 import { colors, radius, spacing } from '../../lib/theme';
+import { useTheme } from '../../lib/theme-context';
 import type { Printer } from '../../lib/types';
 
 const LOCATION = { lat: 13.8708, lng: 100.6053 };
 
 export default function HomeScreen() {
   const router = useRouter();
+  useTheme();
   const [printers, setPrinters] = useState<Printer[]>([]);
   const [origin, setOrigin] = useState(LOCATION);
   const [search, setSearch] = useState('');

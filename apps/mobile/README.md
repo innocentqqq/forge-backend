@@ -188,8 +188,8 @@ provider's slider/status buttons. The final handoff is role-protected: only the 
 For the Figma walkthrough, start at **Splash → Onboarding** on the customer device, then follow
 **Discover → Nearby → Public maker profile → Printer details → Upload → Configure → Compare → Review request → Tracking**.
 Open **Messages** from the tracker to send or receive the final quotation. On the provider device,
-use **Shop → Provider profile** for the verified shop view and **Shop → Earnings** for the payout
-screen. Both profiles keep the existing mode switch in the same account.
+use **Shop → Provider profile** for the verified shop view and **Shop → Earnings** for the revenue
+and direct-payment summary. Both profiles keep the existing mode switch in the same account.
 
 ## Feature limitations
 

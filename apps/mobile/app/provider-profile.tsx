@@ -163,7 +163,7 @@ export default function ProviderProfileScreen() {
           <SettingRow
             icon={icons.briefcase}
             title="Earnings"
-            detail="Revenue, payouts, and recent jobs"
+            detail="Revenue, payment methods, and recent jobs"
             accent={colors.accent}
             onPress={() => router.push('/provider-earnings' as never)}
           />

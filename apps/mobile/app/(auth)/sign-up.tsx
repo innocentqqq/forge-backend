@@ -139,28 +139,38 @@ export default function SignUpScreen() {
             <Button title="Create account" onPress={submit} loading={loading} disabled={!fullName || !email || !password} />
           </Panel>
 
-          <View style={styles.footer}>
-            <Text style={styles.footerPrompt}>Already have an account?</Text>
-            <LinkText accessibilityLabel="Log in" onPress={() => router.push('/sign-in')}>
-              Log in
-            </LinkText>
-          </View>
-          <View style={styles.termsRow}>
-            <Caption style={styles.terms}>By creating an account, you agree to Forge’s </Caption>
-            <LinkText
-              accessibilityLabel="Terms of Service"
-              onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } } as never)}
-            >
-              Terms of Service
-            </LinkText>
-            <Caption style={styles.terms}> and </Caption>
-            <LinkText
-              accessibilityLabel="Privacy Policy"
-              onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } } as never)}
-            >
-              Privacy Policy
-            </LinkText>
-            <Caption style={styles.terms}>.</Caption>
+          <View style={styles.footerBlock}>
+            <View style={styles.footer}>
+              <Text style={styles.footerPrompt}>Already have an account?</Text>
+              <LinkText accessibilityLabel="Log in" onPress={() => router.push('/sign-in')}>
+                Log in
+              </LinkText>
+            </View>
+            <Text style={styles.terms}>
+              By creating an account, you agree to Forge’s{' '}
+              <Text
+                accessibilityRole="link"
+                accessibilityLabel="Terms of Service"
+                onPress={() =>
+                  router.push({ pathname: '/legal', params: { doc: 'terms' } } as never)
+                }
+                style={styles.termsLink}
+              >
+                Terms of Service
+              </Text>{' '}
+              and{' '}
+              <Text
+                accessibilityRole="link"
+                accessibilityLabel="Privacy Policy"
+                onPress={() =>
+                  router.push({ pathname: '/legal', params: { doc: 'privacy' } } as never)
+                }
+                style={styles.termsLink}
+              >
+                Privacy Policy
+              </Text>
+              .
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -190,13 +200,28 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   orLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: touchTarget },
-  footerPrompt: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  termsRow: {
+  footerBlock: { alignItems: 'center', gap: 6 },
+  footer: {
+    width: '100%',
     flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 6,
+    minHeight: touchTarget,
   },
-  terms: { textAlign: 'center' },
+  footerPrompt: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  terms: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.muted,
+    textAlign: 'center',
+    paddingHorizontal: 12,
+  },
+  termsLink: {
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.link,
+  },
 });

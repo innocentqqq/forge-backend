@@ -1,7 +1,14 @@
 import crypto from 'node:crypto';
-import type { ModelFormat, ModelMetadata } from '@forge/types';
+import type {
+  GenerateModelInput,
+  GenerateModelResult,
+  ModelFormat,
+  ModelMetadata,
+} from '@forge/types';
+import { env } from '../../config/env';
 import { supabaseAdmin } from '../../config/supabase';
 import { AppError } from '../../middleware/error';
+import { generateAiStlModel } from './ai';
 import { parseModel } from './parser';
 
 const MAX_FILE_BYTES = 52_428_800; // 50 MB
@@ -197,7 +204,107 @@ export async function processAndSaveModel(
   return toModelMetadata(inserted as ModelRow);
 }
 
-export async function listModels(userId: string): Promise<ModelMetadata[]> {
+export async function generateAndSaveAiModel(
+  userId: string,
+  input: GenerateModelInput,
+): Promise<GenerateModelResult> {
+  let artifact;
+  try {
+    artifact = await generateAiStlModel(input, {
+      geminiApiKey: env.GEMINI_API_KEY,
+      geminiModel: env.GEMINI_MODEL,
+      groqApiKey: env.GROQ_API_KEY,
+      groqModel: env.GROQ_MODEL,
+      openRouterApiKey: env.OPENROUTER_API_KEY,
+      openRouterModel: env.OPENROUTER_MODEL,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Could not generate 3D model';
+    throw new AppError(400, 'AI_GENERATION_FAILED', msg);
+  }
+
+  let parsed;
+  try {
+    parsed = parseModel('stl', artifact.stlBytes);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Generated 3D mesh could not be validated';
+    throw new AppError(500, 'PARSE_ERROR', msg);
+  }
+
+  const cleanName = sanitizeFileName(artifact.fileName);
+  const storagePath = `${userId}/${crypto.randomUUID()}-${cleanName}`;
+
+  const { error: uploadError } = await supabaseAdmin.storage
+    .from('models')
+    .upload(storagePath, artifact.stlBytes, {
+      contentType: 'model/stl',
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new AppError(
+      500,
+      'STORAGE_ERROR',
+      uploadError.message ?? 'Could not save generated STL file',
+    );
+  }
+
+  const { data: inserted, error: insertError } = await supabaseAdmin
+    .from('models')
+    .insert({
+      user_id: userId,
+      owner: userId,
+      file_name: cleanName,
+      format: 'stl',
+      size_bytes: artifact.stlBytes.byteLength,
+      storage_path: storagePath,
+      triangle_count: parsed.triangleCount,
+      bounding_box: parsed.boundingBox,
+      volume_cm3: parsed.volumeCm3,
+      units: 'mm',
+      is_watertight: parsed.isWatertight,
+    })
+    .select('*')
+    .single();
+
+  if (insertError || !inserted) {
+    await supabaseAdmin.storage
+      .from('models')
+      .remove([storagePath])
+      .catch(() => undefined);
+    throw new AppError(
+      500,
+      'DATABASE_ERROR',
+      insertError?.message ?? 'Could not save generated model metadata',
+    );
+  }
+
+  const { data: signed, error: signedError } = await supabaseAdmin.storage
+    .from('models')
+    .createSignedUrl(storagePath, 3600);
+
+  if (signedError || !signed) {
+    throw new AppError(
+      500,
+      'STORAGE_ERROR',
+      signedError?.message ?? 'Could not generate preview URL for generated model',
+    );
+  }
+
+  return {
+    model: {
+      ...toModelMetadata(inserted as ModelRow),
+      viewUrl: signed.signedUrl,
+    },
+    design: artifact.design,
+    engine: artifact.engine,
+    assistantMessage: artifact.assistantMessage,
+  };
+}
+
+export async function listModels(
+  userId: string,
+): Promise<(ModelMetadata & { viewUrl?: string })[]> {
   const { data, error } = await supabaseAdmin
     .from('models')
     .select('*')
@@ -208,7 +315,25 @@ export async function listModels(userId: string): Promise<ModelMetadata[]> {
     throw new AppError(500, 'DATABASE_ERROR', 'Could not load uploaded models');
   }
 
-  return ((data as ModelRow[] | null) ?? []).map(toModelMetadata);
+  const rows = (data as ModelRow[] | null) ?? [];
+  const paths = rows.map((row) => row.storage_path).filter(Boolean);
+  const signedByPath = new Map<string, string>();
+  if (paths.length > 0) {
+    const { data: signed } = await supabaseAdmin.storage
+      .from('models')
+      .createSignedUrls(paths, 3600);
+    for (const item of signed ?? []) {
+      if (item.path && item.signedUrl) {
+        signedByPath.set(item.path, item.signedUrl);
+      }
+    }
+  }
+
+  return rows.map((row) => {
+    const meta = toModelMetadata(row);
+    const viewUrl = signedByPath.get(row.storage_path);
+    return viewUrl ? { ...meta, viewUrl } : meta;
+  });
 }
 
 export async function getModelById(userId: string, modelId: string): Promise<ModelDetails> {

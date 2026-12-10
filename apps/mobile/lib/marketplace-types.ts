@@ -9,10 +9,23 @@ import type {
   Sort,
 } from '@forge/types';
 
-export type { BoundingBox, ModelFormat, ModelMetadata } from '@forge/types';
+export type {
+  AiDesignPart,
+  AiDesignSpec,
+  AiModelEngine,
+  BoundingBox,
+  GenerateModelInput,
+  GenerateModelResult,
+  ModelFormat,
+  ModelMetadata,
+} from '@forge/types';
 
 export interface ModelDetails extends ModelMetadata {
   viewUrl: string;
+}
+
+export interface ModelListItem extends ModelMetadata {
+  viewUrl?: string;
 }
 
 export interface ProviderResult {

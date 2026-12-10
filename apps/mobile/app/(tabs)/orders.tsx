@@ -7,6 +7,7 @@ import { useMarketplaceOrders } from '../../lib/marketplace-hooks';
 import { formatDate, formatMoney, STATUS_LABELS } from '../../lib/format';
 import { fonts } from '../../lib/fonts';
 import { colors, radius, sectionPalettes } from '../../lib/theme';
+import { useTheme } from '../../lib/theme-context';
 import type { OrderStatus } from '../../lib/types';
 import type { MarketplaceOrder } from '../../lib/marketplace-types';
 
@@ -23,6 +24,7 @@ function pillTone(status: OrderStatus) {
 
 export default function OrdersScreen() {
   const router = useRouter();
+  useTheme();
   const { orders, loading, error, reload } = useMarketplaceOrders();
 
   if (loading && orders.length === 0) {
