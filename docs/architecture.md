@@ -42,8 +42,14 @@ The app defaults to the Edge Function (`EXPO_PUBLIC_SUPABASE_URL` +
    parses the standard envelope.
 3. The API verifies the token with Supabase, loads the user, and (for provider routes)
    resolves the caller's provider identity.
-4. Handlers talk to Postgres with the **service role** key, so row-level security is
-   enforced by application code, not by the client. Never ship that key to the app.
+4. Handlers talk to Postgres with the **service role** key, which bypasses row-level
+   security, so the API enforces ownership and business rules. Never ship that key to the app.
+5. Row-level security is still enabled on every table as a second line of defence: with the
+   public key, clients may only **read** the public catalogue (printers, printer materials,
+   pricing rules) and their own rows (profile, provider, models, orders, order events and
+   messages for their orders, files in their own storage folder). All writes go through the
+   API. See `supabase/migrations/20261204000000_rls_hardening.sql`; `npm run test:rls` checks
+   it against every migration.
 
 Errors always look like:
 
