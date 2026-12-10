@@ -16,7 +16,8 @@ import {
   type AppSection,
 } from '../lib/theme';
 
-const logo = require('../assets/forge-logo.png');
+const logoLight = require('../assets/forge-logo.png');
+const logoDark = require('../assets/forge-logo-dark.png');
 
 /** Header logo fits the 56px plate from the reference. */
 export const LOGO_SIZE = { width: 52, height: 52 } as const;
@@ -25,13 +26,12 @@ export const LOGO_SIZE = { width: 52, height: 52 } as const;
 export const SPLASH_LOGO_SIZE = { width: 69, height: 70 } as const;
 
 export function ForgeLogo({ style }: { style?: ImageStyle }) {
-  const { mode, palette } = useTheme();
+  const { mode } = useTheme();
   return (
     <Image
-      source={logo}
-      // The source mark is dark ink on transparency. The reference flips it to
-      // white in dark mode so it keeps the same contrast as body text.
-      style={[styles.logo, mode === 'dark' && { tintColor: palette.tertiary }, style]}
+      key={mode}
+      source={mode === 'dark' ? logoDark : logoLight}
+      style={[styles.logo, style]}
       resizeMode="contain"
       accessibilityLabel="Forge logo"
     />
@@ -127,8 +127,9 @@ export function AppHeader({
   section?: AppSection;
 }) {
   const router = useRouter();
+  const { palette } = useTheme();
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, { borderBottomColor: palette.border }]}>
       <View style={styles.headerSide}>
         {back ? (
           <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
@@ -220,14 +221,15 @@ export function LinkText({
   accessibilityLabel?: string;
 }) {
   return (
-    <Text
+    <Pressable
       accessibilityRole="link"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={[styles.link, styles.linkTarget]}
+      hitSlop={8}
+      style={({ pressed }) => [styles.linkTarget, pressed && styles.pressed]}
     >
-      {children}
-    </Text>
+      <Text style={styles.link}>{children}</Text>
+    </Pressable>
   );
 }
 
@@ -941,8 +943,8 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted },
   caption: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
   label: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.text },
-  link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18.2, color: colors.link },
-  linkTarget: { minHeight: touchTarget },
+  link: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.link, textAlign: 'center' },
+  linkTarget: { minHeight: touchTarget, justifyContent: 'center', alignItems: 'center' },
   centerText: { textAlign: 'center' },
 
   card: {

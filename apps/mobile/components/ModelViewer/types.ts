@@ -13,6 +13,8 @@ export interface ModelViewerProps {
   progress?: number;
   /** Optional printer bed outline, in millimetres. */
   buildVolume?: BoundingBox;
+  /** Optional filament material hex color (defaults to the active theme accent). */
+  color?: string;
   onLoaded?: (info: { boundingBox: BoundingBox }) => void;
   /** Fires while a touch gesture is active so a parent ScrollView can pause. */
   onInteractionChange?: (active: boolean) => void;

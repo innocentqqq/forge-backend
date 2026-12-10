@@ -1,13 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { StyleSheet } from '../lib/themed-style-sheet';
 import {
   AppHeader,
   Badge,
-  Button,
   Caption,
   Card,
+  Divider,
   EmptyView,
   ErrorView,
   EstimateRow,
@@ -23,12 +23,16 @@ import {
 } from '../components/ui';
 import { Icon, icons } from '../components/icons';
 import { api } from '../lib/api';
-import { formatDate, formatMoney, STATUS_LABELS } from '../lib/format';
+import {
+  formatDate,
+  formatMoney,
+  formatPaymentMethod,
+  STATUS_LABELS,
+} from '../lib/format';
 import { fonts } from '../lib/fonts';
+import { summarizeProviderEarnings } from '../lib/provider-earnings';
 import { colors, radius } from '../lib/theme';
 import type { MarketplaceOrder } from '../lib/marketplace-types';
-
-const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 export default function ProviderEarningsScreen() {
   const router = useRouter();
@@ -51,92 +55,38 @@ export default function ProviderEarningsScreen() {
     }
   }, []);
 
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
-
-  const summary = useMemo(() => {
-    const now = new Date();
-    const billable = orders.filter(
-      (order) => order.status !== 'DECLINED' && order.status !== 'CANCELLED',
-    );
-    const sameMonth = (date: Date, year: number, month: number) =>
-      date.getFullYear() === year && date.getMonth() === month;
-
-    const thisMonth = billable.filter((order) =>
-      sameMonth(new Date(order.created_at), now.getFullYear(), now.getMonth()),
-    );
-    const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const prevMonth = billable.filter((order) =>
-      sameMonth(new Date(order.created_at), prevDate.getFullYear(), prevDate.getMonth()),
-    );
-    const available = billable.filter((order) =>
-      ['READY_FOR_PICKUP', 'PICKED_UP', 'COMPLETED'].includes(order.status),
-    );
-    const pendingClearance = billable.filter((order) =>
-      ['PENDING_ACCEPTANCE', 'CONFIRMED', 'IN_QUEUE', 'PRINTING'].includes(order.status),
-    );
-    const sum = (items: MarketplaceOrder[]) =>
-      items.reduce((total, order) => total + Number(order.price_snapshot ?? 0), 0);
-
-    const monthlyTotal = sum(thisMonth);
-    const prevMonthTotal = sum(prevMonth);
-    const growthPct =
-      prevMonthTotal > 0 ? ((monthlyTotal - prevMonthTotal) / prevMonthTotal) * 100 : null;
-
-    const months = Array.from({ length: 6 }, (_, idx) => {
-      const target = new Date(now.getFullYear(), now.getMonth() - (5 - idx), 1);
-      const amount = sum(
-        billable.filter((order) =>
-          sameMonth(new Date(order.created_at), target.getFullYear(), target.getMonth()),
-        ),
-      );
-      return { month: MONTH_NAMES[target.getMonth()], amount };
-    });
-    const maxAmount = Math.max(...months.map((m) => m.amount), 1);
-    const chart = months.map((m) => ({
-      month: m.month,
-      height: m.amount > 0 ? Math.max(0.12, m.amount / maxAmount) : 0.04,
-    }));
-
-    return {
-      monthly: monthlyTotal,
-      available: sum(available),
-      pending: sum(pendingClearance),
-      count: thisMonth.length,
-      completedCount: billable.filter(
-        (order) => order.status === 'PICKED_UP' || order.status === 'COMPLETED',
-      ).length,
-      growthPct,
-      chart,
-    };
-  }, [orders]);
-
-  const payouts = useMemo(
-    () => orders.filter((order) =>
-      ['READY_FOR_PICKUP', 'PICKED_UP', 'COMPLETED'].includes(order.status),
-    ).slice(0, 6),
-    [orders],
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
   );
 
-  const requestPayout = () => {
-    Alert.alert(
-      'Request payout',
-      `${formatMoney(summary.available)} will be queued for review. Payouts are simulated in this demo.`,
-      [{ text: 'Done' }],
-    );
+  const summary = useMemo(() => summarizeProviderEarnings(orders), [orders]);
+
+  const openOrder = (order: MarketplaceOrder) => {
+    router.push({
+      pathname: '/provider-order/[id]' as never,
+      params: {
+        id: order.id,
+        orderNumber: order.order_number,
+        price: String(order.price_snapshot),
+        material: order.material,
+        quality: order.quality,
+        quantity: String(order.quantity),
+        status: order.status,
+      },
+    });
   };
 
   return (
-    <ScreenScroll
-      refreshing={refreshing}
-      onRefresh={() => void load(true)}
-    >
+    <ScreenScroll refreshing={refreshing} onRefresh={() => void load(true)}>
       <AppHeader back section="dashboard" />
 
       <View style={styles.intro}>
         <SpecLabel>PROVIDER FINANCES</SpecLabel>
         <PageTitle>Earnings</PageTitle>
         <MonoText style={styles.subtitle}>
-          {formatMoney(summary.monthly)} this month · {formatMoney(summary.available)} available payout
+          {formatMoney(summary.monthly)} this month · {formatMoney(summary.collected)} collected
         </MonoText>
       </View>
 
@@ -159,7 +109,7 @@ export default function ProviderEarningsScreen() {
               ) : null}
             </Row>
             <MonoText style={styles.revenueValue}>{formatMoney(summary.monthly)}</MonoText>
-            <Caption>{summary.count} billable orders this month</Caption>
+            <Caption>{summary.monthlyCount} billable orders this month</Caption>
             <View style={styles.chart}>
               {summary.chart.map((bar) => (
                 <View key={bar.month} style={styles.chartColumn}>
@@ -173,15 +123,35 @@ export default function ProviderEarningsScreen() {
           </Card>
 
           <Card>
-            <EstimateRow label="Available payout" value={formatMoney(summary.available)} />
-            <EstimateRow label="Pending clearance" value={formatMoney(summary.pending)} />
-            <EstimateRow label="Completed jobs" value={String(summary.completedCount)} emphasis />
+            <SpecLabel>ORDER REVENUE STATUS</SpecLabel>
+            <EstimateRow label="Collected (completed)" value={formatMoney(summary.collected)} emphasis />
+            <EstimateRow
+              label="Awaiting pickup & handoff"
+              value={formatMoney(summary.awaitingPickup)}
+            />
+            <EstimateRow label="In progress (estimated)" value={formatMoney(summary.inProgress)} />
+            <Divider />
+            <EstimateRow label="Completed jobs" value={String(summary.completedCount)} />
           </Card>
 
-          <Button title="Request payout" onPress={requestPayout} disabled={summary.available <= 0} />
+          <Card>
+            <SpecLabel>DIRECT PAYMENTS COLLECTED</SpecLabel>
+            <EstimateRow
+              label={`Cash on pickup (${summary.byMethod.cashCount})`}
+              value={formatMoney(summary.byMethod.cash)}
+            />
+            <EstimateRow
+              label={`PromptPay (${summary.byMethod.promptPayCount})`}
+              value={formatMoney(summary.byMethod.promptPay)}
+            />
+            <Caption>
+              Customers pay you directly at handoff via cash or PromptPay. Forge does not hold
+              funds, so no payout request is needed.
+            </Caption>
+          </Card>
 
           <Row style={styles.sectionHead}>
-            <SectionTitle>Recent payouts</SectionTitle>
+            <SectionTitle>Recent earnings</SectionTitle>
             <LinkText
               accessibilityLabel="Back to provider dashboard"
               onPress={() => router.replace('/provider' as never)}
@@ -190,27 +160,51 @@ export default function ProviderEarningsScreen() {
             </LinkText>
           </Row>
 
-          {payouts.length === 0 ? (
+          {summary.recentLedger.length === 0 ? (
             <EmptyView
-              title="No payouts yet"
-              message="Completed and ready-for-pickup orders will appear here."
+              title="No earnings yet"
+              message="Ready-for-pickup and completed orders will appear here with their payment method."
               action={<Icon name={icons.card} size={22} color={colors.muted} />}
             />
           ) : (
-            payouts.map((order) => (
-              <Card key={order.id} style={styles.payoutRow}>
-                <View style={styles.payoutIcon}>
-                  <Icon name={icons.check} size={16} color={colors.success} />
-                </View>
-                <View style={styles.payoutCopy}>
-                  <MonoText style={styles.payoutTitle}>Order #{order.order_number}</MonoText>
-                  <Caption>
-                    {STATUS_LABELS[order.status] ?? order.status} · {formatDate(order.created_at)}
-                  </Caption>
-                </View>
-                <MonoText style={styles.payoutValue}>{formatMoney(order.price_snapshot)}</MonoText>
-              </Card>
-            ))
+            summary.recentLedger.map((order) => {
+              const isCollected = order.status === 'COMPLETED';
+              return (
+                <Card
+                  key={order.id}
+                  style={styles.entryRow}
+                  onPress={() => openOrder(order)}
+                  accessibilityLabel={`Order ${order.order_number}, ${formatPaymentMethod(order.payment_method)}, ${formatMoney(order.price_snapshot)}`}
+                >
+                  <View
+                    style={[
+                      styles.entryIcon,
+                      isCollected ? styles.entryIconCollected : styles.entryIconPending,
+                    ]}
+                  >
+                    <Icon
+                      name={isCollected ? icons.check : icons.clock}
+                      size={16}
+                      color={isCollected ? colors.success : colors.muted}
+                    />
+                  </View>
+                  <View style={styles.entryCopy}>
+                    <MonoText style={styles.entryTitle}>Order #{order.order_number}</MonoText>
+                    <Caption>
+                      {formatPaymentMethod(order.payment_method)} ·{' '}
+                      {STATUS_LABELS[order.status] ?? order.status}
+                    </Caption>
+                    <Caption>{formatDate(order.created_at)}</Caption>
+                  </View>
+                  <View style={styles.entryAmount}>
+                    <MonoText style={styles.entryValue}>
+                      {formatMoney(order.price_snapshot)}
+                    </MonoText>
+                    <Caption>{isCollected ? 'Collected' : 'At handoff'}</Caption>
+                  </View>
+                </Card>
+              );
+            })
           )}
         </>
       )}
@@ -244,24 +238,33 @@ const styles = StyleSheet.create({
 
   sectionHead: { justifyContent: 'space-between' },
 
-  payoutRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  payoutIcon: {
+  entryRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  entryIcon: {
     width: 34,
     height: 34,
     borderRadius: radius.pill,
-    backgroundColor: colors.successSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  payoutCopy: { flex: 1, gap: 2 },
-  payoutTitle: {
+  entryIconCollected: {
+    backgroundColor: colors.successSurface,
+  },
+  entryIconPending: {
+    backgroundColor: colors.surfaceSubtle,
+  },
+  entryCopy: { flex: 1, gap: 2 },
+  entryTitle: {
     fontFamily: fonts.monoBold,
     fontSize: 14,
     lineHeight: 19,
     color: colors.text,
     ...tabularFigures,
   },
-  payoutValue: {
+  entryAmount: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  entryValue: {
     fontFamily: fonts.monoBold,
     fontSize: 14,
     lineHeight: 19,

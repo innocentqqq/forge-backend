@@ -7,6 +7,7 @@ import { AppHeader, Banner, Button, Screen, SpecLabel, tabularFigures } from '..
 import { Icon, icons } from '../components/icons';
 import { ModelViewer } from '../components/ModelViewer';
 import { api, USE_MOCK_API } from '../lib/api';
+import { FILAMENT_SWATCHES, resolveFilamentModelColor } from '../lib/filament-colors';
 import { resolveViewerSource } from '../lib/model-preview';
 import { formatDistanceAway, formatMoney } from '../lib/format';
 import { fonts } from '../lib/fonts';
@@ -17,14 +18,7 @@ import { MATERIALS, QUALITIES, type Material, type PaymentMethod, type Quality }
 
 const palette = sectionPalettes.configure;
 
-const COLORS = [
-  { name: 'White', hex: '#FFFFFF', border: '#0066FF' },
-  { name: 'Black', hex: '#000000', border: '#000000' },
-  { name: 'Blue', hex: '#5261FF', border: '#5261FF' },
-  { name: 'Red', hex: '#FF0000', border: '#FF0000' },
-  { name: 'Green', hex: '#00CE1F', border: '#00CE1F' },
-  { name: 'Orange', hex: '#FF7700', border: '#FF7700' },
-];
+const COLORS = FILAMENT_SWATCHES;
 
 const QUALITY_COPY: Record<Quality, { title: string; layers: string }> = {
   DRAFT: { title: 'Draft', layers: '0.2mm Layers' },
@@ -316,6 +310,7 @@ export default function PrintSettingsScreen() {
               url={preview.url}
               format={preview.format}
               buildVolume={hasBuildVolume ? buildVolume : undefined}
+              color={resolveFilamentModelColor(color)}
               onInteractionChange={setViewerInteracting}
             />
           </View>

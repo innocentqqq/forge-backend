@@ -4,6 +4,7 @@ import { AppError } from '../../middleware/error';
 import {
   createUploadUrl,
   deleteModel,
+  generateAndSaveAiModel,
   getModelById,
   listModels,
   processAndSaveModel,
@@ -23,6 +24,73 @@ export const uploadUrlSchema = z.object({
 
 export const createModelSchema = z.object({
   path: z.string().min(1, 'Storage path is required'),
+});
+
+const vec3Schema = z.tuple([z.number(), z.number(), z.number()]);
+
+const designPartSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('box'),
+    width: z.number().positive(),
+    depth: z.number().positive(),
+    height: z.number().positive(),
+    position: vec3Schema,
+    rotation: vec3Schema.optional(),
+  }),
+  z.object({
+    type: z.literal('cylinder'),
+    radiusBottom: z.number().positive(),
+    radiusTop: z.number().min(0).optional(),
+    height: z.number().positive(),
+    segments: z.number().int().min(3).max(48).optional(),
+    position: vec3Schema,
+    rotation: vec3Schema.optional(),
+  }),
+  z.object({
+    type: z.literal('tube'),
+    outerRadius: z.number().positive(),
+    innerRadius: z.number().positive(),
+    height: z.number().positive(),
+    segments: z.number().int().min(3).max(48).optional(),
+    position: vec3Schema,
+    rotation: vec3Schema.optional(),
+  }),
+  z.object({
+    type: z.literal('sphere'),
+    radius: z.number().positive(),
+    segments: z.number().int().min(8).max(32).optional(),
+    position: vec3Schema,
+    rotation: vec3Schema.optional(),
+  }),
+  z.object({
+    type: z.literal('torus'),
+    majorRadius: z.number().positive(),
+    minorRadius: z.number().positive(),
+    radialSegments: z.number().int().min(8).max(28).optional(),
+    tubularSegments: z.number().int().min(8).max(36).optional(),
+    position: vec3Schema,
+    rotation: vec3Schema.optional(),
+  }),
+  z.object({
+    type: z.literal('wedge'),
+    width: z.number().positive(),
+    depth: z.number().positive(),
+    height: z.number().positive(),
+    position: vec3Schema,
+    rotation: vec3Schema.optional(),
+  }),
+]);
+
+export const generateModelSchema = z.object({
+  prompt: z.string().trim().min(3, 'Please describe the 3D model (at least 3 characters)').max(600),
+  targetSizeMm: z.number().min(10).max(240).optional(),
+  previousSpec: z
+    .object({
+      name: z.string().min(1).max(80),
+      summary: z.string().max(320),
+      parts: z.array(designPartSchema).min(1).max(40),
+    })
+    .optional(),
 });
 
 export async function getUploadUrl(req: Request, res: Response): Promise<void> {
@@ -47,6 +115,18 @@ export async function createModel(req: Request, res: Response): Promise<void> {
   const metadata = await processAndSaveModel(userId, path);
 
   res.status(201).json(metadata);
+}
+
+export async function generateModel(req: Request, res: Response): Promise<void> {
+  const userId = req.user?.id;
+  if (!userId) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const input = generateModelSchema.parse(req.body);
+  const result = await generateAndSaveAiModel(userId, input);
+
+  res.status(201).json(result);
 }
 
 export async function listUserModels(req: Request, res: Response): Promise<void> {

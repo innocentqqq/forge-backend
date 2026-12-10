@@ -20,9 +20,12 @@ import type {
   CreateMarketplaceOrderInput,
   EstimateInput,
   EstimateResult,
+  GenerateModelInput,
+  GenerateModelResult,
   MarketplaceOrder,
   ModelDetails,
   ModelFormat,
+  ModelListItem,
   ModelMetadata,
   ProviderResult,
   ProviderSearchInput,
@@ -31,6 +34,7 @@ import type {
 } from "./marketplace-types";
 import { hasFiniteDistance } from "./format";
 import { inspectMockModel } from "./mock-model";
+import { generateMockAiStl } from "./mock-ai-model";
 import { progressForStatus } from "./order-status";
 import {
   emptyHours,
@@ -76,9 +80,81 @@ interface RequestOptions {
   auth?: boolean;
 }
 
+const EXPIRY_SKEW_SECONDS = 60;
+let inFlightRefresh: Promise<string | null> | null = null;
+
+/**
+ * Single-flight Supabase session refresh.
+ * Deduplicates concurrent 401 retries (e.g., Promise.all on ProfileScreen) so
+ * parallel requests never race two single-use refresh_token exchanges against
+ * Supabase Auth.
+ */
+async function refreshAccessToken(staleToken?: string): Promise<string | null> {
+  if (inFlightRefresh) {
+    return inFlightRefresh;
+  }
+
+  inFlightRefresh = (async () => {
+    try {
+      // Another request may have already rotated the token just before we ran.
+      if (staleToken) {
+        const {
+          data: { session: current },
+        } = await supabase.auth.getSession();
+        if (
+          current?.access_token &&
+          current.access_token !== staleToken &&
+          (!current.expires_at ||
+            current.expires_at > Math.floor(Date.now() / 1000) + EXPIRY_SKEW_SECONDS)
+        ) {
+          return current.access_token;
+        }
+      }
+
+      const { data, error } = await supabase.auth.refreshSession();
+      if (error || !data.session?.access_token) {
+        return null;
+      }
+      return data.session.access_token;
+    } catch {
+      return null;
+    } finally {
+      inFlightRefresh = null;
+    }
+  })();
+
+  return inFlightRefresh;
+}
+
+async function resolveAccessToken(): Promise<string | null> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    return null;
+  }
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (session.expires_at && session.expires_at <= nowSeconds + EXPIRY_SKEW_SECONDS) {
+    return (await refreshAccessToken(session.access_token)) ?? session.access_token;
+  }
+
+  return session.access_token;
+}
+
+async function clearStaleLocalSession(): Promise<void> {
+  try {
+    await supabase.auth.signOut({ scope: "local" });
+  } catch {
+    // Ignore local storage errors while clearing a rejected session.
+  }
+}
+
 async function request<T>(
   path: string,
   options: RequestOptions = {},
+  retried = false,
+  overrideToken?: string,
 ): Promise<T> {
   if (!API_BASE_URL) {
     throw new ApiError(
@@ -98,12 +174,11 @@ async function request<T>(
     headers["Content-Type"] = "application/json";
   }
 
+  let usedToken: string | null = null;
   if (options.auth !== false) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (session?.access_token) {
-      headers.Authorization = `Bearer ${session.access_token}`;
+    usedToken = overrideToken ?? (await resolveAccessToken());
+    if (usedToken) {
+      headers.Authorization = `Bearer ${usedToken}`;
     }
   }
 
@@ -121,6 +196,22 @@ async function request<T>(
       "NETWORK_ERROR",
       `Could not reach the API at ${API_BASE_URL}. ${detail}`,
       0,
+    );
+  }
+
+  // If the Edge Function rejected an expired or rotated JWT, refresh once and retry.
+  if (response.status === 401 && options.auth !== false) {
+    if (!retried) {
+      const freshToken = await refreshAccessToken(usedToken ?? undefined);
+      if (freshToken) {
+        return request<T>(path, options, true, freshToken);
+      }
+    }
+    await clearStaleLocalSession();
+    throw new ApiError(
+      "SESSION_EXPIRED",
+      "Your session expired. Please sign in again.",
+      401,
     );
   }
 
@@ -1057,11 +1148,43 @@ export const api = {
     });
   },
 
-  async getModels() {
+  async generateModel(input: GenerateModelInput): Promise<GenerateModelResult> {
+    if (USE_MOCK_API) {
+      const generated = generateMockAiStl(input);
+      const id = mockId();
+      const model: ModelDetails = {
+        id,
+        fileName: generated.fileName,
+        format: "stl",
+        sizeBytes: generated.sizeBytes,
+        storagePath: `mock/${id}-${generated.fileName}`,
+        triangleCount: generated.triangleCount,
+        boundingBox: generated.boundingBox,
+        volumeCm3: generated.volumeCm3,
+        units: "mm",
+        isWatertight: true,
+        createdAt: new Date().toISOString(),
+        viewUrl: generated.viewUrl,
+      };
+      mockModels.set(model.id, model);
+      return {
+        model,
+        design: generated.design,
+        engine: "parametric",
+        assistantMessage: generated.design.summary,
+      };
+    }
+    return request<GenerateModelResult>("/models/generate", {
+      method: "POST",
+      body: input,
+    });
+  },
+
+  async getModels(): Promise<ModelListItem[]> {
     if (USE_MOCK_API) {
       return [...mockModels.values()];
     }
-    const result = await request<{ models: ModelMetadata[] }>("/models");
+    const result = await request<{ models: ModelListItem[] }>("/models");
     return result.models;
   },
 

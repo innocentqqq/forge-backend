@@ -68,6 +68,79 @@ export interface ModelMetadata {
   createdAt: string;          // ISO date
 }
 
+export type AiModelEngine = 'gemini' | 'groq' | 'openrouter' | 'parametric';
+
+export type AiDesignPart =
+  | {
+      type: 'box';
+      width: number;
+      depth: number;
+      height: number;
+      position: [number, number, number];
+      rotation?: [number, number, number];
+    }
+  | {
+      type: 'cylinder';
+      radiusBottom: number;
+      radiusTop?: number;
+      height: number;
+      segments?: number;
+      position: [number, number, number];
+      rotation?: [number, number, number];
+    }
+  | {
+      type: 'tube';
+      outerRadius: number;
+      innerRadius: number;
+      height: number;
+      segments?: number;
+      position: [number, number, number];
+      rotation?: [number, number, number];
+    }
+  | {
+      type: 'sphere';
+      radius: number;
+      segments?: number;
+      position: [number, number, number];
+      rotation?: [number, number, number];
+    }
+  | {
+      type: 'torus';
+      majorRadius: number;
+      minorRadius: number;
+      radialSegments?: number;
+      tubularSegments?: number;
+      position: [number, number, number];
+      rotation?: [number, number, number];
+    }
+  | {
+      type: 'wedge';
+      width: number;
+      depth: number;
+      height: number;
+      position: [number, number, number];
+      rotation?: [number, number, number];
+    };
+
+export interface AiDesignSpec {
+  name: string;
+  summary: string;
+  parts: AiDesignPart[];
+}
+
+export interface GenerateModelInput {
+  prompt: string;
+  targetSizeMm?: number;
+  previousSpec?: AiDesignSpec;
+}
+
+export interface GenerateModelResult {
+  model: ModelMetadata & { viewUrl: string };
+  design: AiDesignSpec;
+  engine: AiModelEngine;
+  assistantMessage: string;
+}
+
 export interface PickupHourRange {
   open: string;
   close: string;

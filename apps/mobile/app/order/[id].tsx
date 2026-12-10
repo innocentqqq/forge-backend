@@ -7,6 +7,7 @@ import { ProviderRatingCard } from '../../components/provider-rating-card';
 import { AppHeader, Badge, Banner, Button, ErrorView, LoadingView, ProgressBar, Screen, SpecLabel, StatusPill, TimelineItem, tabularFigures } from '../../components/ui';
 import { Icon, icons } from '../../components/icons';
 import { api } from '../../lib/api';
+import { resolveFilamentModelColor } from '../../lib/filament-colors';
 import { resolveViewerSource } from '../../lib/model-preview';
 import { useMarketplaceOrder } from '../../lib/marketplace-hooks';
 import type { ModelDetails } from '../../lib/marketplace-types';
@@ -209,6 +210,7 @@ export default function OrderTrackingScreen() {
               format={preview.format}
               progress={progress}
               buildVolume={order.printers?.build_volume ?? undefined}
+              color={resolveFilamentModelColor(order.color)}
               onInteractionChange={setViewerInteracting}
             />
           </View>

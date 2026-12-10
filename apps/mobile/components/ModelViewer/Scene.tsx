@@ -27,11 +27,12 @@ export interface SceneProps {
   model: LoadedModel;
   progress?: number;
   buildVolume?: BoundingBox;
+  color?: string;
   controls: RefObject<ControlState>;
 }
 
 /** The 3D contents of the canvas — shared by the native and web wrappers. */
-export function ViewerScene({ model, progress, buildVolume, controls }: SceneProps) {
+export function ViewerScene({ model, progress, buildVolume, color, controls }: SceneProps) {
   const { palette } = useTheme();
   const reduceMotion = useReducedMotion();
   const cutHeight = useRef<number | null>(null);
@@ -52,15 +53,17 @@ export function ViewerScene({ model, progress, buildVolume, controls }: ScenePro
     ? boundingBox.x > buildVolume.x || boundingBox.y > buildVolume.y || boundingBox.z > buildVolume.z
     : false;
 
-  // Materials are created once per viewer instance and updated reactively on theme changes.
+  const activeColor = color || palette.accent;
+
+  // Materials are created once per viewer instance and updated reactively on theme or color changes.
   const [sceneAssets] = useState(() => {
     const plane = new Plane(new Vector3(0, -1, 0), 0);
     const makeMaterial = (clipped: boolean, warn: boolean) =>
       new MeshStandardMaterial({
-        color: warn ? palette.danger : palette.accent,
+        color: warn ? palette.danger : activeColor,
         side: DoubleSide,
         metalness: 0.1,
-        roughness: 0.65,
+        roughness: 0.6,
         clippingPlanes: clipped ? [plane] : [],
       });
     return {
@@ -77,11 +80,11 @@ export function ViewerScene({ model, progress, buildVolume, controls }: ScenePro
   }, [sceneAssets]);
 
   useEffect(() => {
-    sceneAssets.plain.color.set(palette.accent);
-    sceneAssets.clipped.color.set(palette.accent);
+    sceneAssets.plain.color.set(activeColor);
+    sceneAssets.clipped.color.set(activeColor);
     sceneAssets.warning.color.set(palette.danger);
     sceneAssets.clippedWarning.color.set(palette.danger);
-  }, [palette.accent, palette.danger, sceneAssets]);
+  }, [activeColor, palette.danger, sceneAssets]);
   const modelMaterial =
     progress === undefined || isComplete
       ? exceedsBed

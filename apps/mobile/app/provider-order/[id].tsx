@@ -28,7 +28,8 @@ import {
   tabularFigures,
 } from '../../components/ui';
 import { api, USE_MOCK_API } from '../../lib/api';
-import { formatMoney, STATUS_LABELS } from '../../lib/format';
+import { resolveFilamentModelColor } from '../../lib/filament-colors';
+import { formatMoney, formatPaymentMethod, STATUS_LABELS } from '../../lib/format';
 import { useMarketplaceOrder } from '../../lib/marketplace-hooks';
 import type { ModelDetails } from '../../lib/marketplace-types';
 import { resolveViewerSource } from '../../lib/model-preview';
@@ -163,7 +164,7 @@ export default function ProviderOrderScreen() {
         Alert.alert(
           nextStatus === 'COMPLETED' ? 'Complete this order?' : 'Mark ready for pickup?',
           nextStatus === 'COMPLETED'
-            ? 'The customer will see the order as completed. Only do this after the handoff is finished.'
+            ? 'The customer will see the order as completed. Only do this after handoff and direct payment are finished.'
             : 'The customer will be told their print is ready for pickup.',
           [
             { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
@@ -307,6 +308,7 @@ export default function ProviderOrderScreen() {
                 format={preview.format}
                 progress={progress}
                 buildVolume={liveOrder?.printers?.build_volume ?? undefined}
+                color={resolveFilamentModelColor(liveOrder?.color)}
                 onInteractionChange={setViewerInteracting}
               />
             </View>
@@ -346,6 +348,10 @@ export default function ProviderOrderScreen() {
           <EstimateRow label="Quality" value={quality} />
           <EstimateRow label="Quantity" value={`×${quantity}`} />
           <EstimateRow label="Infill" value={`${liveOrder?.infill ?? 20}%`} />
+          <EstimateRow
+            label="Payment"
+            value={formatPaymentMethod(liveOrder?.payment_method)}
+          />
           <Divider />
           <EstimateRow label="ESTIMATED TOTAL" value={formatMoney(quote)} emphasis />
           <Caption>Pickup · {pickupArea}</Caption>
